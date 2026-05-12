@@ -1,0 +1,807 @@
+import { useState, useMemo, useRef, useEffect } from 'react';
+import { Article, User } from '../types';
+import { createArticle, updateArticle, deleteArticle } from '../services/articleService';
+import { getUsers, updateMe } from '../services/authService';
+import { useArticles, useCategories, useInvalidateData } from '../lib/store';
+import { fileToBase64, isValidSlug, generateSlug } from '../lib/validators';
+import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload } from 'lucide-react';
+import ReactQuill from 'react-quill-new';
+import 'react-quill-new/dist/quill.snow.css';
+import AdminCategories from './AdminCategories';
+import AdminHomeLayout from './AdminHomeLayout';
+import { useAuth } from '../lib/AuthContext';
+import toast from 'react-hot-toast';
+
+const INITIAL_CONTENT_TEMPLATE = `
+  <p>Escreva o parágrafo introdutório da notícia aqui. Ele deve responder as perguntas principais: quem, o quê, quando e onde.</p>
+  <h2>Subtítulo da Notícia</h2>
+  <p>Desenvolva a notícia com mais detalhes, contexto e informações relevantes.</p>
+  <blockquote>"Adicione declarações importantes ou citações de fontes" - Nome da Fonte</blockquote>
+  <p>Adicione mais parágrafos de desenvolvimento ou a conclusão.</p>
+`;
+
+interface AdminArticleFormData {
+  title: string;
+  excerpt: string;
+  content: string;
+  author: string | User;
+  authorRole: string;
+  authorImage: string;
+  date: string;
+  category: string;
+  image: string;
+  imageCaption: string;
+  readTime?: string;
+}
+
+export default function AdminDashboard() {
+  const { articles, setArticles, refetch: refetchArticles } = useArticles();
+  const { categories, refetch: refetchCategories } = useCategories();
+  const { invalidateArticles, invalidateFeed } = useInvalidateData();
+  const { logout, user, refreshUser, updateUser } = useAuth();
+  const [users, setUsers] = useState<User[]>([]);
+  const [editingId, setEditingId] = useState<string | number | null>(null);
+
+  useEffect(() => {
+    // Carregar autores do backend pra populá-los no select
+    getUsers().then(setUsers).catch(console.error);
+  }, []);
+  
+  const [activeTab, setActiveTab] = useState<'news' | 'categories' | 'layout'>('news');
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [profileData, setProfileData] = useState<{name: string, avatarBase64: string}>({ name: '', avatarBase64: '' });
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+
+  const handleOpenProfileModal = () => {
+    setProfileData({
+      name: user?.name || '',
+      avatarBase64: user?.avatar || ''
+    });
+    setIsProfileModalOpen(true);
+  };
+
+  const handleProfileImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        toast.error("A imagem deve ter no máximo 2MB");
+        return;
+      }
+      try {
+        const base64 = await fileToBase64(file);
+        setProfileData(prev => ({ ...prev, avatarBase64: base64 }));
+      } catch (err) {
+        toast.error("Erro ao processar imagem");
+      }
+    }
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setIsSavingProfile(true);
+      const updatedUser = await updateMe({ 
+        name: profileData.name, 
+        avatarBase64: profileData.avatarBase64.startsWith('data:image') ? profileData.avatarBase64 : undefined 
+      });
+      updateUser(updatedUser);
+      toast.success("Perfil atualizado com sucesso!");
+      setIsProfileModalOpen(false);
+    } catch (err: any) {
+      toast.error(err.message || 'Erro ao atualizar perfil');
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
+  
+  useEffect(() => {
+    if (activeTab === 'news') {
+      refetchCategories();
+    }
+  }, [activeTab, refetchCategories]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+
+  const titleInputRef = useRef<HTMLInputElement>(null);
+
+  const getInitialFormData = (): AdminArticleFormData => ({
+    title: '',
+    excerpt: '',
+    content: INITIAL_CONTENT_TEMPLATE,
+    author: user || '',
+    authorRole: user?.role || 'Jornalista',
+    authorImage: user?.avatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
+    date: new Date().toLocaleDateString('pt-BR'),
+    category: categories[0]?.name || 'Mundo',
+    image: '',
+    imageCaption: ''
+  });
+
+  const [formData, setFormData] = useState<AdminArticleFormData>(getInitialFormData);
+
+  useEffect(() => {
+    if (!editingId && user) {
+      setFormData(prev => ({
+        ...prev,
+        author: prev.author || user,
+        authorRole: prev.authorRole || user.role || 'Jornalista',
+        authorImage: prev.authorImage || user.avatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
+      }));
+    }
+  }, [user, editingId]);
+
+  const [sortOrder, setSortOrder] = useState<'dateDesc' | 'dateAsc' | 'category'>('dateDesc');
+
+  const sortedArticles = useMemo(() => {
+    return [...articles].sort((a, b) => {
+      const timeA = new Date(a.publishedAt || a.createdAt || 0).getTime();
+      const timeB = new Date(b.publishedAt || b.createdAt || 0).getTime();
+      if (sortOrder === 'dateDesc') return timeB - timeA || b.id - a.id;
+      if (sortOrder === 'dateAsc') return timeA - timeB || a.id - b.id;
+      const aCat = a.categories?.[0]?.name || '';
+      const bCat = b.categories?.[0]?.name || '';
+      return aCat.localeCompare(bCat);
+    });
+  }, [articles, sortOrder]);
+
+  const handleEdit = (article: Article) => {
+    setEditingId(article.id);
+    const anyArticle = article as any;
+    setFormData({
+      title: article.title || '',
+      excerpt: article.excerpt || '',
+      content: article.content || INITIAL_CONTENT_TEMPLATE,
+      author: article.author || '',
+      authorRole: anyArticle.authorRole || '',
+      authorImage: anyArticle.authorImage || '',
+      date: anyArticle.date || article.publishedAt || article.createdAt || new Date().toLocaleDateString('pt-BR'),
+      category: article.categories?.[0]?.name || 'Mundo',
+      image: article.coverImage || article.coverImageBase64 || '',
+      imageCaption: article.imageCaption || ''
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDelete = async (id: string | number) => {
+    try {
+      await deleteArticle(id);
+      invalidateArticles();
+      invalidateFeed();
+      await refetchArticles();
+      toast.success("Notícia excluída com sucesso.");
+    } catch (e: any) {
+      toast.error("Erro ao excluir a notícia: " + e.message);
+    }
+  };
+
+  const clearForm = () => {
+    setEditingId(null);
+    setFormData(getInitialFormData());
+    
+    // Clean ReactQuill instance explicitly to avoid onChange callbacks with old text
+    if (quillRef.current) {
+      quillRef.current.getEditor().setText('');
+      // Restoring the template
+      quillRef.current.getEditor().clipboard.dangerouslyPasteHTML(0, INITIAL_CONTENT_TEMPLATE);
+    }
+    
+    // Focus the title input after clearing
+    setTimeout(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      titleInputRef.current?.focus();
+    }, 0);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    
+    try {
+      const generatedSlug = generateSlug(formData.title || 'noticia');
+      const slug = isValidSlug(generatedSlug) ? generatedSlug : 'noticia';
+
+      const payload: any = {
+        title: formData.title,
+        excerpt: formData.excerpt,
+        content: formData.content,
+        // Backend usually expects category_id or categoryId
+        slug,
+        status: 'published',
+      };
+      
+      const currentCategory = categories.find(c => c.name === formData.category);
+      if (currentCategory) {
+        payload.categoryId = currentCategory.id;
+        payload.category_id = currentCategory.id; // Try both
+        payload.categoryIds = [currentCategory.id];
+      }
+
+      // Add image fields
+      if (formData.image) {
+        payload.coverImage = formData.image;
+        payload.image = formData.image;
+      }
+      
+      // Some backends want author info inside the object
+      if (formData.authorRole) {
+        payload.authorRole = formData.authorRole;
+      }
+      if (formData.authorImage) {
+        payload.authorImage = formData.authorImage;
+      }
+      if (formData.readTime) {
+        payload.readTime = formData.readTime;
+      }
+      if (formData.date) {
+        payload.date = formData.date;
+      }
+
+      // Handle author name vs object
+      if (typeof formData.author === 'object') {
+        payload.author = (formData.author as User).name;
+        payload.author_id = (formData.author as User).id;
+      } else if (formData.author) {
+        payload.author = formData.author;
+      }
+      
+      // Some backends expect date to be in YYYY-MM-DD format
+      if (payload.date && payload.date.includes('/')) {
+        const parts = payload.date.split('/');
+        if (parts.length === 3) {
+          payload.date = `${parts[2]}-${parts[1]}-${parts[0]}`;
+        }
+      }
+
+      // Remove undefined or empty strings that might cause validation errors
+      Object.keys(payload).forEach(key => {
+        if (payload[key] === undefined || payload[key] === null || payload[key] === '') {
+          delete payload[key];
+        }
+      });
+
+      if (editingId) {
+        await updateArticle(editingId, payload);
+        toast.success("Notícia atualizada com sucesso!");
+      } else {
+        await createArticle(payload);
+        toast.success("Notícia publicada com sucesso!");
+      }
+      
+      invalidateArticles();
+      invalidateFeed();
+      await refetchArticles();
+      localStorage.removeItem('home_feed_cache');
+      
+      setShowSuccess(true);
+      clearForm();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      
+      setTimeout(() => {
+        setShowSuccess(false);
+      }, 2000);
+    } catch (e: any) {
+      console.error("Erro ao salvar:", e?.response || e);
+      if (e.response) {
+        const status = e.response.status;
+        const responseData = e.response.data;
+        
+        if (status === 400 || status === 422) {
+            if (responseData.errors) {
+              let errorMessages: string[] = [];
+              for (const key in responseData.errors) {
+                const messages = Array.isArray(responseData.errors[key]) ? responseData.errors[key].join(', ') : responseData.errors[key];
+                errorMessages.push(`${key}: ${messages}`);
+              }
+              toast.error(`Erro de validação:\n${errorMessages.join('\n')}`);
+            } else if (responseData.message) {
+              toast.error(`Erro de validação: ${responseData.message}`);
+            } else if (responseData.error) {
+              // Ensure we show the full error string
+              toast.error(`Erro: ${JSON.stringify(responseData.error)}`);
+            } else {
+              toast.error("Erro 400: Dados inválidos ou incompletos.");
+            }
+        } else if (status === 401) {
+          toast.error("Erro 401: Sessão expirada ou não autorizada.");
+        } else if (status === 403) {
+          toast.error("Erro 403: Você não tem permissão para realizar esta ação.");
+        } else if (status === 404) {
+          toast.error("Erro 404: Endpoint da API não encontrado.");
+        } else if (status === 413) {
+          toast.error("Erro 413: Arquivo/Imagem enviada é muito grande.");
+        } else if (status >= 500) {
+          toast.error(`Erro ${status}: Erro interno no servidor da API.`);
+        } else {
+          toast.error(`Erro ${status}: Ocorreu um erro na requisição.`);
+        }
+      } else if (e.request) {
+        toast.error("Erro de rede: Não foi possível conectar à API.");
+      } else {
+        toast.error("Erro ao salvar a notícia: " + (e.message || 'Erro desconhecido'));
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const quillRef = useRef<any>(null);
+
+  const modules = useMemo(() => {
+    return {
+      toolbar: {
+        container: [
+          [{ 'header': [1, 2, 3, false] }],
+          ['bold', 'italic', 'underline', 'strike'],
+          [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+          ['link', 'image', 'blockquote'],
+          ['clean']
+        ],
+        handlers: {
+          image: () => {
+            const input = document.createElement('input');
+            input.setAttribute('type', 'file');
+            input.setAttribute('accept', 'image/*');
+            input.click();
+
+            input.onchange = async () => {
+              const file = input.files ? input.files[0] : null;
+              if (!file) return;
+
+              const reader = new FileReader();
+              reader.onload = (e) => {
+                const img = new Image();
+                img.src = e.target?.result as string;
+                img.onload = () => {
+                  const canvas = document.createElement('canvas');
+                  let width = img.width;
+                  let height = img.height;
+                  const MAX_WIDTH = 1200;
+                  if (width > MAX_WIDTH) {
+                    height = Math.round((height * MAX_WIDTH) / width);
+                    width = MAX_WIDTH;
+                  }
+                  canvas.width = width;
+                  canvas.height = height;
+                  const ctx = canvas.getContext('2d');
+                  ctx?.drawImage(img, 0, 0, width, height);
+                  const webpDataUrl = canvas.toDataURL('image/webp', 0.8);
+                  
+                  const quill = quillRef.current?.getEditor();
+                  if (quill) {
+                    const range = quill.getSelection(true);
+                    const position = range ? range.index : 0;
+                    quill.insertEmbed(position, 'image', webpDataUrl);
+                  }
+                };
+              };
+              reader.readAsDataURL(file);
+            };
+          }
+        }
+      }
+    };
+  }, []);
+
+  return (
+    <div className="flex flex-col w-full h-full">
+      {/* Tabs */}
+      <div className="bg-surface border-b border-border shadow-sm sticky top-16 z-20">
+        <div className="w-full max-w-7xl mx-auto px-4 md:px-6 flex justify-between items-center">
+          <div className="flex gap-8">
+            <button
+              onClick={() => {
+                setActiveTab('news');
+                clearForm();
+              }}
+              className={`py-4 flex items-center gap-2 font-bold transition-colors border-b-2 ${
+                activeTab === 'news' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-heading'
+              }`}
+            >
+              <Newspaper className="w-5 h-5" />
+              Gerenciar Notícias
+            </button>
+            <button
+              onClick={() => setActiveTab('categories')}
+              className={`py-4 flex items-center gap-2 font-bold transition-colors border-b-2 ${
+                activeTab === 'categories' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-heading'
+              }`}
+            >
+              <LayoutTemplate className="w-5 h-5" />
+              Gerenciar Categorias
+            </button>
+            <button
+              onClick={() => setActiveTab('layout')}
+              className={`py-4 flex items-center gap-2 font-bold transition-colors border-b-2 ${
+                activeTab === 'layout' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-heading'
+              }`}
+            >
+              <LayoutTemplate className="w-5 h-5" />
+              Layout da Home
+            </button>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              {user?.avatar ? (
+                <img src={user.avatar} alt="Avatar" className="w-8 h-8 rounded-full border border-border object-cover" />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-sm">
+                  {user?.name?.[0]?.toUpperCase() || 'A'}
+                </div>
+              )}
+              <span className="text-sm font-medium hidden sm:inline-block">Olá, {user?.name || 'Administrador'}</span>
+            </div>
+            <button 
+              onClick={handleOpenProfileModal} 
+              className="flex items-center gap-2 text-sm text-secondary hover:text-primary transition-colors"
+              title="Configurar Perfil"
+            >
+              <Settings className="w-4 h-4" /> Configurar
+            </button>
+            <button 
+              onClick={logout} 
+              className="flex items-center gap-2 text-sm text-red-500 hover:text-red-600 transition-colors"
+            >
+              <LogOut className="w-4 h-4" /> Sair
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {activeTab === 'categories' ? (
+        <div className="mt-8">
+          <AdminCategories />
+        </div>
+      ) : activeTab === 'layout' ? (
+        <div className="mt-8">
+          <AdminHomeLayout />
+        </div>
+      ) : (
+        <div className="flex flex-col lg:flex-row gap-8 mt-8 pb-8 w-full max-w-7xl mx-auto px-4 md:px-6">
+          <div className="flex-1 rounded-lg border border-border bg-surface p-6 shadow-lg h-fit">
+            <h2 className="text-2xl font-black mb-6 flex items-center gap-2">
+              {editingId ? <><Edit2 className="w-6 h-6 text-primary"/> Editar Notícia</> : <><Plus className="w-6 h-6 text-primary"/> Nova Notícia</>}
+            </h2>
+            
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              <div>
+                <label className="block text-sm font-medium text-heading mb-1">Título</label>
+                <input 
+                  ref={titleInputRef}
+                  required
+                  type="text" 
+                  value={formData.title || ''} 
+                  onChange={e => setFormData(prev => ({...prev, title: e.target.value}))}
+                  className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
+                  placeholder="Digite o título da notícia..."
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-heading mb-1">Resumo (opcional)</label>
+                <textarea 
+                  value={formData.excerpt || ''} 
+                  onChange={e => setFormData(prev => ({...prev, excerpt: e.target.value}))}
+                  className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
+                  placeholder="Um breve resumo que aparecerá na capa..."
+                  rows={3}
+                />
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-4">
+                <div className="flex-1">
+                  <label className="block text-sm font-medium text-heading mb-1">Categoria</label>
+                  <select 
+                    value={formData.category || ''} 
+                    onChange={e => setFormData(prev => ({...prev, category: e.target.value}))}
+                    className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
+                  >
+                    <option value="" disabled>Selecione a Categoria...</option>
+                    {categories.map(cat => (
+                      <option key={cat.id} value={cat.name}>{cat.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex-1">
+                  <label className="block text-sm font-medium text-heading mb-1">Data</label>
+                  <input 
+                    required
+                    type="text" 
+                    value={formData.date || ''} 
+                    onChange={e => setFormData(prev => ({...prev, date: e.target.value}))}
+                    className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
+                    placeholder="Ex: 24 de Out, 2024"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-4">
+                <div className="flex-1">
+                  <label className="block text-sm font-medium text-heading mb-1">Autor (Via Banco de Dados)</label>
+                  <select 
+                    required
+                    value={typeof formData.author === 'object' ? (formData.author as User).id : (formData.author || '')} 
+                    onChange={e => {
+                      const selectedUser = users.find(u => u.id.toString() === e.target.value);
+                      if (selectedUser) {
+                        setFormData(prev => ({...prev, author: selectedUser}));
+                      } else {
+                        setFormData(prev => ({...prev, author: e.target.value})); // fallback
+                      }
+                    }}
+                    className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
+                  >
+                    <option value="" disabled>Selecione um Autor</option>
+                    {users.map(u => (
+                      <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
+                    ))}
+                    {users.length === 0 && <option value="" disabled>Carregando autores...</option>}
+                  </select>
+                </div>
+                <div className="flex-1">
+                  <label className="block text-sm font-medium text-heading mb-1">Cargo do Autor</label>
+                  <input 
+                    type="text" 
+                    value={formData.authorRole || ''} 
+                    onChange={e => setFormData(prev => ({...prev, authorRole: e.target.value}))}
+                    className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
+                    placeholder="Ex: Repórter Especial"
+                  />
+                </div>
+                <div className="flex-1">
+                  <label className="block text-sm font-medium text-heading mb-1">Foto do Autor (URL)</label>
+                  <input 
+                    type="url" 
+                    value={formData.authorImage || ''} 
+                    onChange={e => setFormData(prev => ({...prev, authorImage: e.target.value}))}
+                    className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
+                    placeholder="https://..."
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-heading mb-1">URL da Imagem de Capa</label>
+                <input 
+                  type="url" 
+                  value={formData.image || ''} 
+                  onChange={e => setFormData(prev => ({...prev, image: e.target.value}))}
+                  className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
+                  placeholder="https://..."
+                />
+              </div>
+
+              <div className="mb-12 sm:mb-10">
+                <label className="block text-sm font-medium text-heading mb-1">Conteúdo</label>
+                <div className="h-64 sm:h-80">
+                  <ReactQuill 
+                    ref={quillRef}
+                    theme="snow" 
+                    value={formData.content || ''} 
+                    onChange={(val) => setFormData(prev => ({...prev, content: val}))} 
+                    modules={modules}
+                    style={{ height: '100%' }}
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-4 mt-8">
+                <button 
+                  type="submit" 
+                  disabled={isSubmitting || showSuccess}
+                  className={`flex-1 flex items-center justify-center gap-2 rounded-md py-3 font-bold text-white transition-all active:scale-95 ${
+                    showSuccess ? 'bg-green-600 hover:bg-green-700' : 'bg-primary hover:bg-primary-light'
+                  } ${isSubmitting ? 'opacity-80 cursor-wait' : ''}`}
+                >
+                   {showSuccess ? (
+                     "Publicação Salva! ✓"
+                   ) : isSubmitting ? (
+                     "Salvando..."
+                   ) : (
+                     <><Save className="w-5 h-5"/> {editingId ? "Salvar Alterações" : "Publicar Notícia"}</>
+                   )}
+                </button>
+                <button type="button" onClick={() => setIsPreviewOpen(true)} className="flex-1 flex items-center justify-center gap-2 rounded-md bg-zinc-800 py-3 font-bold text-white transition-all hover:bg-zinc-700 active:scale-95">
+                   <Eye className="w-5 h-5"/> Pré-visualizar
+                </button>
+                {editingId && (
+                  <button type="button" onClick={clearForm} className="flex-1 flex items-center justify-center gap-2 rounded-md bg-surface-container py-3 font-bold text-secondary transition-all hover:bg-border active:scale-95">
+                    <X className="w-5 h-5"/> Cancelar
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+
+          {isPreviewOpen && (
+            <div className="fixed inset-0 z-[100] bg-background overflow-hidden flex flex-col">
+              <div className="flex items-center justify-between p-4 border-b border-border bg-surface shadow-sm z-10 sticky top-0">
+                <h3 className="font-bold text-lg flex items-center gap-2">
+                  <Eye className="w-5 h-5 text-primary" /> Pré-visualização da Notícia
+                </h3>
+                <button 
+                  onClick={() => setIsPreviewOpen(false)} 
+                  className="flex items-center gap-2 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-white rounded-md transition-colors"
+                >
+                  <X className="w-5 h-5" /> Fechar Pré-visualização
+                </button>
+              </div>
+              
+              <div className="p-6 md:p-10 overflow-y-auto flex-1 bg-background custom-scrollbar">
+                <div className="max-w-4xl mx-auto flex flex-col gap-12 lg:flex-row">
+                  <main className="flex-1">
+                    <nav className="mb-8 flex items-center gap-2 text-xs text-secondary">
+                        <span className="hover:text-primary transition-colors cursor-pointer">Início</span>
+                        <span>/</span>
+                        <span className="hover:text-primary transition-colors cursor-pointer">{formData.category || 'Categoria'}</span>
+                        <span>/</span>
+                        <span className="font-bold">Artigo</span>
+                      </nav>
+
+                      <header className="mb-8">
+                        <h1 className="mb-4 text-4xl font-black leading-tight md:text-5xl">{formData.title || 'Título da Notícia'}</h1>
+                        <p className="mb-8 text-2xl text-secondary">{formData.excerpt || 'Resumo da notícia...'}</p>
+                        
+                        <div className="flex flex-col items-start justify-between gap-4 border-y border-border py-4 sm:flex-row sm:items-center">
+                          <div className="flex items-center gap-4">
+                            {((typeof formData.author === 'object' && (formData.author as User)?.avatar) || formData.authorImage || user?.avatar) ? (
+                              <img 
+                                src={((typeof formData.author === 'object' && (formData.author as User)?.avatar) || formData.authorImage || user?.avatar) as string} 
+                                alt={(typeof formData.author === 'object' ? (formData.author as User)?.name : formData.author) || 'Autor'} 
+                                className="h-10 w-10 rounded-full object-cover" 
+                              />
+                            ) : (
+                              <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-lg">
+                                {((typeof formData.author === 'object' ? (formData.author as User)?.name : formData.author) || 'A')[0]?.toUpperCase()}
+                              </div>
+                            )}
+                            <div>
+                              <p className="text-sm font-bold">{(typeof formData.author === 'object' ? (formData.author as User)?.name : formData.author) || 'Nome do Autor'}</p>
+                              <p className="text-xs text-secondary">{formData.authorRole || 'Jornalista'}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-6 text-xs text-secondary">
+                            <span className="flex items-center gap-1"><Calendar className="h-4 w-4" /> {formData.date || new Date().toLocaleDateString('pt-BR')}</span>
+                            <span className="flex items-center gap-1"><BookOpen className="h-4 w-4" /> {formData.readTime || '5 min'}</span>
+                          </div>
+                        </div>
+                      </header>
+
+                      {formData.image && (
+                        <figure className="mb-8">
+                          <img src={formData.image} alt={formData.title} className="w-full rounded-lg shadow-md" />
+                          {formData.imageCaption && <figcaption className="mt-2 text-right text-xs text-secondary">{formData.imageCaption}</figcaption>}
+                        </figure>
+                      )}
+
+                      <article 
+                        className="article-content max-w-none"
+                        dangerouslySetInnerHTML={{ __html: formData.content || '<p>Conteúdo da notícia será exibido aqui...</p>' }}
+                      />
+                  </main>
+                  
+                  <aside className="shrink-0 lg:w-80 flex flex-col gap-10 opacity-50 pointer-events-none">
+                     <section className="rounded-lg border border-border bg-surface-container-low p-6 shadow-sm">
+                        <h3 className="mb-4 text-lg font-bold">Resumo Diário</h3>
+                        <p className="mb-6 text-xs text-secondary leading-relaxed">
+                          Receba as notícias mais importantes diretamente no seu e-mail todas as manhãs.
+                        </p>
+                        <div className="flex flex-col gap-3">
+                          <input type="email" placeholder="E-mail" disabled className="h-10 rounded-md border border-border bg-surface-primary px-4 text-sm" />
+                          <button disabled className="h-10 rounded-md bg-primary text-sm font-bold text-white">Assinar</button>
+                        </div>
+                     </section>
+                  </aside>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <aside className="w-full lg:w-96 flex flex-col gap-4">
+            <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-bold">Notícias Publicadas</h3>
+                <button type="button" onClick={clearForm} className="flex items-center gap-1 text-xs font-bold bg-primary text-white px-3 py-1.5 rounded hover:bg-primary-light transition-colors">
+                  <Plus className="w-4 h-4"/> Nova
+                </button>
+              </div>
+              
+              <div className="mb-4 flex items-center gap-2">
+                <span className="text-xs font-semibold text-secondary min-w-max">Ordenar por:</span>
+                <select 
+                  value={sortOrder}
+                  onChange={(e) => setSortOrder(e.target.value as any)}
+                  className="w-full rounded-md border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
+                >
+                   <option value="dateDesc">Mais recentes ({'>'})</option>
+                   <option value="dateAsc">Mais antigas ({'<'})</option>
+                   <option value="category">Editoria (A-Z)</option>
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-4 max-h-[800px] overflow-y-auto pr-2 custom-scrollbar">
+                {sortedArticles.map((article) => (
+                  <div key={article.id} className="flex flex-col gap-2 p-3 rounded-lg border border-border bg-background hover:border-primary/50 transition-colors">
+                    <div className="flex justify-between items-start gap-2">
+                      <h4 className="font-bold text-sm leading-tight line-clamp-2" title={article.title}>{article.title}</h4>
+                      <div className="flex gap-1 shrink-0">
+                        <button type="button" onClick={(e) => { e.preventDefault(); handleEdit(article); }} className="p-1.5 text-secondary hover:text-primary hover:bg-primary/10 rounded transition-colors" title="Editar">
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button type="button" onClick={(e) => { e.preventDefault(); handleDelete(article.id); }} className="p-1.5 text-secondary hover:text-red-500 hover:bg-red-500/10 rounded transition-colors" title="Excluir">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between mt-auto">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-1.5 py-0.5 rounded">{article.categories?.[0]?.name || 'Notícias'}</span>
+                      <span className="text-[10px] text-secondary">{(article as any).date || new Date(article.publishedAt || article.createdAt || new Date()).toLocaleDateString('pt-BR')}</span>
+                    </div>
+                  </div>
+                ))}
+                {sortedArticles.length === 0 && (
+                  <p className="text-center text-secondary text-sm py-4">Nenhuma notícia encontrada.</p>
+                )}
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+      {/* Modal Profile Settings */}
+      {isProfileModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-surface border border-border rounded-lg shadow-xl w-full max-w-md p-6 relative">
+            <button 
+              onClick={() => setIsProfileModalOpen(false)}
+              className="absolute top-4 right-4 p-2 text-secondary hover:text-heading hover:bg-black/5 rounded-full transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h3 className="text-xl font-bold mb-6 flex items-center gap-2 text-heading">
+              <Settings className="w-6 h-6 text-primary" />
+              Configurar Perfil
+            </h3>
+            <form onSubmit={handleSaveProfile} className="flex flex-col gap-5">
+              <div className="flex flex-col items-center gap-4">
+                <div className="relative group">
+                  {profileData.avatarBase64 ? (
+                    <img src={profileData.avatarBase64} alt="Avatar Preview" className="w-24 h-24 rounded-full object-cover border-4 border-background shadow-md" />
+                  ) : (
+                    <div className="w-24 h-24 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-3xl border-4 border-background shadow-md">
+                      {profileData.name?.[0]?.toUpperCase() || 'A'}
+                    </div>
+                  )}
+                  <label className="absolute inset-0 flex items-center justify-center bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity">
+                    <Upload className="w-6 h-6" />
+                    <input type="file" accept="image/*" className="hidden" onChange={handleProfileImageChange} />
+                  </label>
+                </div>
+                <p className="text-xs text-secondary">Tamanho máximo: 2MB (Quadrada recomendada)</p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-heading mb-1">Nome</label>
+                <input 
+                  type="text" 
+                  value={profileData.name} 
+                  onChange={(e) => setProfileData(prev => ({ ...prev, name: e.target.value }))}
+                  className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
+                  required
+                />
+              </div>
+
+              <button 
+                type="submit" 
+                disabled={isSavingProfile}
+                className="w-full mt-2 font-bold flex items-center justify-center gap-2 bg-primary hover:bg-primary-light text-white px-6 py-2.5 rounded-lg transition-colors disabled:opacity-50"
+              >
+                {isSavingProfile ? 'Salvando...' : 'Salvar Perfil'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,305 @@
+import { useState, useEffect } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Calendar, BookOpen, Share2 } from 'lucide-react';
+import NewsCard from '../components/NewsCard';
+import SEO from '../components/SEO';
+import { getArticleBySlug } from '../services/articleService';
+import { subscribeToNewsletter } from '../services/newsletterService';
+import { useFeed } from '../hooks/useFeed';
+import { useArticles } from '../lib/store';
+import { normalizeArticle, normalizeArticles } from '../lib/articleAdapter';
+import { isValidEmail } from '../lib/validators';
+import { toISO } from '../lib/dateUtils';
+import toast from 'react-hot-toast';
+
+export default function ArticleDetail() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { feed } = useFeed();
+  const { articles } = useArticles();
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [subscribing, setSubscribing] = useState(false);
+
+  const { data: apiArticle, isLoading, error } = useQuery({
+    queryKey: ['article', id],
+    queryFn: async () => {
+      const res = await getArticleBySlug(id!);
+      if ((res as any).error) throw new Error((res as any).error);
+      return res;
+    },
+    enabled: !!id,
+    retry: 1,
+  });
+
+  const articleFromAPI = apiArticle ? normalizeArticle(apiArticle) : null;
+  
+  const articleFromFeed = feed ? [
+      feed.heroArticle, 
+      ...(articles || []),
+      ...(feed.breakingNews || []), 
+      ...(feed.carousels?.mundoPolitica || []),
+      ...(feed.carousels?.cienciaCultura || []),
+      ...(feed.carousels?.tecnologiaNegocios || [])
+    ].filter(Boolean).find((a: any) => a.id.toString() === id || a.slug === id) : null;
+
+  const article = articleFromAPI || (articleFromFeed ? normalizeArticle(articleFromFeed) : null);
+
+  const relatedArticles = feed?.breakingNews
+    ?.filter((a: any) => a.id.toString() !== id && a.slug !== id)
+    ?.slice(0, 3)
+    ?.map(normalizeArticle) || [];
+
+  useEffect(() => {
+    if (error && !articleFromFeed) {
+      toast.error('Artigo não encontrado');
+    }
+  }, [error, articleFromFeed]);
+
+  if (isLoading && !article) {
+    return (
+      <div className="flex flex-col gap-6 animate-pulse max-w-3xl mx-auto">
+        <div className="h-12 bg-surface-container rounded w-3/4" />
+        <div className="h-6 bg-surface-container rounded w-1/2" />
+        <div className="aspect-video bg-surface-container rounded" />
+        <div className="space-y-3">
+          <div className="h-4 bg-surface-container rounded" />
+          <div className="h-4 bg-surface-container rounded" />
+          <div className="h-4 bg-surface-container rounded w-2/3" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!article) {
+    return (
+      <div className="flex justify-center p-12 text-secondary">
+        Notícia não encontrada.
+      </div>
+    );
+  }
+
+  const handleNewsletterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isValidEmail(newsletterEmail)) {
+      toast.error('Email inválido');
+      return;
+    }
+
+    setSubscribing(true);
+    try {
+      await subscribeToNewsletter(newsletterEmail);
+      toast.success('Inscrito com sucesso na newsletter!');
+      setNewsletterEmail('');
+    } catch (err: any) {
+      if (err.response?.status === 409) {
+        toast.error('Este email já está inscrito');
+      } else {
+        toast.error('Erro ao inscrever. Tente novamente.');
+      }
+    } finally {
+      setSubscribing(false);
+    }
+  };
+
+  const handleShare = () => {
+    if (navigator.share) {
+      navigator.share({
+        title: article.title,
+        text: article.excerpt,
+        url: window.location.href,
+      }).catch(() => {
+        navigator.clipboard.writeText(window.location.href);
+        toast.success('Link copiado!');
+      });
+    } else {
+      navigator.clipboard.writeText(window.location.href);
+      toast.success('Link copiado para a área de transferência!');
+    }
+  };
+
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    headline: article.title,
+    image: [article.image],
+    datePublished: toISO(article.publishedAt),
+    author: [
+      {
+        '@type': 'Person',
+        name: article.author.name,
+      },
+    ],
+  };
+
+  return (
+    <div className="flex flex-col gap-12 lg:flex-row">
+      <SEO
+        title={article.title}
+        description={article.excerpt}
+        type="article"
+        image={article.image}
+        url={`https://portal.boatardemt.com.br/article/${article.slug}`}
+        structuredData={structuredData}
+      />
+
+      <main className="flex-1">
+        <nav className="mb-8 flex items-center gap-2 text-xs text-secondary">
+          <Link to="/" className="hover:text-primary transition-colors">
+            Início
+          </Link>
+          <span>/</span>
+          {article.primaryCategory.slug && (
+            <>
+              <Link
+                to={`/category/${article.primaryCategory.slug}`}
+                className="hover:text-primary transition-colors"
+              >
+                {article.primaryCategory.name}
+              </Link>
+              <span>/</span>
+            </>
+          )}
+          <span className="font-bold">Artigo</span>
+        </nav>
+
+        <header className="mb-8">
+          <h1 className="mb-4 text-4xl font-black leading-tight md:text-5xl">
+            {article.title}
+          </h1>
+          <p className="mb-8 text-2xl text-secondary">{article.excerpt}</p>
+
+          <div className="flex flex-col items-start justify-between gap-4 border-y border-border py-4 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-4">
+              {article.author.avatar ? (
+                <img
+                  src={article.author.avatar}
+                  alt={article.author.name}
+                  className="h-10 w-10 rounded-full object-cover"
+                />
+              ) : (
+                <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-lg">
+                  {article.author.name[0]?.toUpperCase() || 'A'}
+                </div>
+              )}
+              <div>
+                <p className="text-sm font-bold">{article.author.name}</p>
+                <p className="text-xs text-secondary">Jornalista</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-6 text-xs text-secondary">
+              <span className="flex items-center gap-1">
+                <Calendar className="h-4 w-4" />
+                {article.formattedDate}
+              </span>
+              <span className="flex items-center gap-1">
+                <BookOpen className="h-4 w-4" />
+                {article.readTime}
+              </span>
+            </div>
+          </div>
+        </header>
+
+        {article.image && (
+          <figure className="mb-8">
+            <img
+              src={article.image}
+              alt={article.title}
+              loading="eager"
+              className="w-full rounded-lg shadow-md"
+            />
+            {article.imageCaption && (
+              <figcaption className="mt-2 text-right text-xs text-secondary">
+                {article.imageCaption}
+              </figcaption>
+            )}
+          </figure>
+        )}
+
+        <article
+          className="article-content max-w-none"
+          dangerouslySetInnerHTML={{
+            __html: article.content || '<p>Conteúdo não disponível.</p>',
+          }}
+        />
+
+        <footer className="mt-12 flex flex-wrap items-center justify-between gap-6 border-t border-border pt-8">
+          <div className="flex gap-2 flex-wrap">
+            {article.categories.map((tag) => (
+              <span
+                key={tag.id}
+                className="rounded-full bg-surface-container px-3 py-1 text-xs text-secondary"
+              >
+                {tag.name}
+              </span>
+            ))}
+          </div>
+          <div className="flex gap-3">
+            <button
+              aria-label="Compartilhar artigo"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-secondary transition-colors hover:border-primary hover:text-primary"
+              onClick={handleShare}
+            >
+              <Share2 className="h-5 w-5" />
+            </button>
+          </div>
+        </footer>
+      </main>
+
+      <aside className="sticky top-24 h-fit shrink-0 lg:w-80 flex flex-col gap-10">
+        <section className="rounded-lg border border-border bg-surface-container-low p-6 shadow-sm">
+          <h3 className="mb-4 text-lg font-bold">Resumo Diário</h3>
+          <p className="mb-6 text-xs text-secondary leading-relaxed">
+            Receba as notícias mais importantes diretamente no seu e-mail.
+          </p>
+          <form onSubmit={handleNewsletterSubmit} className="flex flex-col gap-3">
+            <input
+              type="email"
+              value={newsletterEmail}
+              onChange={(e) => setNewsletterEmail(e.target.value)}
+              placeholder="E-mail"
+              required
+              disabled={subscribing}
+              className="h-10 rounded-md border border-border bg-surface px-4 text-sm focus:border-primary focus:outline-none transition-all disabled:opacity-50"
+            />
+            <button
+              type="submit"
+              disabled={subscribing || !newsletterEmail}
+              className="h-10 rounded-md bg-primary text-sm font-bold text-white transition-all hover:bg-primary-light disabled:opacity-50"
+            >
+              {subscribing ? 'Inscrevendo...' : 'Assinar Newsletter'}
+            </button>
+          </form>
+        </section>
+
+        {relatedArticles.length > 0 && (
+          <section>
+            <h3 className="mb-6 flex items-center gap-2 border-b border-border pb-2 text-lg font-bold">
+              Mais Lidos
+            </h3>
+            <div className="flex flex-col gap-4">
+              {relatedArticles.map((related) => (
+                <NewsCard
+                  key={related.id}
+                  article={{
+                    id: related.id,
+                    title: related.title,
+                    slug: related.slug,
+                    excerpt: related.excerpt,
+                    content: related.content,
+                    image: related.image,
+                    category: related.primaryCategory.name,
+                    date: related.formattedDate,
+                    author: related.author,
+                    categories: related.categories,
+                  }}
+                  variant="compact"
+                />
+              ))}
+            </div>
+          </section>
+        )}
+      </aside>
+    </div>
+  );
+}

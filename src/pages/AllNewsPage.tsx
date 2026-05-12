@@ -1,0 +1,104 @@
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { useCallback, useRef } from 'react';
+import NewsCard from '../components/NewsCard';
+import SEO from '../components/SEO';
+import { listArticles } from '../services/articleService';
+import { normalizeArticles } from '../lib/articleAdapter';
+
+const PAGE_SIZE = 20;
+
+export default function AllNewsPage() {
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading,
+  } = useInfiniteQuery({
+    queryKey: ['articles', 'infinite'],
+    queryFn: ({ pageParam }) => listArticles(pageParam as number, PAGE_SIZE, 'published'),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage: any[], allPages) =>
+      lastPage.length === PAGE_SIZE ? allPages.length + 1 : undefined,
+  });
+
+  const articles = normalizeArticles(data?.pages.flat() || []).sort(
+    (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime()
+  );
+
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  const lastArticleRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (isFetchingNextPage) return;
+      if (observerRef.current) observerRef.current.disconnect();
+      observerRef.current = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting && hasNextPage) {
+          fetchNextPage();
+        }
+      });
+      if (node) observerRef.current.observe(node);
+    },
+    [isFetchingNextPage, hasNextPage, fetchNextPage]
+  );
+
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
+        {[1, 2, 3, 4, 5, 6].map((i) => (
+          <div key={i} className="aspect-[4/5] bg-surface-container rounded" />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-10">
+      <SEO
+        title="Todas as Notícias - Boa Tarde MT"
+        description="Confira todas as nossas notícias em um só lugar."
+      />
+      <header className="border-b border-border pb-6">
+        <h1 className="text-4xl font-black">Todas as Notícias</h1>
+        <p className="mt-2 text-secondary">
+          Confira nosso acervo completo de artigos em todas as categorias.
+        </p>
+      </header>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {articles.map((article, idx) => (
+          <div
+            key={article.id}
+            ref={idx === articles.length - 1 ? lastArticleRef : null}
+          >
+            <NewsCard
+              article={{
+                id: article.id,
+                title: article.title,
+                slug: article.slug,
+                excerpt: article.excerpt,
+                content: article.content,
+                image: article.image,
+                category: article.primaryCategory.name,
+                date: article.formattedDate,
+                author: article.author,
+                categories: article.categories,
+              }}
+            />
+          </div>
+        ))}
+      </div>
+
+      {isFetchingNextPage && (
+        <div className="flex justify-center py-8">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        </div>
+      )}
+
+      {!hasNextPage && articles.length > 0 && (
+        <p className="text-center text-secondary py-4">
+          Você chegou ao fim das notícias!
+        </p>
+      )}
+    </div>
+  );
+}
