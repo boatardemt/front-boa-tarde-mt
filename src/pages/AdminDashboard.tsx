@@ -630,7 +630,7 @@ export default function AdminDashboard() {
               
               <div className="p-6 md:p-10 overflow-y-auto flex-1 bg-background custom-scrollbar">
                 <div className="max-w-4xl mx-auto flex flex-col gap-12 lg:flex-row">
-                  <main className="flex-1">
+                  <main className="flex-1 min-w-0">
                     <nav className="mb-8 flex items-center gap-2 text-xs text-secondary">
                         <span className="hover:text-primary transition-colors cursor-pointer">Início</span>
                         <span>/</span>
@@ -682,7 +682,7 @@ export default function AdminDashboard() {
                   </main>
                   
                   <aside className="shrink-0 lg:w-80 flex flex-col gap-10 opacity-50 pointer-events-none">
-                     <section className="rounded-lg border border-border bg-surface-container-low p-6 shadow-sm">
+                     <section className="rounded-lg border border-border bg-surface p-6 shadow-sm">
                         <h3 className="mb-4 text-lg font-bold">Resumo Diário</h3>
                         <p className="mb-6 text-xs text-secondary leading-relaxed">
                           Receba as notícias mais importantes diretamente no seu e-mail todas as manhãs.
