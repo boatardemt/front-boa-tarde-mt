@@ -3,7 +3,7 @@ import { Article, User } from '../types';
 import { createArticle, updateArticle, deleteArticle } from '../services/articleService';
 import { getUsers, updateMe } from '../services/authService';
 import { useAdminArticles, useCategories, useInvalidateData } from '../lib/store';
-import { fileToBase64, isValidSlug, generateSlug } from '../lib/validators';
+import { isValidSlug, generateSlug } from '../lib/validators';
 import { uploadImage } from '../lib/uploadImage';
 import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
@@ -122,10 +122,10 @@ export default function AdminDashboard() {
         return;
       }
       try {
-        const base64 = await fileToBase64(file);
-        setProfileData(prev => ({ ...prev, avatarBase64: base64 }));
+        const url = await uploadImage(file);
+        setProfileData(prev => ({ ...prev, avatarBase64: url }));
       } catch (err) {
-        toast.error("Erro ao processar imagem");
+        toast.error("Erro ao fazer upload da imagem");
       }
     }
   };

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCategories } from '../lib/store';
 import { Save, Settings, Plus, Trash2, Radio, GripVertical, Eye, EyeOff, Youtube, Instagram } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { uploadImage } from '../lib/uploadImage';
 import { PodcastConfig } from '../components/PodcastSection';
 
 export interface HomeSectionConfig {
@@ -136,12 +137,15 @@ function PodcastPanel() {
                     type="file"
                     accept="image/*"
                     className="hidden"
-                    onChange={e => {
+                    onChange={async e => {
                       const file = e.target.files?.[0];
                       if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = ev => setConfig(p => ({ ...p, instagramProfileImage: ev.target?.result as string }));
-                      reader.readAsDataURL(file);
+                      try {
+                        const url = await uploadImage(file);
+                        setConfig(p => ({ ...p, instagramProfileImage: url }));
+                      } catch {
+                        toast.error('Erro ao fazer upload da foto');
+                      }
                     }}
                   />
                 </label>
