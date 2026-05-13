@@ -17,8 +17,10 @@ async function fetchLive(): Promise<LiveConfig> {
 function extractYouTubeId(url: string): string | null {
   try {
     const u = new URL(url);
-    if (u.hostname.includes('youtu.be')) return u.pathname.slice(1);
+    if (u.hostname.includes('youtu.be')) return u.pathname.slice(1).split('?')[0];
     if (u.pathname.includes('/live/')) return u.pathname.split('/live/')[1]?.split('?')[0];
+    if (u.pathname.includes('/embed/')) return u.pathname.split('/embed/')[1]?.split('?')[0];
+    if (u.pathname.includes('/shorts/')) return u.pathname.split('/shorts/')[1]?.split('?')[0];
     return u.searchParams.get('v');
   } catch {
     return null;
@@ -75,11 +77,12 @@ export default function LiveBanner() {
             </button>
             <div className="aspect-video w-full overflow-hidden rounded-xl bg-black">
               <iframe
-                src={`https://www.youtube.com/embed/${videoId}?autoplay=1`}
-                allow="autoplay; encrypted-media; fullscreen"
+                src={`https://www.youtube.com/embed/${videoId}?autoplay=1&mute=0&rel=0&modestbranding=1`}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
                 className="h-full w-full"
                 style={{ border: 'none', display: 'block' }}
+                title={config.title || 'Transmissão ao vivo'}
               />
             </div>
           </div>
