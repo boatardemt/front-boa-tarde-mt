@@ -353,7 +353,7 @@ export default function Home() {
     featured: false,
     date: new Date(a.publishedAt || new Date()).toLocaleDateString('pt-BR'),
     category: a.categories?.[0]?.name || 'Notícias',
-    image: a.coverImage || a.image || '',
+    image: a.coverImageBase64 || a.coverImage || a.image || '',
     author: a.author,
     categories: a.categories || [],
     publishedAt: a.publishedAt,
