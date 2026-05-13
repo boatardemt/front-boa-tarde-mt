@@ -5,10 +5,11 @@ export async function listArticles(
   page = 1,
   limit = 10,
   status = 'published',
-  featured = false
+  featured = false,
+  categorySlug?: string
 ): Promise<Article[]> {
   const response = await apiClient.get<Article[] | { data: Article[] }>('/articles', {
-    params: { page, limit, status, featured, _t: Date.now() },
+    params: { page, limit, status, featured, ...(categorySlug ? { category: categorySlug } : {}), _t: Date.now() },
   });
   const data = (response.data as any).data || response.data;
   return Array.isArray(data) ? data : [];

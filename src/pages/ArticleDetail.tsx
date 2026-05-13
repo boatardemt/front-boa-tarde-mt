@@ -59,13 +59,13 @@ export default function ArticleDetail() {
   if (isLoading && !article) {
     return (
       <div className="flex flex-col gap-6 animate-pulse max-w-3xl mx-auto">
-        <div className="h-12 bg-surface-container rounded w-3/4" />
-        <div className="h-6 bg-surface-container rounded w-1/2" />
-        <div className="aspect-video bg-surface-container rounded" />
+        <div className="h-12 bg-[#e8e8e8] rounded w-3/4" />
+        <div className="h-6 bg-[#e8e8e8] rounded w-1/2" />
+        <div className="aspect-video bg-[#e8e8e8] rounded" />
         <div className="space-y-3">
-          <div className="h-4 bg-surface-container rounded" />
-          <div className="h-4 bg-surface-container rounded" />
-          <div className="h-4 bg-surface-container rounded w-2/3" />
+          <div className="h-4 bg-[#e8e8e8] rounded" />
+          <div className="h-4 bg-[#e8e8e8] rounded" />
+          <div className="h-4 bg-[#e8e8e8] rounded w-2/3" />
         </div>
       </div>
     );
@@ -228,7 +228,7 @@ export default function ArticleDetail() {
             {article.categories.map((tag) => (
               <span
                 key={tag.id}
-                className="rounded-full bg-surface-container px-3 py-1 text-xs text-secondary"
+                className="rounded-full bg-[#f0f0f0] px-3 py-1 text-xs text-secondary"
               >
                 {tag.name}
               </span>
@@ -246,8 +246,8 @@ export default function ArticleDetail() {
         </footer>
       </main>
 
-      <aside className="sticky top-24 h-fit shrink-0 lg:w-80 flex flex-col gap-10">
-        <section className="rounded-lg border border-border bg-surface-container-low p-6 shadow-sm">
+      <aside className="sticky top-24 h-fit shrink-0 lg:w-72 hidden lg:flex flex-col gap-10">
+        <section className="rounded-lg border border-border bg-surface p-6 shadow-sm">
           <h3 className="mb-4 text-lg font-bold">Resumo Diário</h3>
           <p className="mb-6 text-xs text-secondary leading-relaxed">
             Receba as notícias mais importantes diretamente no seu e-mail.

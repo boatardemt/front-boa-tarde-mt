@@ -3,6 +3,8 @@ import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'r
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Sidebar from './components/Sidebar';
+import RightSidebar from './components/RightSidebar';
+import LiveBanner from './components/LiveBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { motion, AnimatePresence } from 'motion/react';
 import { AuthProvider, useAuth } from './lib/AuthContext';
@@ -10,7 +12,6 @@ import { Toaster } from 'react-hot-toast';
 
 import { useContentVersion } from './hooks/useContentVersion';
 
-// Lazy loading de páginas
 const Home = lazy(() => import('./pages/Home'));
 const ArticleDetail = lazy(() => import('./pages/ArticleDetail'));
 const CategoryPage = lazy(() => import('./pages/CategoryPage'));
@@ -53,17 +54,21 @@ function AppContent() {
   useContentVersion();
   const location = useLocation();
   const isAdmin = location.pathname.startsWith('/admin');
+  // ArticleDetail has its own aside — avoid 4-column layout
+  const isArticle = location.pathname.startsWith('/article/');
+  const showRightSidebar = !isAdmin && !isArticle;
 
   return (
     <div className="flex min-h-screen flex-col bg-background selection:bg-primary/20">
       <Navbar />
+      {!isAdmin && <LiveBanner />}
       <div
         className={`mx-auto flex flex-1 ${
-          isAdmin ? 'w-full' : 'container max-w-6xl px-4 py-8 md:px-6'
+          isAdmin ? 'w-full' : 'w-full max-w-[1600px] px-4 py-8 md:px-6'
         }`}
       >
         {!isAdmin && <Sidebar />}
-        <main className={`flex-1 ${!isAdmin ? 'overflow-hidden' : 'w-full max-w-none'}`}>
+        <main className={`flex-1 min-w-0 ${!isAdmin ? 'overflow-hidden' : 'w-full max-w-none'}`}>
           <ErrorBoundary>
             <Suspense fallback={<FullPageSpinner />}>
               <AnimatePresence mode="wait">
@@ -89,6 +94,7 @@ function AppContent() {
             </Suspense>
           </ErrorBoundary>
         </main>
+        {showRightSidebar && <RightSidebar />}
       </div>
       <Footer />
     </div>

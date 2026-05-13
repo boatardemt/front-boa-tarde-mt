@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useCategories } from '../lib/store';
-import { Save, Settings, Plus, Trash2 } from 'lucide-react';
+import { Save, Settings, Plus, Trash2, Radio, GripVertical, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export interface HomeSectionConfig {
@@ -15,12 +15,200 @@ export interface HomeLayoutConfig {
   sections: HomeSectionConfig[];
 }
 
+interface LiveConfig {
+  isLive: boolean;
+  url: string;
+  title: string;
+}
+
+interface WidgetConfig {
+  id: 'clima' | 'mais-lidas' | 'newsletter';
+  enabled: boolean;
+  label: string;
+}
+
+const DEFAULT_WIDGETS: WidgetConfig[] = [
+  { id: 'clima', enabled: true, label: 'Clima · Cuiabá' },
+  { id: 'mais-lidas', enabled: true, label: '🔥 Mais Lidas' },
+  { id: 'newsletter', enabled: true, label: 'Newsletter' },
+];
+
+function LivePanel() {
+  const [config, setConfig] = useState<LiveConfig>({ isLive: false, url: '', title: '' });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('btmt_live_config');
+      if (raw) setConfig(JSON.parse(raw));
+    } catch {}
+  }, []);
+
+  const save = () => {
+    localStorage.setItem('btmt_live_config', JSON.stringify(config));
+    window.dispatchEvent(new Event('btmt_live_changed'));
+    toast.success(config.isLive ? 'Live ativada!' : 'Live desativada.');
+  };
+
+  return (
+    <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+      <h2 className="text-xl font-black mb-1 flex items-center gap-2">
+        <Radio className="w-5 h-5 text-red-600" />
+        Transmissão ao Vivo
+      </h2>
+      <p className="text-secondary text-sm mb-6">Configure o banner de live que aparece no topo do site.</p>
+
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <label className="text-sm font-bold text-[#313131]">URL do YouTube</label>
+          <input
+            type="url"
+            value={config.url}
+            onChange={e => setConfig(p => ({ ...p, url: e.target.value }))}
+            placeholder="https://www.youtube.com/watch?v=... ou youtu.be/..."
+            className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
+          />
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <label className="text-sm font-bold text-[#313131]">Título da transmissão</label>
+          <input
+            type="text"
+            value={config.title}
+            onChange={e => setConfig(p => ({ ...p, title: e.target.value }))}
+            placeholder="Ex: Cobertura ao vivo das eleições"
+            className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
+          />
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-3 mt-2">
+          <button
+            onClick={() => { setConfig(p => ({ ...p, isLive: true })); }}
+            className={`flex-1 flex items-center justify-center gap-2 rounded-md py-3 px-4 font-bold text-sm transition-all ${
+              config.isLive ? 'bg-red-600 text-white' : 'border border-border text-secondary hover:border-red-400 hover:text-red-600'
+            }`}
+          >
+            <span className="w-2 h-2 rounded-full bg-current animate-pulse" />
+            Ativar Live
+          </button>
+          <button
+            onClick={() => { setConfig(p => ({ ...p, isLive: false })); }}
+            className={`flex-1 flex items-center justify-center gap-2 rounded-md py-3 px-4 font-bold text-sm transition-all ${
+              !config.isLive ? 'bg-[#313131] text-white' : 'border border-border text-secondary hover:border-[#313131] hover:text-[#313131]'
+            }`}
+          >
+            Encerrar Live
+          </button>
+          <button
+            onClick={save}
+            className="flex items-center justify-center gap-2 rounded-md bg-primary py-3 px-6 font-bold text-sm text-white hover:bg-primary-light transition-all"
+          >
+            <Save className="w-4 h-4" />
+            Salvar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WidgetsPanel() {
+  const [widgets, setWidgets] = useState<WidgetConfig[]>(DEFAULT_WIDGETS);
+  const [dragging, setDragging] = useState<number | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('btmt_widgets_config');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          // merge saved order/enabled with labels
+          const merged = parsed.map((s: any) => ({
+            ...s,
+            label: DEFAULT_WIDGETS.find(d => d.id === s.id)?.label || s.id,
+          }));
+          setWidgets(merged);
+        }
+      }
+    } catch {}
+  }, []);
+
+  const save = () => {
+    const toSave = widgets.map(({ id, enabled }) => ({ id, enabled }));
+    localStorage.setItem('btmt_widgets_config', JSON.stringify(toSave));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'btmt_widgets_config' }));
+    toast.success('Widgets salvos!');
+  };
+
+  const toggle = (id: string) => {
+    setWidgets(prev => prev.map(w => w.id === id ? { ...w, enabled: !w.enabled } : w));
+  };
+
+  const onDragStart = (i: number) => setDragging(i);
+  const onDragOver = (e: React.DragEvent, i: number) => {
+    e.preventDefault();
+    if (dragging === null || dragging === i) return;
+    setWidgets(prev => {
+      const next = [...prev];
+      const [item] = next.splice(dragging, 1);
+      next.splice(i, 0, item);
+      return next;
+    });
+    setDragging(i);
+  };
+  const onDragEnd = () => setDragging(null);
+
+  return (
+    <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+      <h2 className="text-xl font-black mb-1 flex items-center gap-2">
+        <Settings className="w-5 h-5 text-primary" />
+        Widgets da Barra Lateral
+      </h2>
+      <p className="text-secondary text-sm mb-6">Ative, desative e reordene os widgets da coluna direita (desktop).</p>
+
+      <div className="flex flex-col gap-2 mb-6">
+        {widgets.map((w, i) => (
+          <div
+            key={w.id}
+            draggable
+            onDragStart={() => onDragStart(i)}
+            onDragOver={e => onDragOver(e, i)}
+            onDragEnd={onDragEnd}
+            className={`flex items-center gap-3 rounded-lg border p-3 cursor-grab transition-all ${
+              dragging === i ? 'opacity-50 border-primary' : 'border-border bg-background hover:border-border/80'
+            }`}
+          >
+            <GripVertical className="w-4 h-4 text-secondary shrink-0" />
+            <span className="flex-1 text-sm font-semibold text-[#313131]">{w.label}</span>
+            <button
+              onClick={() => toggle(w.id)}
+              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition-all ${
+                w.enabled
+                  ? 'bg-primary/10 text-primary hover:bg-primary/20'
+                  : 'bg-[#f0f0f0] text-secondary hover:bg-[#e8e8e8]'
+              }`}
+            >
+              {w.enabled ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+              {w.enabled ? 'Visível' : 'Oculto'}
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <button
+        onClick={save}
+        className="flex items-center gap-2 rounded-md bg-primary py-3 px-6 font-bold text-sm text-white hover:bg-primary-light transition-all"
+      >
+        <Save className="w-4 h-4" />
+        Salvar Widgets
+      </button>
+    </div>
+  );
+}
+
 export default function AdminHomeLayout() {
   const { categories } = useCategories();
-  
-  const [homeConfig, setHomeConfig] = useState<HomeLayoutConfig>({
-    sections: []
-  });
+
+  const [homeConfig, setHomeConfig] = useState<HomeLayoutConfig>({ sections: [] });
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -31,17 +219,12 @@ export default function AdminHomeLayout() {
         if (parsed.sections) {
           setHomeConfig(parsed);
         } else {
-          // Migrate legacy
           const migrated: HomeSectionConfig[] = [];
-          if (parsed.section1) {
-            migrated.push({ id: '1', type: 'single', category1: parsed.section1 });
-          }
-          if (parsed.section2) {
-            migrated.push({ id: '2', type: 'single', category1: parsed.section2 });
-          }
+          if (parsed.section1) migrated.push({ id: '1', type: 'single', category1: parsed.section1 });
+          if (parsed.section2) migrated.push({ id: '2', type: 'single', category1: parsed.section2 });
           setHomeConfig({ sections: migrated });
         }
-      } catch (e) {}
+      } catch {}
     }
   }, []);
 
@@ -49,9 +232,9 @@ export default function AdminHomeLayout() {
     setIsSaving(true);
     try {
       localStorage.setItem('btmt_home_layout', JSON.stringify(homeConfig));
-      toast.success('Configurações da página inicial salvas com sucesso!');
-    } catch (e: any) {
-      toast.error('Erro ao salvar as configurações.');
+      toast.success('Layout salvo!');
+    } catch {
+      toast.error('Erro ao salvar.');
     } finally {
       setIsSaving(false);
     }
@@ -59,107 +242,107 @@ export default function AdminHomeLayout() {
 
   const addSection = () => {
     setHomeConfig(prev => ({
-      sections: [
-        ...prev.sections, 
-        { id: Date.now().toString(), type: 'single', category1: '' }
-      ]
+      sections: [...prev.sections, { id: Date.now().toString(), type: 'single', category1: '' }],
     }));
   };
 
   const removeSection = (id: string) => {
-    setHomeConfig(prev => ({
-      sections: prev.sections.filter(s => s.id !== id)
-    }));
+    setHomeConfig(prev => ({ sections: prev.sections.filter(s => s.id !== id) }));
   };
 
   const updateSection = (id: string, updates: Partial<HomeSectionConfig>) => {
     setHomeConfig(prev => ({
-      sections: prev.sections.map(s => s.id === id ? { ...s, ...updates } : s)
+      sections: prev.sections.map(s => s.id === id ? { ...s, ...updates } : s),
     }));
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 md:px-6 pb-8">
-      <div className="rounded-lg border border-border bg-surface p-6 sm:p-8 shadow-lg">
-        <h2 className="text-2xl font-black mb-2 flex items-center gap-2">
-          <Settings className="w-6 h-6 text-primary" />
+    <div className="w-full max-w-4xl mx-auto px-4 md:px-6 pb-8 flex flex-col gap-8">
+      {/* Live Panel */}
+      <LivePanel />
+
+      {/* Widgets Panel */}
+      <WidgetsPanel />
+
+      {/* Layout Sections Panel */}
+      <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+        <h2 className="text-xl font-black mb-1 flex items-center gap-2">
+          <Settings className="w-5 h-5 text-primary" />
           Layout da Página Inicial
         </h2>
-        <p className="text-secondary text-sm mb-8">
-          Configure as seções de destaques que aparecem na página inicial. Você pode adicionar seções simples (1 categoria) ou mistas (2 categorias juntas).
+        <p className="text-secondary text-sm mb-6">
+          Configure as seções de destaques que aparecem na página inicial.
         </p>
 
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-6">
           {homeConfig.sections.map((section, index) => (
-            <div key={section.id} className="p-5 border border-border rounded-lg bg-background relative group">
-              <button 
+            <div key={section.id} className="p-5 border border-border rounded-lg bg-background relative">
+              <button
                 onClick={() => removeSection(section.id)}
                 className="absolute top-4 right-4 text-secondary hover:text-red-500 transition-colors"
                 title="Remover seção"
               >
                 <Trash2 className="w-5 h-5" />
               </button>
-              
-              <h3 className="text-lg font-bold text-heading mb-4 border-b border-border/50 pb-2">Seção {index + 1}</h3>
-              
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+
+              <h3 className="text-sm font-black uppercase tracking-widest text-[#313131] mb-4 border-b border-border/50 pb-2">
+                Seção {index + 1}
+              </h3>
+
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 <div className="flex flex-col gap-2">
-                  <label className="text-sm font-bold text-heading">Tipo de Seção</label>
+                  <label className="text-sm font-bold text-[#313131]">Tipo</label>
                   <select
                     value={section.type}
-                    onChange={(e) => updateSection(section.id, { 
+                    onChange={e => updateSection(section.id, {
                       type: e.target.value as 'single' | 'double',
-                      category2: e.target.value === 'single' ? undefined : section.category2 
+                      category2: e.target.value === 'single' ? undefined : section.category2,
                     })}
-                    className="w-full rounded-md border border-border bg-surface px-4 py-3 focus:border-primary focus:outline-none"
+                    className="w-full rounded-md border border-border bg-surface px-4 py-3 text-sm focus:border-primary focus:outline-none"
                   >
                     <option value="single">Categoria Única</option>
-                    <option value="double">Duas Categorias (Mista)</option>
+                    <option value="double">Duas Categorias</option>
                   </select>
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  <label className="text-sm font-bold text-heading">Categoria 1</label>
+                  <label className="text-sm font-bold text-[#313131]">Categoria 1</label>
                   <select
                     value={section.category1}
-                    onChange={(e) => updateSection(section.id, { category1: e.target.value })}
-                    className="w-full rounded-md border border-border bg-surface px-4 py-3 focus:border-primary focus:outline-none"
+                    onChange={e => updateSection(section.id, { category1: e.target.value })}
+                    className="w-full rounded-md border border-border bg-surface px-4 py-3 text-sm focus:border-primary focus:outline-none"
                   >
                     <option value="">Selecione...</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.slug}>
-                        {c.name}
-                      </option>
+                    {categories.map(c => (
+                      <option key={c.id} value={c.slug}>{c.name}</option>
                     ))}
                   </select>
                 </div>
 
                 {section.type === 'double' && (
                   <div className="flex flex-col gap-2">
-                    <label className="text-sm font-bold text-heading">Categoria 2</label>
+                    <label className="text-sm font-bold text-[#313131]">Categoria 2</label>
                     <select
                       value={section.category2 || ''}
-                      onChange={(e) => updateSection(section.id, { category2: e.target.value })}
-                      className="w-full rounded-md border border-border bg-surface px-4 py-3 focus:border-primary focus:outline-none"
+                      onChange={e => updateSection(section.id, { category2: e.target.value })}
+                      className="w-full rounded-md border border-border bg-surface px-4 py-3 text-sm focus:border-primary focus:outline-none"
                     >
                       <option value="">Selecione...</option>
-                      {categories.map((c) => (
-                        <option key={c.id} value={c.slug}>
-                          {c.name}
-                        </option>
+                      {categories.map(c => (
+                        <option key={c.id} value={c.slug}>{c.name}</option>
                       ))}
                     </select>
                   </div>
                 )}
-                
+
                 <div className="flex flex-col gap-2 lg:col-span-3">
-                  <label className="text-sm font-bold text-heading">Título Customizado (Opcional)</label>
+                  <label className="text-sm font-bold text-[#313131]">Título Customizado (Opcional)</label>
                   <input
                     type="text"
                     value={section.customTitle || ''}
-                    onChange={(e) => updateSection(section.id, { customTitle: e.target.value })}
-                    placeholder={section.type === 'double' ? 'Ex: Tecnologia & Policial' : 'Deixe em branco para usar o nome da categoria'}
-                    className="w-full rounded-md border border-border bg-surface px-4 py-3 focus:border-primary focus:outline-none"
+                    onChange={e => updateSection(section.id, { customTitle: e.target.value })}
+                    placeholder="Deixe em branco para usar o nome da categoria"
+                    className="w-full rounded-md border border-border bg-surface px-4 py-3 text-sm focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
@@ -167,26 +350,25 @@ export default function AdminHomeLayout() {
           ))}
 
           {homeConfig.sections.length === 0 && (
-            <div className="text-center p-8 bg-surface-container-low border border-dashed border-border rounded-lg text-secondary">
-              Nenhuma customização configurada. A Home usará o layout padrão.
+            <div className="text-center p-8 bg-background border border-dashed border-border rounded-lg text-secondary text-sm">
+              Nenhuma seção configurada. A Home usará o layout padrão.
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row items-center gap-4 mt-2">
+          <div className="flex flex-col sm:flex-row gap-3">
             <button
               onClick={addSection}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-md border border-border bg-surface py-3 px-6 font-medium text-heading transition-all hover:bg-surface-container-high active:scale-95"
+              className="flex items-center justify-center gap-2 rounded-md border border-border bg-surface py-3 px-6 text-sm font-medium text-[#313131] hover:bg-[#f5f5f5] transition-all active:scale-95"
             >
-              <Plus className="w-5 h-5" />
+              <Plus className="w-4 h-4" />
               Adicionar Seção
             </button>
-
             <button
               onClick={handleSave}
               disabled={isSaving}
-              className="w-full sm:flex-1 flex items-center justify-center gap-2 rounded-md bg-primary py-3 px-6 font-bold text-white transition-all hover:bg-primary-light active:scale-95 disabled:opacity-50"
+              className="flex-1 flex items-center justify-center gap-2 rounded-md bg-primary py-3 px-6 text-sm font-bold text-white hover:bg-primary-light transition-all disabled:opacity-50"
             >
-              <Save className="w-5 h-5" />
+              <Save className="w-4 h-4" />
               {isSaving ? 'Salvando...' : 'Salvar Layout'}
             </button>
           </div>
