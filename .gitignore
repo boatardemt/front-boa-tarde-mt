@@ -6,3 +6,9 @@ coverage/
 *.log
 .env*
 !.env.example
+server.err
+*.png
+!public/*.png
+.playwright-mcp/
+.superpowers/
+.claude/
