@@ -108,25 +108,38 @@ function SectionCarousel({
 
   const loading = q1.isLoading || (isDouble && q2.isLoading);
 
-  function matchesCategory(a: any, slug: string) {
+  const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+  function matchesCategory(a: any, slug: string): boolean {
     const cats: any[] = a.categories || a.categoryList || [];
-    if (!cats.length) return false;
-    return cats.some(
-      (c: any) =>
-        c.slug === slug ||
-        (c.slug && c.slug.toLowerCase() === slug.toLowerCase()) ||
-        (c.name && c.name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') ===
-          slug.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''))
+    // No categories field — can't filter client-side, trust API
+    if (!cats.length) return true;
+    return cats.some((c: any) =>
+      c.slug === slug ||
+      (c.slug && norm(c.slug) === norm(slug)) ||
+      (c.name && norm(c.name) === norm(slug))
     );
   }
 
-  // API already filters by category via ?category=slug — trust the result
-  const items1 = q1.data || [];
-  const items2 = isDouble && section.category2 ? (q2.data || []) : [];
+  function interleave<T>(a: T[], b: T[]): T[] {
+    const out: T[] = [];
+    const max = Math.max(a.length, b.length);
+    for (let i = 0; i < max; i++) {
+      if (i < a.length) out.push(a[i]);
+      if (i < b.length) out.push(b[i]);
+    }
+    return out;
+  }
 
-  const allItems = Array.from(
-    new Map([...items1, ...items2].map((a: any) => [a.id, a])).values()
-  ).slice(0, 10);
+  const items1 = (q1.data || []).filter((a: any) => matchesCategory(a, section.category1));
+  const items2 = isDouble && section.category2
+    ? (q2.data || []).filter((a: any) => matchesCategory(a, section.category2!))
+    : [];
+
+  const seen = new Set<number>();
+  const allItems = (isDouble ? interleave(items1, items2) : items1)
+    .filter((a: any) => { if (seen.has(a.id)) return false; seen.add(a.id); return true; })
+    .slice(0, 10);
 
   const title = section.customTitle ||
     (isDouble && section.category2
