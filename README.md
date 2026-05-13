@@ -38,7 +38,7 @@ npm run dev
 
 ---
 
-## Variávei s de ambiente
+## Variáveis de ambiente
 
 Copie `.env.example` e preencha:
 
