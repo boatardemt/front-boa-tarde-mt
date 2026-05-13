@@ -92,11 +92,7 @@ export default function ArticleDetail() {
       toast.success('Inscrito com sucesso na newsletter!');
       setNewsletterEmail('');
     } catch (err: any) {
-      if (err.response?.status === 409) {
-        toast.error('Este email já está inscrito');
-      } else {
-        toast.error('Erro ao inscrever. Tente novamente.');
-      }
+      toast.error('Erro ao inscrever. Tente novamente.');
     } finally {
       setSubscribing(false);
     }

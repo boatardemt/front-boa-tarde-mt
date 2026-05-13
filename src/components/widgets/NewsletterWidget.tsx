@@ -15,9 +15,8 @@ export default function NewsletterWidget() {
       await subscribeToNewsletter(email);
       toast.success('Inscrito com sucesso!');
       setEmail('');
-    } catch (err: any) {
-      if (err.response?.status === 409) toast.error('Email já inscrito');
-      else toast.error('Erro ao inscrever. Tente novamente.');
+    } catch {
+      toast.error('Erro ao inscrever. Tente novamente.');
     } finally {
       setLoading(false);
     }
