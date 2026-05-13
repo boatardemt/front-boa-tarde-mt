@@ -42,6 +42,7 @@ function PodcastPanel() {
     instagramImageUrl: '',
     instagramCaption: '',
     instagramUsername: '',
+    instagramProfileImage: '',
   });
 
   useEffect(() => {
@@ -104,6 +105,34 @@ function PodcastPanel() {
                 placeholder="boatardemt"
                 className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
               />
+            </div>
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-bold text-[#313131]">Foto do perfil</label>
+              <div className="flex items-center gap-3">
+                {config.instagramProfileImage && (
+                  <img src={config.instagramProfileImage} alt="perfil" className="w-12 h-12 rounded-full object-cover border border-border shrink-0" />
+                )}
+                <label className="cursor-pointer flex items-center gap-2 rounded-md border border-border bg-background px-4 py-2.5 text-sm text-secondary hover:border-primary transition-all">
+                  <Instagram className="w-4 h-4" />
+                  {config.instagramProfileImage ? 'Trocar foto' : 'Enviar foto'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={e => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = ev => setConfig(p => ({ ...p, instagramProfileImage: ev.target?.result as string }));
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </label>
+                {config.instagramProfileImage && (
+                  <button onClick={() => setConfig(p => ({ ...p, instagramProfileImage: '' }))} className="text-xs text-secondary hover:text-red-500 transition-colors">Remover</button>
+                )}
+              </div>
+              <p className="text-[11px] text-secondary">Imagem armazenada localmente no navegador</p>
             </div>
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold text-[#313131]">URL do post</label>

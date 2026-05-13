@@ -8,6 +8,7 @@ export interface PodcastConfig {
   instagramImageUrl: string;
   instagramCaption: string;
   instagramUsername: string;
+  instagramProfileImage?: string;
 }
 
 async function fetchLatestPodcast(channelId: string) {
@@ -116,10 +117,11 @@ export default function PodcastSection() {
             >
               {/* Header */}
               <div className="flex items-center gap-2.5 p-3 border-b border-border">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 flex items-center justify-center shrink-0">
-                  <span className="text-white text-xs font-black">
-                    {config!.instagramUsername?.[0]?.toUpperCase() || 'I'}
-                  </span>
+                <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 flex items-center justify-center">
+                  {config!.instagramProfileImage
+                    ? <img src={config!.instagramProfileImage} alt={config!.instagramUsername} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                    : <span className="text-white text-xs font-black">{config!.instagramUsername?.[0]?.toUpperCase() || 'I'}</span>
+                  }
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-bold text-[#313131] truncate">
