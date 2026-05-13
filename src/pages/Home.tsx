@@ -43,24 +43,24 @@ function MobileWidgetsStrip({ articles }: { articles: Article[] }) {
   if (!hasClima && !hasMaisLidas) return null;
 
   return (
-    <div className="xl:hidden flex flex-col sm:flex-row gap-4 border border-border rounded-xl bg-surface p-4">
+    <div className="xl:hidden flex flex-col sm:flex-row gap-3 border border-border rounded-xl bg-surface p-3 sm:p-4">
       {hasClima && (
-        <div className="flex items-center gap-3 sm:border-r sm:border-border sm:pr-4 shrink-0">
-          <span className="text-2xl">{WMO_EMOJI[clima.current.weathercode] ?? '🌡️'}</span>
+        <div className="flex items-center gap-2 sm:gap-3 sm:border-r sm:border-border sm:pr-3 shrink-0">
+          <span className="text-lg sm:text-2xl">{WMO_EMOJI[clima.current.weathercode] ?? '🌡️'}</span>
           <div>
-            <div className="text-xl font-black text-[#313131]">{Math.round(clima.current.temperature_2m)}°C</div>
-            <div className="text-[10px] text-secondary font-semibold">Cuiabá · {clima.current.relativehumidity_2m}% 💧</div>
+            <div className="text-base sm:text-xl font-black text-[#313131]">{Math.round(clima.current.temperature_2m)}°C</div>
+            <div className="text-[9px] sm:text-[10px] text-secondary font-semibold">Cuiabá · {clima.current.relativehumidity_2m}% 💧</div>
           </div>
         </div>
       )}
       {hasMaisLidas && (
-        <div className="flex-1 min-w-0">
-          <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-2">🔥 Mais Lidas</p>
-          <div className="flex flex-col gap-1.5">
+        <div className="flex-1 min-w-0 max-h-32 sm:max-h-none overflow-y-auto">
+          <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-primary mb-1.5 sticky top-0 bg-surface">🔥 Mais Lidas</p>
+          <div className="flex flex-col gap-1">
             {top3.map((a, i) => (
-              <Link key={a.id} to={`/article/${a.slug}`} className="flex gap-2 group">
-                <span className={`shrink-0 text-sm font-black ${i < 2 ? 'text-primary' : 'text-[#d9d9d9]'}`}>{i + 1}</span>
-                <span className="text-xs font-semibold text-[#313131] line-clamp-1 group-hover:text-primary transition-colors">{a.title}</span>
+              <Link key={a.id} to={`/article/${a.slug}`} className="flex gap-1.5 sm:gap-2 group">
+                <span className={`shrink-0 text-xs sm:text-sm font-black ${i < 2 ? 'text-primary' : 'text-[#d9d9d9]'}`}>{i + 1}</span>
+                <span className="text-[11px] sm:text-xs font-semibold text-[#313131] line-clamp-1 group-hover:text-primary transition-colors">{a.title}</span>
               </Link>
             ))}
           </div>
@@ -650,7 +650,7 @@ export default function Home() {
   };
 
   return (
-    <div className="flex flex-col gap-12 pt-4">
+    <div className="flex flex-col gap-12 pt-4 pb-8 md:pb-0">
       <SEO />
 
       {/* Top Section: Hero Carousel + Sidebar Categorias */}
