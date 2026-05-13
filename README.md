@@ -64,7 +64,7 @@ npm run lint     # type-check TypeScript
 
 ---
 
-## Deploy (Vercel)
+## Deploy (Vercel) 
 
 1. Conecte o repositório na Vercel
 2. Configure as variáveis de ambiente no painel (Settings → Environment Variables)
