@@ -131,7 +131,7 @@ export default function PodcastSection() {
               </div>
 
               {/* Image */}
-              <div className="aspect-square w-full overflow-hidden bg-gradient-to-br from-pink-100 to-purple-100 flex-1 min-h-0">
+              <div className="w-full overflow-hidden bg-gradient-to-br from-pink-100 to-purple-100 max-h-52 sm:max-h-64 lg:max-h-none lg:aspect-square">
                 {config!.instagramImageUrl ? (
                   <img
                     src={config!.instagramImageUrl}

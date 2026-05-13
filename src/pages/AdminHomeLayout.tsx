@@ -153,7 +153,7 @@ function PodcastPanel() {
 
 async function liveApi(action: 'activate' | 'deactivate', body?: { url: string; title: string }) {
   const token = localStorage.getItem('token');
-  const res = await fetch(`/api/live/${action}`, {
+  const res = await fetch(`/api/admin/live/${action}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

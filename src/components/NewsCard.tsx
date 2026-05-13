@@ -25,7 +25,7 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
   if (variant === 'hero') {
     return (
       <Link to={`/article/${article.slug || article.id}`} className="group relative block w-full overflow-hidden rounded-lg shadow-sm border border-border">
-        <div className="aspect-[16/10] w-full overflow-hidden bg-surface-container">
+        <div className="aspect-[16/10] w-full overflow-hidden bg-[#e8e8e8]">
           {article.image ? (
             <img
               src={article.image}
@@ -38,16 +38,19 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
             </div>
           )}
         </div>
-        <div className="absolute inset-x-0 bottom-0 p-6 text-white">
-          <span className="mb-2 inline-block rounded bg-primary px-2 py-0.5 text-xs font-bold uppercase text-white transition-transform group-hover:-translate-y-1 shadow-md">
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 p-4 md:p-6">
+          <span className="mb-2 inline-block rounded bg-primary px-2 py-0.5 text-xs font-bold uppercase text-white shadow-md">
             {article.category}
           </span>
-          <h2 
-            className="text-3xl font-black text-black leading-tight md:text-4xl transition-colors group-hover:text-primary-light"
-            style={{ textShadow: '2px 2px 4px rgba(255,255,255,0.8), -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff' }}
-          >
+          <h2 className="text-xl font-black text-white leading-tight md:text-3xl" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
             {article.title}
           </h2>
+          {article.excerpt && (
+            <p className="mt-1 text-sm text-white/80 line-clamp-2 hidden sm:block" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>
+              {article.excerpt}
+            </p>
+          )}
         </div>
       </Link>
     );
@@ -55,7 +58,7 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
 
   if (variant === 'compact') {
     return (
-      <Link to={`/article/${article.slug || article.id}`} className="group flex items-start gap-4 border-b border-border py-4 transition-colors last:border-0 hover:bg-surface-container/50 px-2 rounded-lg">
+      <Link to={`/article/${article.slug || article.id}`} className="group flex items-start gap-4 border-b border-border py-4 transition-colors last:border-0 hover:bg-[#e8e8e8]/50 px-2 rounded-lg">
         <div>
           <h4 className="line-clamp-2 text-sm font-semibold transition-colors group-hover:text-primary">
             {article.title}
@@ -70,7 +73,7 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
 
   return (
     <Link to={`/article/${article.slug || article.id}`} className="group flex flex-col h-full overflow-hidden rounded-lg border border-border bg-surface transition-all hover:shadow-md">
-      <div className="aspect-[16/9] w-full overflow-hidden border-b border-border bg-surface-container">
+      <div className="aspect-[16/9] w-full overflow-hidden border-b border-border bg-[#e8e8e8]">
         {article.image ? (
           <img
             src={article.image}
