@@ -46,8 +46,8 @@ export default function ClimaWidget() {
     <div className="rounded-xl border border-border bg-surface p-3">
       <p className="text-[9px] font-black uppercase tracking-widest text-primary mb-2">Clima · Cuiabá</p>
       <div className="flex items-center gap-2 mb-1.5">
-        <span className="text-xl leading-none">{WMO_EMOJI[weathercode] ?? '🌡️'}</span>
-        <span className="text-2xl font-black text-[#313131] leading-none">{Math.round(temperature_2m)}°C</span>
+        <span className="text-lg leading-none">{WMO_EMOJI[weathercode] ?? '🌡️'}</span>
+        <span className="text-xl font-black text-[#313131] leading-none">{Math.round(temperature_2m)}°C</span>
       </div>
       <p className="text-[10px] text-secondary leading-tight truncate">
         {WMO_LABEL[weathercode] ?? 'Cuiabá'} · {relativehumidity_2m}% 💧
