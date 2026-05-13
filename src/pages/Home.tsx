@@ -54,13 +54,13 @@ function MobileWidgetsStrip({ articles }: { articles: Article[] }) {
         </div>
       )}
       {hasMaisLidas && (
-        <div className="flex-1 min-w-0 max-h-32 sm:max-h-none overflow-y-auto">
-          <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-primary mb-1.5 sticky top-0 bg-surface">🔥 Mais Lidas</p>
+        <div className="flex-1 min-w-0">
+          <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-primary mb-1.5">🔥 Mais Lidas</p>
           <div className="flex flex-col gap-1">
             {top3.map((a, i) => (
               <Link key={a.id} to={`/article/${a.slug}`} className="flex gap-1.5 sm:gap-2 group">
                 <span className={`shrink-0 text-xs sm:text-sm font-black ${i < 2 ? 'text-primary' : 'text-[#d9d9d9]'}`}>{i + 1}</span>
-                <span className="text-[11px] sm:text-xs font-semibold text-[#313131] line-clamp-1 group-hover:text-primary transition-colors">{a.title}</span>
+                <span className="text-[11px] sm:text-xs font-semibold text-[#313131] line-clamp-2 group-hover:text-primary transition-colors">{a.title}</span>
               </Link>
             ))}
           </div>
