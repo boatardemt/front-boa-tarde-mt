@@ -134,9 +134,9 @@ export default function AdminDashboard() {
     e.preventDefault();
     try {
       setIsSavingProfile(true);
-      const updatedUser = await updateMe({ 
-        name: profileData.name, 
-        avatarBase64: profileData.avatarBase64.startsWith('data:image') ? profileData.avatarBase64 : undefined 
+      const updatedUser = await updateMe({
+        name: profileData.name,
+        avatar: profileData.avatarBase64 || undefined,
       });
       updateUser(updatedUser);
       toast.success("Perfil atualizado com sucesso!");
@@ -216,7 +216,7 @@ export default function AdminDashboard() {
       authorImage: anyArticle.authorImage || '',
       date: toDatetimeLocal(article.publishedAt || article.createdAt),
       category: article.categories?.[0]?.name || 'Mundo',
-      image: article.coverImage || article.coverImageBase64 || '',
+      image: article.coverImage || '',
       imageCaption: article.imageCaption || '',
       status: (article.status === 'private' || article.status === 'draft' ? article.status : 'published') as AdminArticleFormData['status'],
     });

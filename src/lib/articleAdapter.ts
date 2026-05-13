@@ -4,12 +4,7 @@ import { parseDate, formatDate, calculateReadTime } from './dateUtils';
 export function normalizeArticle(api: any): NormalizedArticle {
   const publishedAt = parseDate(api.publishedAt || api.createdAt);
   
-  // Imagem: tentar todos os formatos possíveis
-  const image = 
-    api.coverImageBase64 || 
-    api.coverImage || 
-    api.image || 
-    '';
+  const image = api.coverImage || api.image || '';
   
   // Autor: pode vir como objeto ou string
   const authorObj = typeof api.author === 'object' && api.author !== null
@@ -46,7 +41,7 @@ export function normalizeArticle(api: any): NormalizedArticle {
     author: {
       id: Number(authorObj.id || 0),
       name: authorObj.name || 'Autor Desconhecido',
-      avatar: authorObj.avatarBase64 || authorObj.avatar,
+      avatar: authorObj.avatar,
     },
     categories,
     primaryCategory,

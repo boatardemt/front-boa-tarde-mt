@@ -584,7 +584,7 @@ export default function Home() {
     featured: false,
     date: fmtDate(a.publishedAt || a.createdAt),
     category: a.categories?.[0]?.name || 'Notícias',
-    image: a.coverImageBase64 || a.coverImage || a.image || '',
+    image: a.coverImage || a.image || '',
     author: a.author,
     categories: a.categories || [],
     publishedAt: a.publishedAt,
@@ -643,7 +643,7 @@ export default function Home() {
   const renderAuthor = (author: any) => {
     if (!author) return null;
     const authorName = typeof author === 'object' ? author.name : author;
-    const authorImg = typeof author === 'object' ? (author.avatarBase64 || author.avatar || author.avatarImage) : null;
+    const authorImg = typeof author === 'object' ? (author.avatar || author.avatarImage) : null;
     return (
       <div className="flex items-center gap-2">
         {authorImg ? (
