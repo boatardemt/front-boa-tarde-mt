@@ -4,10 +4,12 @@ import NewsCard from '../components/NewsCard';
 import SEO from '../components/SEO';
 import { listArticles } from '../services/articleService';
 import { normalizeArticles } from '../lib/articleAdapter';
+import { useIsMobile } from '../hooks/useMediaQuery';
 
 const PAGE_SIZE = 20;
 
 export default function AllNewsPage() {
+  const isMobile = useIsMobile();
   const {
     data,
     fetchNextPage,
@@ -58,13 +60,13 @@ export default function AllNewsPage() {
         description="Confira todas as nossas notícias em um só lugar."
       />
       <header className="border-b border-border pb-6">
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-black leading-tight">Todas as Notícias</h1>
+        <h1 className={`font-black leading-tight ${isMobile ? 'text-xl' : 'text-2xl sm:text-3xl md:text-4xl'}`}>Todas as Notícias</h1>
         <p className="mt-2 text-secondary">
           Confira nosso acervo completo de artigos em todas as categorias.
         </p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className={`grid gap-4 md:gap-6 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'}`}>
         {articles.map((article, idx) => (
           <div
             key={article.id}

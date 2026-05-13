@@ -63,7 +63,10 @@
       "PowerShell(Set-Location \"C:\\\\Users\\\\pmmvi\\\\Desktop\\\\FrontNoticiasMT\"; Start-Process -NoNewWindow cmd -ArgumentList \"/c npm run dev > server.log 2>&1\"; Start-Sleep 5; \\(Invoke-WebRequest -Uri \"http://localhost:3000/\" -UseBasicParsing -ErrorAction SilentlyContinue\\).StatusCode)",
       "mcp__playwright__browser_take_screenshot",
       "Bash(git commit *)",
-      "Bash(Select-Object -ExpandProperty FullName)"
+      "Bash(Select-Object -ExpandProperty FullName)",
+      "Bash(npx tsc *)",
+      "Bash(cat)",
+      "Read(//tmp/**)"
     ]
   },
   "enableAllProjectMcpServers": true,

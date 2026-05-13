@@ -8,10 +8,12 @@ import { listArticles } from '../services/articleService';
 import { listCategories } from '../services/categoryService';
 import { normalizeArticles } from '../lib/articleAdapter';
 import { Category } from '../types';
+import { useIsMobile } from '../hooks/useMediaQuery';
 
 const ARTICLES_PER_PAGE = 12;
 
 export default function CategoryPage() {
+  const isMobile = useIsMobile();
   const { slug } = useParams<{ slug: string }>();
   const decodedSlug = slug ? decodeURIComponent(slug) : '';
   const [visibleCount, setVisibleCount] = useState(ARTICLES_PER_PAGE);
@@ -79,8 +81,8 @@ export default function CategoryPage() {
       />
 
       <header className="border-b border-border pb-6">
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-black flex items-center gap-2 md:gap-3 leading-tight">
-          {CategoryIcon && <CategoryIcon className="w-6 h-6 md:w-8 md:h-8 text-primary shrink-0" />}
+        <h1 className={`font-black flex items-center ${isMobile ? 'gap-2 text-xl' : 'gap-2 md:gap-3 text-2xl sm:text-3xl md:text-4xl'} leading-tight`}>
+          {CategoryIcon && <CategoryIcon className={`text-primary shrink-0 ${isMobile ? 'w-5 h-5' : 'w-6 h-6 md:w-8 md:h-8'}`} />}
           {categoryName}
         </h1>
         <p className="mt-2 max-w-2xl text-secondary">{categoryDescription}</p>
@@ -90,7 +92,7 @@ export default function CategoryPage() {
       </header>
 
       {categoryArticles.length > 0 ? (
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+        <div className={`grid gap-4 md:gap-8 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-3'}`}>
           {categoryArticles.slice(0, visibleCount).map((article, idx) => (
             <div key={article.id} className={idx === 0 ? 'md:col-span-3 lg:col-span-2' : ''}>
               <NewsCard

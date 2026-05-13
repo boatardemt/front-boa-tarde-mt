@@ -3,8 +3,10 @@ import { useArticles } from '../lib/store';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
 import { normalizeArticles } from '../lib/articleAdapter';
+import { useIsMobile } from '../hooks/useMediaQuery';
 
 export default function LatestPage() {
+  const isMobile = useIsMobile();
   const [visibleCount, setVisibleCount] = useState(3);
   const { articles: rawArticles } = useArticles();
   
@@ -21,7 +23,7 @@ export default function LatestPage() {
         description="Acompanhe as atualizações mais recentes e importantes de todas as nossas editorias, em tempo real."
       />
       <header className="border-b border-border pb-6">
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-black leading-tight">Recentes</h1>
+        <h1 className={`font-black leading-tight ${isMobile ? 'text-xl' : 'text-2xl sm:text-3xl md:text-4xl'}`}>Recentes</h1>
         <p className="mt-2 text-secondary">
           Acompanhe as atualizações mais recentes e importantes de todas as nossas editorias, em tempo real.
         </p>
@@ -29,8 +31,8 @@ export default function LatestPage() {
 
       <div className="flex flex-col gap-6">
         {latestArticles.slice(0, visibleCount).map((article) => (
-          <div key={article.id} className="flex flex-col sm:flex-row gap-6 border-b border-border pb-6 last:border-0 last:pb-0">
-             <Link to={`/article/${article.slug}`} className="w-full sm:w-1/3 shrink-0 group flex flex-col justify-center bg-surface-container rounded-lg items-center text-secondary aspect-video border border-border">
+          <div key={article.id} className={`flex gap-4 sm:gap-6 border-b border-border pb-6 last:border-0 last:pb-0 ${isMobile ? 'flex-col' : 'flex-col sm:flex-row'}`}>
+             <Link to={`/article/${article.slug}`} className={`group flex flex-col justify-center bg-surface-container rounded-lg items-center text-secondary aspect-video border border-border shrink-0 ${isMobile ? 'w-full' : 'w-full sm:w-1/3'}`}>
                 {article.image ? (
                   <img src={article.image} alt={article.title} className="w-full h-full rounded-lg object-cover shadow-sm transition-transform group-hover:scale-[1.02]" />
                 ) : (

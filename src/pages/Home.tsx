@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { listArticles } from '../services/articleService';
 import { Article } from '../types';
 import PodcastSection from '../components/PodcastSection';
+import { useIsMobile } from '../hooks/useMediaQuery';
 
 const WMO_EMOJI: Record<number, string> = {
   0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',
@@ -379,9 +380,10 @@ function SectionCarousel({
 }
 
 // Carousel hero com setas e dots
-function HeroCarousel({ items, renderAuthor }: {
+function HeroCarousel({ items, renderAuthor, isMobile }: {
   items: any[];
   renderAuthor: (author: any) => React.ReactNode;
+  isMobile: boolean;
 }) {
   const [current, setCurrent] = useState(0);
 
@@ -421,7 +423,7 @@ function HeroCarousel({ items, renderAuthor }: {
             {article.category}
           </span>
           {/* Title on image bottom */}
-          <h2 className="absolute bottom-3 left-3 right-3 text-white font-black leading-tight text-xl sm:text-2xl md:text-3xl line-clamp-2"
+          <h2 className={`absolute bottom-3 left-3 right-3 text-white font-black leading-tight line-clamp-2 ${isMobile ? 'text-lg' : 'text-xl sm:text-2xl md:text-3xl'}`}
             style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
             {article.title}
           </h2>
@@ -484,6 +486,7 @@ export default function Home() {
   const { feed, loading, error } = useFeed();
   const { categories } = useCategories();
   const { articles } = useArticles();
+  const isMobile = useIsMobile();
 
   const [homeConfig, setHomeConfig] = useState<HomeLayoutConfig | null>(null);
 
@@ -651,12 +654,12 @@ export default function Home() {
       <SEO />
 
       {/* Top Section: Hero Carousel + Sidebar Categorias */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <HeroCarousel items={heroItems} renderAuthor={renderAuthor} />
+      <section className={`grid gap-6 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-3'}`}>
+        <div className={isMobile ? '' : 'lg:col-span-2'}>
+          <HeroCarousel items={heroItems} renderAuthor={renderAuthor} isMobile={isMobile} />
         </div>
 
-        {latestArticle && (
+        {!isMobile && latestArticle && (
           <Link
             to={`/article/${latestArticle.slug || latestArticle.id}`}
             className="group flex flex-col bg-surface rounded-2xl border border-border overflow-hidden hover:border-primary transition-colors h-full"
