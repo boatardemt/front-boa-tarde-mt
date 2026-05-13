@@ -66,7 +66,7 @@ npm run lint     # type-check TypeScript
 
 ## Deploy (Vercel)
 
-1. Conecte o repositório na Vercel
+1. Conecte o  repositório na Vercel
 2. Configure as variáveis de ambiente no painel (Settings → Environment Variables)
 3. O `vercel.json` já configura o rewrite para SPA routing
 
