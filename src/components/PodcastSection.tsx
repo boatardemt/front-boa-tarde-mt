@@ -10,6 +10,15 @@ export interface PodcastConfig {
   instagramProfileImage?: string;
 }
 
+const EMPTY: PodcastConfig = {
+  channelId: '',
+  instagramPostUrl: '',
+  instagramImageUrl: '',
+  instagramCaption: '',
+  instagramUsername: '',
+  instagramProfileImage: '',
+};
+
 async function fetchLatestPodcast(channelId: string) {
   const res = await fetch(`/api/podcast/latest?channelId=${encodeURIComponent(channelId)}`);
   if (!res.ok) throw new Error('fetch failed');
@@ -19,16 +28,22 @@ async function fetchLatestPodcast(channelId: string) {
 async function fetchSiteConfig(): Promise<PodcastConfig> {
   const res = await fetch('/api/config');
   if (!res.ok) throw new Error('config fetch failed');
-  const data = await res.json();
-  return data.data ?? data;
+  const raw = await res.json();
+  // backend may wrap in { data: {...} } or return flat
+  const data = raw?.data ?? raw;
+  return { ...EMPTY, ...data };
 }
 
 export default function PodcastSection() {
-  const { data: config } = useQuery<PodcastConfig>({
+  const { data: config, isLoading: loadingConfig } = useQuery<PodcastConfig>({
     queryKey: ['site-config'],
     queryFn: fetchSiteConfig,
     staleTime: 5 * 60 * 1000,
+    retry: 2,
   });
+
+  const hasYoutube = !!config?.channelId;
+  const hasInstagram = !!config?.instagramPostUrl;
 
   const { data: podcast, isLoading: loadingPodcast } = useQuery({
     queryKey: ['podcast-latest', config?.channelId],
@@ -38,25 +53,41 @@ export default function PodcastSection() {
     retry: 1,
   });
 
-  const hasYoutubeConfig = !!config?.channelId;
-  const hasInstagram = !!config?.instagramPostUrl;
+  // Still loading config — show skeleton so the section reserves space
+  if (loadingConfig) {
+    return (
+      <section className="flex flex-col gap-4">
+        <div className="flex items-center gap-2 border-b border-border pb-2">
+          <div className="w-2 h-2 rounded-full bg-red-600" />
+          <div className="h-7 w-48 rounded bg-[#e8e8e8] animate-pulse" />
+        </div>
+        <div className="flex flex-col lg:flex-row gap-4">
+          <div className="w-full lg:w-3/4 aspect-video rounded-xl bg-[#e8e8e8] animate-pulse" />
+          <div className="w-full lg:w-1/4 rounded-xl bg-[#e8e8e8] animate-pulse min-h-[200px]" />
+        </div>
+      </section>
+    );
+  }
 
-  if (!hasYoutubeConfig && !hasInstagram) return null;
+  // Config loaded but nothing configured
+  if (!hasYoutube && !hasInstagram) return null;
 
   const videoId = podcast?.videoId;
+
+  const sectionTitle = hasYoutube ? 'Último Podcast' : 'Instagram';
 
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center gap-2 border-b border-border pb-2">
         <div className="w-2 h-2 rounded-full bg-red-600" />
-        <h2 className="text-2xl font-black uppercase tracking-tight">Último Podcast</h2>
+        <h2 className="text-2xl font-black uppercase tracking-tight">{sectionTitle}</h2>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-4">
-        {/* YouTube — 75% */}
-        {hasYoutubeConfig && (
-          <div className={hasInstagram ? 'lg:w-3/4' : 'w-full'}>
-            {loadingPodcast && (
+        {/* YouTube */}
+        {hasYoutube && (
+          <div className={hasInstagram ? 'w-full lg:w-3/4' : 'w-full'}>
+            {(loadingPodcast) && (
               <div className="aspect-video w-full rounded-xl bg-[#e8e8e8] animate-pulse flex items-center justify-center">
                 <Youtube className="w-12 h-12 text-[#d9d9d9]" />
               </div>
@@ -95,9 +126,9 @@ export default function PodcastSection() {
           </div>
         )}
 
-        {/* Instagram card — 25% */}
+        {/* Instagram */}
         {hasInstagram && (
-          <div className={hasYoutubeConfig ? 'lg:w-1/4' : 'w-full max-w-sm'}>
+          <div className={hasYoutube ? 'w-full lg:w-1/4' : 'w-full max-w-sm'}>
             <a
               href={config!.instagramPostUrl}
               target="_blank"
@@ -121,8 +152,8 @@ export default function PodcastSection() {
                 <Instagram className="w-4 h-4 text-secondary shrink-0" />
               </div>
 
-              {/* Image */}
-              <div className="w-full overflow-hidden bg-gradient-to-br from-pink-100 to-purple-100 max-h-52 sm:max-h-64 lg:max-h-none lg:aspect-square">
+              {/* Image — fixed height on mobile, square on lg */}
+              <div className="w-full overflow-hidden bg-gradient-to-br from-pink-100 to-purple-100 h-56 sm:h-64 lg:h-auto lg:aspect-square">
                 {config!.instagramImageUrl ? (
                   <img
                     src={config!.instagramImageUrl}
@@ -148,7 +179,7 @@ export default function PodcastSection() {
               )}
 
               {/* Footer */}
-              <div className="px-3 py-2.5">
+              <div className="px-3 py-2.5 mt-auto">
                 <span className="text-[10px] font-bold text-primary flex items-center gap-1">
                   Ver no Instagram <ExternalLink className="w-3 h-3" />
                 </span>
