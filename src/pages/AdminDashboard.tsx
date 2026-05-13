@@ -169,7 +169,7 @@ export default function AdminDashboard() {
     content: INITIAL_CONTENT_TEMPLATE,
     author: user || '',
     authorRole: user?.role || 'Jornalista',
-    authorImage: user?.avatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
+    authorImage: '',
     date: nowCuiaba(),
     category: categories[0]?.name || 'Mundo',
     image: '',
@@ -185,7 +185,6 @@ export default function AdminDashboard() {
         ...prev,
         author: prev.author || user,
         authorRole: prev.authorRole || user.role || 'Jornalista',
-        authorImage: prev.authorImage || user.avatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
       }));
     }
   }, [user, editingId]);
@@ -305,18 +304,15 @@ export default function AdminDashboard() {
         payload.categoryIds = [currentCategory.id];
       }
 
-      // Add image fields
+      // Add image fields — may be base64 or URL
       if (formData.image) {
         payload.coverImage = formData.image;
+        payload.coverImageBase64 = formData.image;
         payload.image = formData.image;
       }
-      
-      // Some backends want author info inside the object
+
       if (formData.authorRole) {
         payload.authorRole = formData.authorRole;
-      }
-      if (formData.authorImage) {
-        payload.authorImage = formData.authorImage;
       }
       if (formData.readTime) {
         payload.readTime = formData.readTime;
@@ -693,15 +689,15 @@ export default function AdminDashboard() {
               <div className="flex flex-col sm:flex-row gap-4">
                 <div className="flex-1">
                   <label className="block text-sm font-medium text-[#313131] mb-1">Autor (Via Banco de Dados)</label>
-                  <select 
+                  <select
                     required
-                    value={typeof formData.author === 'object' ? (formData.author as User).id : (formData.author || '')} 
+                    value={typeof formData.author === 'object' ? (formData.author as User).id : (formData.author || '')}
                     onChange={e => {
                       const selectedUser = users.find(u => u.id.toString() === e.target.value);
                       if (selectedUser) {
                         setFormData(prev => ({...prev, author: selectedUser}));
                       } else {
-                        setFormData(prev => ({...prev, author: e.target.value})); // fallback
+                        setFormData(prev => ({...prev, author: e.target.value}));
                       }
                     }}
                     className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
@@ -715,35 +711,52 @@ export default function AdminDashboard() {
                 </div>
                 <div className="flex-1">
                   <label className="block text-sm font-medium text-[#313131] mb-1">Cargo do Autor</label>
-                  <input 
-                    type="text" 
-                    value={formData.authorRole || ''} 
+                  <input
+                    type="text"
+                    value={formData.authorRole || ''}
                     onChange={e => setFormData(prev => ({...prev, authorRole: e.target.value}))}
                     className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
                     placeholder="Ex: Repórter Especial"
                   />
                 </div>
-                <div className="flex-1">
-                  <label className="block text-sm font-medium text-[#313131] mb-1">Foto do Autor (URL)</label>
-                  <input 
-                    type="url" 
-                    value={formData.authorImage || ''} 
-                    onChange={e => setFormData(prev => ({...prev, authorImage: e.target.value}))}
-                    className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
-                    placeholder="https://..."
-                  />
-                </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#313131] mb-1">URL da Imagem de Capa</label>
-                <input 
-                  type="url" 
-                  value={formData.image || ''} 
-                  onChange={e => setFormData(prev => ({...prev, image: e.target.value}))}
-                  className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
-                  placeholder="https://..."
-                />
+                <label className="block text-sm font-medium text-[#313131] mb-1">Imagem de Capa</label>
+                <div className="flex flex-col gap-2">
+                  {formData.image && (
+                    <div className="relative w-full aspect-video rounded-md overflow-hidden border border-border bg-[#f5f5f5]">
+                      <img src={formData.image} alt="Capa" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setFormData(prev => ({ ...prev, image: '' }))}
+                        className="absolute top-2 right-2 rounded-full bg-black/60 p-1 text-white hover:bg-black/80 transition-colors"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                  <label className="flex items-center gap-2 cursor-pointer rounded-md border border-dashed border-border bg-background px-4 py-3 text-sm text-secondary hover:border-primary hover:text-primary transition-all">
+                    <Upload className="w-4 h-4 shrink-0" />
+                    {formData.image ? 'Trocar imagem' : 'Enviar imagem de capa'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async e => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        if (file.size > 5 * 1024 * 1024) { toast.error('Imagem deve ter no máximo 5MB'); return; }
+                        try {
+                          const base64 = await fileToBase64(file);
+                          setFormData(prev => ({ ...prev, image: base64 }));
+                        } catch {
+                          toast.error('Erro ao processar imagem');
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
               </div>
 
               <div>
@@ -826,11 +839,11 @@ export default function AdminDashboard() {
                         
                         <div className="flex flex-col items-start justify-between gap-4 border-y border-border py-4 sm:flex-row sm:items-center">
                           <div className="flex items-center gap-4">
-                            {((typeof formData.author === 'object' && (formData.author as User)?.avatar) || formData.authorImage || user?.avatar) ? (
-                              <img 
-                                src={((typeof formData.author === 'object' && (formData.author as User)?.avatar) || formData.authorImage || user?.avatar) as string} 
-                                alt={(typeof formData.author === 'object' ? (formData.author as User)?.name : formData.author) || 'Autor'} 
-                                className="h-10 w-10 rounded-full object-cover" 
+                            {((typeof formData.author === 'object' && (formData.author as User)?.avatar) || user?.avatar) ? (
+                              <img
+                                src={((typeof formData.author === 'object' && (formData.author as User)?.avatar) || user?.avatar) as string}
+                                alt={(typeof formData.author === 'object' ? (formData.author as User)?.name : formData.author) || 'Autor'}
+                                className="h-10 w-10 rounded-full object-cover"
                               />
                             ) : (
                               <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-lg">
