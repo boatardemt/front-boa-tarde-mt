@@ -4,7 +4,7 @@ import { createArticle, updateArticle, deleteArticle } from '../services/article
 import { getUsers, updateMe } from '../services/authService';
 import { useArticles, useCategories, useInvalidateData } from '../lib/store';
 import { fileToBase64, isValidSlug, generateSlug } from '../lib/validators';
-import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload } from 'lucide-react';
+import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2 } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import AdminCategories from './AdminCategories';
@@ -640,8 +640,8 @@ export default function AdminDashboard() {
                       </nav>
 
                       <header className="mb-8">
-                        <h1 className="mb-4 text-4xl font-black leading-tight md:text-5xl">{formData.title || 'Título da Notícia'}</h1>
-                        <p className="mb-8 text-2xl text-secondary">{formData.excerpt || 'Resumo da notícia...'}</p>
+                        <h1 className="mb-4 text-2xl font-black leading-tight sm:text-3xl md:text-4xl lg:text-5xl">{formData.title || 'Título da Notícia'}</h1>
+                        <p className="mb-8 text-lg text-secondary sm:text-xl md:text-2xl">{formData.excerpt || 'Resumo da notícia...'}</p>
                         
                         <div className="flex flex-col items-start justify-between gap-4 border-y border-border py-4 sm:flex-row sm:items-center">
                           <div className="flex items-center gap-4">
@@ -675,10 +675,34 @@ export default function AdminDashboard() {
                         </figure>
                       )}
 
-                      <article 
+                      <article
                         className="article-content max-w-none"
                         dangerouslySetInnerHTML={{ __html: formData.content || '<p>Conteúdo da notícia será exibido aqui...</p>' }}
                       />
+
+                      <div className="xl:hidden mt-10 rounded-xl border border-border bg-surface p-5">
+                        <p className="text-xs font-black uppercase tracking-widest text-primary mb-1">Newsletter</p>
+                        <p className="text-xs text-secondary mb-3">Receba as principais notícias no seu e-mail.</p>
+                        <div className="flex gap-2">
+                          <input type="email" placeholder="Seu e-mail" disabled className="flex-1 h-9 rounded-md border border-border bg-background px-3 text-xs" />
+                          <button disabled className="h-9 rounded-md bg-primary px-4 text-xs font-bold text-white">Assinar</button>
+                        </div>
+                      </div>
+
+                      <footer className="mt-8 flex flex-wrap items-center justify-between gap-6 border-t border-border pt-8">
+                        <div className="flex gap-2 flex-wrap">
+                          {formData.category && (
+                            <span className="rounded-full bg-[#f0f0f0] px-3 py-1 text-xs text-secondary">
+                              {formData.category}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex gap-3">
+                          <button aria-label="Compartilhar artigo" className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-secondary">
+                            <Share2 className="h-5 w-5" />
+                          </button>
+                        </div>
+                      </footer>
                   </main>
                   
                   <aside className="sticky top-24 h-fit shrink-0 xl:w-56 hidden xl:flex flex-col gap-6 opacity-50 pointer-events-none">
