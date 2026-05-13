@@ -4,14 +4,20 @@ import { useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
+interface ViewAllLinkItem {
+  label: string;
+  href: string;
+}
+
 interface NewsCarouselProps {
   title: string;
   articles: NewsCardArticle[];
   viewAllLink?: string;
   viewAllText?: string;
+  viewAllLinks?: ViewAllLinkItem[];
 }
 
-export default function NewsCarousel({ title, articles, viewAllLink, viewAllText = "Ver tudo →" }: NewsCarouselProps) {
+export default function NewsCarousel({ title, articles, viewAllLink, viewAllText = "Ver tudo →", viewAllLinks }: NewsCarouselProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const scrollLeft = () => {
@@ -35,11 +41,19 @@ export default function NewsCarousel({ title, articles, viewAllLink, viewAllText
           <div className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
           <h2 className="text-2xl font-black uppercase tracking-tight">{title}</h2>
         </div>
-        {viewAllLink && (
+        {viewAllLinks && viewAllLinks.length > 0 ? (
+          <div className="flex items-center gap-3">
+            {viewAllLinks.map(l => (
+              <Link key={l.href} to={l.href} className="text-sm font-medium text-primary hover:underline">
+                {l.label} →
+              </Link>
+            ))}
+          </div>
+        ) : viewAllLink ? (
           <Link to={viewAllLink} className="text-sm font-medium text-primary hover:underline">
             {viewAllText}
           </Link>
-        )}
+        ) : null}
       </div>
       
       <div className="relative group">

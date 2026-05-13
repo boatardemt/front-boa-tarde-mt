@@ -33,7 +33,16 @@ export default function CategoryPage() {
     enabled: !!decodedSlug,
   });
 
-  const categoryArticles = normalizeArticles(rawArticles);
+  const normalize = (s: string) =>
+    s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+  const categoryArticles = normalizeArticles(rawArticles).filter(a =>
+    a.categories.some(
+      c =>
+        c.slug === decodedSlug ||
+        normalize(c.name) === normalize(decodedSlug)
+    )
+  );
 
   const isLoading = loadingArticles;
 

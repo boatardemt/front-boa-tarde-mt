@@ -149,11 +149,19 @@ function SectionCarousel({
 
   if (allItems.length === 0) return null;
 
+  const links = isDouble && section.category2
+    ? [
+        { label: getSectionTitle(section.category1), href: `/category/${section.category1}` },
+        { label: getSectionTitle(section.category2), href: `/category/${section.category2}` },
+      ]
+    : undefined;
+
   return (
     <NewsCarousel
       title={title}
       articles={allItems.map(formatArticle)}
-      viewAllLink={`/category/${section.category1}`}
+      viewAllLink={!links ? `/category/${section.category1}` : undefined}
+      viewAllLinks={links}
     />
   );
 }
