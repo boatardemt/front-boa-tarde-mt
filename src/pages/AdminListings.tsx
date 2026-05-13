@@ -2,7 +2,7 @@ import { useState, useRef, useCallback } from 'react';
 import { Listing } from '../types';
 import { createListing, updateListing, deleteListing } from '../services/listingService';
 import { useAdminListings, useInvalidateData } from '../lib/store';
-import { fileToBase64 } from '../lib/validators';
+import { uploadImage, uploadImages } from '../lib/uploadImage';
 import { Plus, Edit2, Trash2, X, Save, Upload, ChevronLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -85,13 +85,21 @@ export default function AdminListings() {
   }
 
   async function handleImageUpload(file: File) {
-    const base64 = await fileToBase64(file);
-    setFormData(prev => ({ ...prev, coverImage: base64 }));
+    try {
+      const url = await uploadImage(file);
+      setFormData(prev => ({ ...prev, coverImage: url }));
+    } catch {
+      toast.error('Erro ao fazer upload da imagem de capa');
+    }
   }
 
   async function handleExtraImagesUpload(files: FileList) {
-    const results = await Promise.all(Array.from(files).map(f => fileToBase64(f)));
-    setFormData(prev => ({ ...prev, images: [...prev.images, ...results].slice(0, 8) }));
+    try {
+      const urls = await uploadImages(Array.from(files));
+      setFormData(prev => ({ ...prev, images: [...prev.images, ...urls].slice(0, 8) }));
+    } catch {
+      toast.error('Erro ao fazer upload das imagens');
+    }
   }
 
   function removeExtraImage(index: number) {

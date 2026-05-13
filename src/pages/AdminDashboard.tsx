@@ -4,6 +4,7 @@ import { createArticle, updateArticle, deleteArticle } from '../services/article
 import { getUsers, updateMe } from '../services/authService';
 import { useAdminArticles, useCategories, useInvalidateData } from '../lib/store';
 import { fileToBase64, isValidSlug, generateSlug } from '../lib/validators';
+import { uploadImage } from '../lib/uploadImage';
 import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
@@ -304,10 +305,8 @@ export default function AdminDashboard() {
         payload.categoryIds = [currentCategory.id];
       }
 
-      // Add image fields — may be base64 or URL
       if (formData.image) {
         payload.coverImage = formData.image;
-        payload.coverImageBase64 = formData.image;
         payload.image = formData.image;
       }
 
@@ -746,12 +745,12 @@ export default function AdminDashboard() {
                       onChange={async e => {
                         const file = e.target.files?.[0];
                         if (!file) return;
-                        if (file.size > 5 * 1024 * 1024) { toast.error('Imagem deve ter no máximo 5MB'); return; }
+                        if (file.size > 10 * 1024 * 1024) { toast.error('Imagem deve ter no máximo 10MB'); return; }
                         try {
-                          const base64 = await fileToBase64(file);
-                          setFormData(prev => ({ ...prev, image: base64 }));
+                          const url = await uploadImage(file);
+                          setFormData(prev => ({ ...prev, image: url }));
                         } catch {
-                          toast.error('Erro ao processar imagem');
+                          toast.error('Erro ao fazer upload da imagem');
                         }
                       }}
                     />
