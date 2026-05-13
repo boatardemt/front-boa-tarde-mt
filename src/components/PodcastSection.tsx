@@ -136,6 +136,7 @@ export default function PodcastSection() {
                   <img
                     src={config!.instagramImageUrl}
                     alt="Post do Instagram"
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 ) : (
