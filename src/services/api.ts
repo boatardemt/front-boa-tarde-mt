@@ -1,7 +1,7 @@
 import axios, { AxiosError, AxiosRequestConfig } from 'axios';
 import toast from 'react-hot-toast';
 
-const rawApiUrl = import.meta.env.VITE_API_URL ?? '';
+const rawApiUrl = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
 const API_BASE = rawApiUrl.startsWith('http')
   ? `${rawApiUrl}/api`
   : '/api';
