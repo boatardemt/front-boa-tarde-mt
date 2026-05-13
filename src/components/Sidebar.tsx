@@ -1,8 +1,9 @@
 import * as Icons from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { useCategories } from '../lib/store';
-import { useEffect, useState } from 'react';
 import { Play } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+
 
 interface LiveConfig {
   isLive: boolean;
@@ -22,19 +23,16 @@ function extractYouTubeId(url: string): string | null {
 }
 
 function LivePreview() {
-  const [config, setConfig] = useState<LiveConfig | null>(null);
-
-  useEffect(() => {
-    function load() {
-      try {
-        const raw = localStorage.getItem('btmt_live_config');
-        if (raw) setConfig(JSON.parse(raw));
-      } catch {}
-    }
-    load();
-    window.addEventListener('btmt_live_changed', load);
-    return () => window.removeEventListener('btmt_live_changed', load);
-  }, []);
+  const { data: config } = useQuery<LiveConfig>({
+    queryKey: ['live-status'],
+    queryFn: async () => {
+      const res = await fetch('/api/live');
+      if (!res.ok) return { isLive: false, url: '', title: '' };
+      return res.json();
+    },
+    refetchInterval: 20000,
+    staleTime: 15000,
+  });
 
   if (!config?.isLive || !config.url) return null;
 
