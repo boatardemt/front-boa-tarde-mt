@@ -396,7 +396,7 @@ export default function AdminDashboard() {
                 clearForm();
               }}
               className={`py-4 flex items-center gap-2 font-bold transition-colors border-b-2 ${
-                activeTab === 'news' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-heading'
+                activeTab === 'news' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
               }`}
             >
               <Newspaper className="w-5 h-5" />
@@ -405,7 +405,7 @@ export default function AdminDashboard() {
             <button
               onClick={() => setActiveTab('categories')}
               className={`py-4 flex items-center gap-2 font-bold transition-colors border-b-2 ${
-                activeTab === 'categories' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-heading'
+                activeTab === 'categories' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
               }`}
             >
               <LayoutTemplate className="w-5 h-5" />
@@ -414,7 +414,7 @@ export default function AdminDashboard() {
             <button
               onClick={() => setActiveTab('layout')}
               className={`py-4 flex items-center gap-2 font-bold transition-colors border-b-2 ${
-                activeTab === 'layout' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-heading'
+                activeTab === 'layout' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
               }`}
             >
               <LayoutTemplate className="w-5 h-5" />
@@ -459,14 +459,14 @@ export default function AdminDashboard() {
         </div>
       ) : (
         <div className="flex flex-col lg:flex-row gap-8 mt-8 pb-8 w-full max-w-7xl mx-auto px-4 md:px-6">
-          <div className="flex-1 rounded-lg border border-border bg-surface p-6 shadow-lg h-fit">
+          <div className="flex-1 min-w-0 rounded-lg border border-border bg-surface p-6 shadow-lg h-fit">
             <h2 className="text-2xl font-black mb-6 flex items-center gap-2">
               {editingId ? <><Edit2 className="w-6 h-6 text-primary"/> Editar Notícia</> : <><Plus className="w-6 h-6 text-primary"/> Nova Notícia</>}
             </h2>
             
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div>
-                <label className="block text-sm font-medium text-heading mb-1">Título</label>
+                <label className="block text-sm font-medium text-[#313131] mb-1">Título</label>
                 <input 
                   ref={titleInputRef}
                   required
@@ -479,7 +479,7 @@ export default function AdminDashboard() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-heading mb-1">Resumo (opcional)</label>
+                <label className="block text-sm font-medium text-[#313131] mb-1">Resumo (opcional)</label>
                 <textarea 
                   value={formData.excerpt || ''} 
                   onChange={e => setFormData(prev => ({...prev, excerpt: e.target.value}))}
@@ -491,7 +491,7 @@ export default function AdminDashboard() {
 
               <div className="flex flex-col sm:flex-row gap-4">
                 <div className="flex-1">
-                  <label className="block text-sm font-medium text-heading mb-1">Categoria</label>
+                  <label className="block text-sm font-medium text-[#313131] mb-1">Categoria</label>
                   <select 
                     value={formData.category || ''} 
                     onChange={e => setFormData(prev => ({...prev, category: e.target.value}))}
@@ -504,7 +504,7 @@ export default function AdminDashboard() {
                   </select>
                 </div>
                 <div className="flex-1">
-                  <label className="block text-sm font-medium text-heading mb-1">Data</label>
+                  <label className="block text-sm font-medium text-[#313131] mb-1">Data</label>
                   <input 
                     required
                     type="text" 
@@ -518,7 +518,7 @@ export default function AdminDashboard() {
 
               <div className="flex flex-col sm:flex-row gap-4">
                 <div className="flex-1">
-                  <label className="block text-sm font-medium text-heading mb-1">Autor (Via Banco de Dados)</label>
+                  <label className="block text-sm font-medium text-[#313131] mb-1">Autor (Via Banco de Dados)</label>
                   <select 
                     required
                     value={typeof formData.author === 'object' ? (formData.author as User).id : (formData.author || '')} 
@@ -540,7 +540,7 @@ export default function AdminDashboard() {
                   </select>
                 </div>
                 <div className="flex-1">
-                  <label className="block text-sm font-medium text-heading mb-1">Cargo do Autor</label>
+                  <label className="block text-sm font-medium text-[#313131] mb-1">Cargo do Autor</label>
                   <input 
                     type="text" 
                     value={formData.authorRole || ''} 
@@ -550,7 +550,7 @@ export default function AdminDashboard() {
                   />
                 </div>
                 <div className="flex-1">
-                  <label className="block text-sm font-medium text-heading mb-1">Foto do Autor (URL)</label>
+                  <label className="block text-sm font-medium text-[#313131] mb-1">Foto do Autor (URL)</label>
                   <input 
                     type="url" 
                     value={formData.authorImage || ''} 
@@ -562,7 +562,7 @@ export default function AdminDashboard() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-heading mb-1">URL da Imagem de Capa</label>
+                <label className="block text-sm font-medium text-[#313131] mb-1">URL da Imagem de Capa</label>
                 <input 
                   type="url" 
                   value={formData.image || ''} 
@@ -573,9 +573,9 @@ export default function AdminDashboard() {
               </div>
 
               <div className="mb-12 sm:mb-10">
-                <label className="block text-sm font-medium text-heading mb-1">Conteúdo</label>
-                <div className="h-64 sm:h-80">
-                  <ReactQuill 
+                <label className="block text-sm font-medium text-[#313131] mb-1">Conteúdo</label>
+                <div className="h-64 sm:h-80 overflow-hidden">
+                  <ReactQuill
                     ref={quillRef}
                     theme="snow" 
                     value={formData.content || ''} 
@@ -591,7 +591,7 @@ export default function AdminDashboard() {
                   type="submit" 
                   disabled={isSubmitting || showSuccess}
                   className={`flex-1 flex items-center justify-center gap-2 rounded-md py-3 font-bold text-white transition-all active:scale-95 ${
-                    showSuccess ? 'bg-green-600 hover:bg-green-700' : 'bg-primary hover:bg-primary-light'
+                    showSuccess ? 'bg-green-600 hover:bg-green-700' : 'bg-primary hover:bg-primary/90'
                   } ${isSubmitting ? 'opacity-80 cursor-wait' : ''}`}
                 >
                    {showSuccess ? (
@@ -688,7 +688,7 @@ export default function AdminDashboard() {
                           Receba as notícias mais importantes diretamente no seu e-mail todas as manhãs.
                         </p>
                         <div className="flex flex-col gap-3">
-                          <input type="email" placeholder="E-mail" disabled className="h-10 rounded-md border border-border bg-surface-primary px-4 text-sm" />
+                          <input type="email" placeholder="E-mail" disabled className="h-10 rounded-md border border-border bg-surface px-4 text-sm" />
                           <button disabled className="h-10 rounded-md bg-primary text-sm font-bold text-white">Assinar</button>
                         </div>
                      </section>
@@ -702,7 +702,7 @@ export default function AdminDashboard() {
             <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-bold">Notícias Publicadas</h3>
-                <button type="button" onClick={clearForm} className="flex items-center gap-1 text-xs font-bold bg-primary text-white px-3 py-1.5 rounded hover:bg-primary-light transition-colors">
+                <button type="button" onClick={clearForm} className="flex items-center gap-1 text-xs font-bold bg-primary text-white px-3 py-1.5 rounded hover:bg-primary/90 transition-colors">
                   <Plus className="w-4 h-4"/> Nova
                 </button>
               </div>
@@ -754,11 +754,11 @@ export default function AdminDashboard() {
           <div className="bg-surface border border-border rounded-lg shadow-xl w-full max-w-md p-6 relative">
             <button 
               onClick={() => setIsProfileModalOpen(false)}
-              className="absolute top-4 right-4 p-2 text-secondary hover:text-heading hover:bg-black/5 rounded-full transition-colors"
+              className="absolute top-4 right-4 p-2 text-secondary hover:text-[#313131] hover:bg-black/5 rounded-full transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
-            <h3 className="text-xl font-bold mb-6 flex items-center gap-2 text-heading">
+            <h3 className="text-xl font-bold mb-6 flex items-center gap-2 text-[#313131]">
               <Settings className="w-6 h-6 text-primary" />
               Configurar Perfil
             </h3>
@@ -781,7 +781,7 @@ export default function AdminDashboard() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-heading mb-1">Nome</label>
+                <label className="block text-sm font-medium text-[#313131] mb-1">Nome</label>
                 <input 
                   type="text" 
                   value={profileData.name} 
@@ -794,7 +794,7 @@ export default function AdminDashboard() {
               <button 
                 type="submit" 
                 disabled={isSavingProfile}
-                className="w-full mt-2 font-bold flex items-center justify-center gap-2 bg-primary hover:bg-primary-light text-white px-6 py-2.5 rounded-lg transition-colors disabled:opacity-50"
+                className="w-full mt-2 font-bold flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white px-6 py-2.5 rounded-lg transition-colors disabled:opacity-50"
               >
                 {isSavingProfile ? 'Salvando...' : 'Salvar Perfil'}
               </button>
