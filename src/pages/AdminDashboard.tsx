@@ -681,17 +681,19 @@ export default function AdminDashboard() {
                       />
                   </main>
                   
-                  <aside className="shrink-0 lg:w-80 flex flex-col gap-10 opacity-50 pointer-events-none">
-                     <section className="rounded-lg border border-border bg-surface p-6 shadow-sm">
-                        <h3 className="mb-4 text-lg font-bold">Resumo Diário</h3>
-                        <p className="mb-6 text-xs text-secondary leading-relaxed">
-                          Receba as notícias mais importantes diretamente no seu e-mail todas as manhãs.
-                        </p>
-                        <div className="flex flex-col gap-3">
-                          <input type="email" placeholder="E-mail" disabled className="h-10 rounded-md border border-border bg-surface px-4 text-sm" />
-                          <button disabled className="h-10 rounded-md bg-primary text-sm font-bold text-white">Assinar</button>
-                        </div>
-                     </section>
+                  <aside className="sticky top-24 h-fit shrink-0 xl:w-56 hidden xl:flex flex-col gap-6 opacity-50 pointer-events-none">
+                    <section className="rounded-lg border border-border bg-surface p-4">
+                      <p className="text-[9px] font-black uppercase tracking-widest text-primary mb-1">Newsletter</p>
+                      <p className="mb-3 text-xs text-secondary leading-relaxed">Receba as notícias no seu e-mail.</p>
+                      <div className="flex flex-col gap-2">
+                        <input type="email" placeholder="Seu e-mail" disabled className="h-9 rounded-md border border-border bg-background px-3 text-xs" />
+                        <button disabled className="h-9 rounded-md bg-primary text-xs font-bold text-white">Assinar</button>
+                      </div>
+                    </section>
+                    <section>
+                      <h3 className="mb-3 flex items-center gap-2 border-b border-border pb-2 text-sm font-black uppercase tracking-widest">Mais Lidos</h3>
+                      <p className="text-xs text-secondary">Artigos relacionados aparecerão aqui.</p>
+                    </section>
                   </aside>
                 </div>
               </div>
