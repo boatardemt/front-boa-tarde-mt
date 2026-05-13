@@ -12,15 +12,15 @@ export default function MaisLidasWidget() {
   if (top5.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-border bg-surface p-3">
-      <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-2">🔥 Mais Lidas</p>
-      <div className="flex flex-col gap-2">
+    <div className="rounded-xl border border-border bg-surface p-4">
+      <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-3">🔥 Mais Lidas</p>
+      <div className="flex flex-col gap-3">
         {top5.map((a, i) => (
           <Link key={a.id} to={`/article/${a.slug}`} className="flex gap-2.5 group">
             <span className={`shrink-0 text-sm font-black leading-tight mt-0.5 ${i < 2 ? 'text-primary' : 'text-[#d9d9d9]'}`}>
               {i + 1}
             </span>
-            <span className="text-[10px] font-semibold text-[#313131] line-clamp-2 group-hover:text-primary transition-colors leading-relaxed">
+            <span className="text-xs font-semibold text-[#313131] line-clamp-2 group-hover:text-primary transition-colors leading-relaxed">
               {a.title}
             </span>
           </Link>

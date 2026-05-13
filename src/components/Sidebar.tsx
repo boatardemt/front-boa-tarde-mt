@@ -77,8 +77,8 @@ export default function Sidebar() {
   return (
     <aside className="sticky top-24 hidden h-fit w-40 shrink-0 lg:flex flex-col gap-4 pr-3">
       <div>
-        <h2 className="text-[10px] font-black uppercase tracking-widest text-[#313131]">Conteúdos</h2>
-        <p className="text-[10px] text-secondary">Explorar categorias</p>
+        <h2 className="text-sm font-black uppercase tracking-widest text-[#313131]">Conteúdos</h2>
+        <p className="text-xs text-secondary">Explorar categorias</p>
       </div>
       <nav className="flex flex-col gap-0.5">
         {categories
@@ -92,12 +92,12 @@ export default function Sidebar() {
                 key={cat.id}
                 to={`/category/${cat.slug}`}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-lg px-2 py-1.5 text-xs font-medium transition-all hover:bg-[#f0f0f0] active:scale-95 ${
+                  `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all hover:bg-[#f0f0f0] active:scale-95 ${
                     isActive ? 'bg-primary/10 text-primary font-semibold' : 'text-secondary'
                   }`
                 }
               >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <Icon className="h-4 w-4 shrink-0" />
                 <span className="truncate">{cat.name}</span>
               </NavLink>
             );

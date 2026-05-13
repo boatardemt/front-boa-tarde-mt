@@ -24,9 +24,9 @@ export default function NewsletterWidget() {
   };
 
   return (
-    <div className="rounded-xl border border-border bg-surface p-3">
+    <div className="rounded-xl border border-border bg-surface p-4">
       <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-1">Newsletter</p>
-      <p className="text-[10px] text-secondary mb-2 leading-relaxed">Receba as principais notícias no seu e-mail.</p>
+      <p className="text-xs text-secondary mb-3 leading-relaxed">Receba as principais notícias no seu e-mail.</p>
       <form onSubmit={handleSubmit} className="flex flex-col gap-2">
         <input
           type="email"
@@ -35,12 +35,12 @@ export default function NewsletterWidget() {
           placeholder="Seu e-mail"
           required
           disabled={loading}
-          className="h-8 rounded-md border border-border bg-background px-3 text-xs focus:border-primary focus:outline-none transition-all disabled:opacity-50"
+          className="h-10 rounded-md border border-border bg-background px-3 text-xs focus:border-primary focus:outline-none transition-all disabled:opacity-50"
         />
         <button
           type="submit"
           disabled={loading || !email}
-          className="h-8 rounded-md bg-primary text-xs font-bold text-white hover:bg-primary/90 transition-all disabled:opacity-50"
+          className="h-10 rounded-md bg-primary text-xs font-bold text-white hover:bg-primary/90 transition-all disabled:opacity-50"
         >
           {loading ? 'Inscrevendo...' : 'Assinar'}
         </button>
