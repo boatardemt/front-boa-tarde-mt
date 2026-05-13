@@ -30,7 +30,7 @@ export default function ClimaWidget() {
 
   if (isLoading) {
     return (
-      <div className="rounded-xl border border-border bg-surface p-4 animate-pulse">
+      <div className="rounded-xl border border-border bg-surface p-5 animate-pulse">
         <div className="h-3 w-16 bg-[#e8e8e8] rounded mb-3" />
         <div className="h-7 w-14 bg-[#e8e8e8] rounded mb-2" />
         <div className="h-3 w-20 bg-[#e8e8e8] rounded" />
@@ -43,13 +43,13 @@ export default function ClimaWidget() {
   const { temperature_2m, weathercode, relativehumidity_2m } = data.current;
 
   return (
-    <div className="rounded-xl border border-border bg-surface p-4">
-      <p className="text-[9px] font-black uppercase tracking-widest text-primary mb-3">Clima · Cuiabá</p>
+    <div className="rounded-xl border border-border bg-surface p-5">
+      <p className="text-xs font-black uppercase tracking-widest text-primary mb-3">Clima · Cuiabá</p>
       <div className="flex items-center gap-2 mb-1.5">
-        <span className="text-3xl leading-none">{WMO_EMOJI[weathercode] ?? '🌡️'}</span>
-        <span className="text-3xl font-black text-[#313131] leading-none">{Math.round(temperature_2m)}°C</span>
+        <span className="text-5xl leading-none">{WMO_EMOJI[weathercode] ?? '🌡️'}</span>
+        <span className="text-4xl font-black text-[#313131] leading-none">{Math.round(temperature_2m)}°C</span>
       </div>
-      <p className="text-[10px] text-secondary leading-tight truncate">
+      <p className="text-xs text-secondary leading-tight truncate">
         {WMO_LABEL[weathercode] ?? 'Cuiabá'} · {relativehumidity_2m}% 💧
       </p>
     </div>

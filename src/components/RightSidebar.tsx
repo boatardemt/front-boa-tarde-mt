@@ -45,7 +45,7 @@ export default function RightSidebar() {
   if (active.length === 0) return null;
 
   return (
-    <aside className="sticky top-24 hidden h-fit w-40 shrink-0 xl:flex flex-col gap-3 pl-3">
+    <aside className="sticky top-24 hidden h-fit w-60 shrink-0 xl:flex flex-col gap-3 pl-4">
       {active.map(w => {
         const Widget = WIDGET_MAP[w.id];
         return Widget ? <Widget key={w.id} /> : null;
