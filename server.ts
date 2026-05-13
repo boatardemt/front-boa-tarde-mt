@@ -4,37 +4,42 @@ import { createProxyMiddleware } from "http-proxy-middleware";
 import path from "path";
 import dotenv from "dotenv";
 
-dotenv.config();
+dotenv.config({ path: '.env' });
+dotenv.config({ path: '.env.local', override: true });
 
 async function startServer() {
   const app = express();
   const PORT = 3000;
-  
-  // Forçando a URL informada pelo usuário pois a variável de ambiente está offline (c07c...)
-  let targetHost = 'https://b3d5-2804-828-f232-613f-dc3e-ace0-4a80-9e11.ngrok-free.app';
-  console.log('Using API target:', targetHost);
-  
+
+  let targetHost = process.env.API_TARGET || process.env.VITE_API_URL || '';
+  if (!targetHost) {
+    console.error('ERROR: API_TARGET not set in .env.local');
+    process.exit(1);
+  }
   if (targetHost.endsWith('/api')) {
     targetHost = targetHost.slice(0, -4);
   }
+  console.log('Using API target:', targetHost);
 
-  // API proxy middleware
-  // This forwards any requests starting with /api to the ngrok backend
   app.use('/api', createProxyMiddleware({
     target: targetHost,
     changeOrigin: true,
-    pathRewrite: {
-      '^/': '/api/'
-    },
+    pathRewrite: { '^/': '/api/' },
     on: {
-      proxyReq: (proxyReq, req, res) => {
+      proxyReq: (proxyReq, req) => {
         proxyReq.setHeader('ngrok-skip-browser-warning', 'true');
-      }
+        console.log(`[proxy] ${req.method} ${proxyReq.path}`);
+      },
+      proxyRes: (proxyRes, req, res) => {
+        if (proxyRes.headers['content-type']?.includes('text/event-stream')) {
+          res.setHeader('X-Accel-Buffering', 'no');
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      },
     },
-    followRedirects: false
+    followRedirects: false,
   }));
 
-  // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -44,8 +49,6 @@ async function startServer() {
   } else {
     const distPath = path.join(process.cwd(), 'dist');
     app.use(express.static(distPath));
-    // For Express v4, it is *, but express 5 uses *all
-    // Actually we will just use regex
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api')) return next();
       res.sendFile(path.join(distPath, 'index.html'));

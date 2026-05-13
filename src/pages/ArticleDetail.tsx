@@ -164,10 +164,10 @@ export default function ArticleDetail() {
         </nav>
 
         <header className="mb-8">
-          <h1 className="mb-4 text-4xl font-black leading-tight md:text-5xl">
+          <h1 className="mb-4 text-2xl font-black leading-tight sm:text-3xl md:text-4xl lg:text-5xl">
             {article.title}
           </h1>
-          <p className="mb-8 text-2xl text-secondary">{article.excerpt}</p>
+          <p className="mb-8 text-lg text-secondary sm:text-xl md:text-2xl">{article.excerpt}</p>
 
           <div className="flex flex-col items-start justify-between gap-4 border-y border-border py-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-4">
@@ -223,7 +223,31 @@ export default function ArticleDetail() {
           }}
         />
 
-        <footer className="mt-12 flex flex-wrap items-center justify-between gap-6 border-t border-border pt-8">
+        {/* Newsletter mobile — aparece apenas abaixo de xl onde o aside fica oculto */}
+        <div className="xl:hidden mt-10 rounded-xl border border-border bg-surface p-5">
+          <p className="text-xs font-black uppercase tracking-widest text-primary mb-1">Newsletter</p>
+          <p className="text-xs text-secondary mb-3">Receba as principais notícias no seu e-mail.</p>
+          <form onSubmit={handleNewsletterSubmit} className="flex gap-2">
+            <input
+              type="email"
+              value={newsletterEmail}
+              onChange={e => setNewsletterEmail(e.target.value)}
+              placeholder="Seu e-mail"
+              required
+              disabled={subscribing}
+              className="flex-1 h-9 rounded-md border border-border bg-background px-3 text-xs focus:border-primary focus:outline-none transition-all disabled:opacity-50"
+            />
+            <button
+              type="submit"
+              disabled={subscribing || !newsletterEmail}
+              className="h-9 rounded-md bg-primary px-4 text-xs font-bold text-white hover:bg-primary-light transition-all disabled:opacity-50"
+            >
+              {subscribing ? '...' : 'Assinar'}
+            </button>
+          </form>
+        </div>
+
+        <footer className="mt-8 flex flex-wrap items-center justify-between gap-6 border-t border-border pt-8">
           <div className="flex gap-2 flex-wrap">
             {article.categories.map((tag) => (
               <span
@@ -246,35 +270,33 @@ export default function ArticleDetail() {
         </footer>
       </main>
 
-      <aside className="sticky top-24 h-fit shrink-0 lg:w-72 hidden lg:flex flex-col gap-10">
-        <section className="rounded-lg border border-border bg-surface p-6 shadow-sm">
-          <h3 className="mb-4 text-lg font-bold">Resumo Diário</h3>
-          <p className="mb-6 text-xs text-secondary leading-relaxed">
-            Receba as notícias mais importantes diretamente no seu e-mail.
-          </p>
-          <form onSubmit={handleNewsletterSubmit} className="flex flex-col gap-3">
+      <aside className="sticky top-24 h-fit shrink-0 xl:w-56 hidden xl:flex flex-col gap-6">
+        <section className="rounded-lg border border-border bg-surface p-4">
+          <p className="text-[9px] font-black uppercase tracking-widest text-primary mb-1">Newsletter</p>
+          <p className="mb-3 text-xs text-secondary leading-relaxed">Receba as notícias no seu e-mail.</p>
+          <form onSubmit={handleNewsletterSubmit} className="flex flex-col gap-2">
             <input
               type="email"
               value={newsletterEmail}
               onChange={(e) => setNewsletterEmail(e.target.value)}
-              placeholder="E-mail"
+              placeholder="Seu e-mail"
               required
               disabled={subscribing}
-              className="h-10 rounded-md border border-border bg-surface px-4 text-sm focus:border-primary focus:outline-none transition-all disabled:opacity-50"
+              className="h-9 rounded-md border border-border bg-background px-3 text-xs focus:border-primary focus:outline-none transition-all disabled:opacity-50"
             />
             <button
               type="submit"
               disabled={subscribing || !newsletterEmail}
-              className="h-10 rounded-md bg-primary text-sm font-bold text-white transition-all hover:bg-primary-light disabled:opacity-50"
+              className="h-9 rounded-md bg-primary text-xs font-bold text-white transition-all hover:bg-primary-light disabled:opacity-50"
             >
-              {subscribing ? 'Inscrevendo...' : 'Assinar Newsletter'}
+              {subscribing ? 'Inscrevendo...' : 'Assinar'}
             </button>
           </form>
         </section>
 
         {relatedArticles.length > 0 && (
           <section>
-            <h3 className="mb-6 flex items-center gap-2 border-b border-border pb-2 text-lg font-bold">
+            <h3 className="mb-3 flex items-center gap-2 border-b border-border pb-2 text-sm font-black uppercase tracking-widest">
               Mais Lidos
             </h3>
             <div className="flex flex-col gap-4">

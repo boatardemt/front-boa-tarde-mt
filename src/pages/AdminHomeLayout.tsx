@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useCategories } from '../lib/store';
-import { Save, Settings, Plus, Trash2, Radio, GripVertical, Eye, EyeOff } from 'lucide-react';
+import { Save, Settings, Plus, Trash2, Radio, GripVertical, Eye, EyeOff, Youtube, Instagram } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { PodcastConfig } from '../components/PodcastSection';
 
 export interface HomeSectionConfig {
   id: string;
@@ -32,6 +33,122 @@ const DEFAULT_WIDGETS: WidgetConfig[] = [
   { id: 'mais-lidas', enabled: true, label: '🔥 Mais Lidas' },
   { id: 'newsletter', enabled: true, label: 'Newsletter' },
 ];
+
+function PodcastPanel() {
+  const [config, setConfig] = useState<PodcastConfig>({
+    channelId: '',
+    instagramPostUrl: '',
+    instagramImageUrl: '',
+    instagramCaption: '',
+    instagramUsername: '',
+  });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('btmt_podcast_config');
+      if (raw) setConfig(JSON.parse(raw));
+    } catch {}
+  }, []);
+
+  const save = () => {
+    localStorage.setItem('btmt_podcast_config', JSON.stringify(config));
+    window.dispatchEvent(new Event('btmt_podcast_changed'));
+    toast.success('Podcast/Instagram salvos!');
+  };
+
+  return (
+    <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+      <h2 className="text-xl font-black mb-1 flex items-center gap-2">
+        <Youtube className="w-5 h-5 text-red-600" />
+        Podcast & Instagram
+      </h2>
+      <p className="text-secondary text-sm mb-6">Configure a seção de último episódio e post do Instagram.</p>
+
+      <div className="flex flex-col gap-6">
+        {/* YouTube */}
+        <div className="flex flex-col gap-3 pb-6 border-b border-border">
+          <div className="flex items-center gap-2">
+            <Youtube className="w-4 h-4 text-red-600" />
+            <span className="text-sm font-black uppercase tracking-widest">YouTube</span>
+          </div>
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-bold text-[#313131]">Channel ID</label>
+            <input
+              type="text"
+              value={config.channelId}
+              onChange={e => setConfig(p => ({ ...p, channelId: e.target.value }))}
+              placeholder="Ex: UCxxxxxxxxxxxxxxxxxxxxxx"
+              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all font-mono"
+            />
+            <p className="text-[11px] text-secondary">
+              Para encontrar: abra o canal no YouTube → clique com botão direito na página → "Ver código-fonte" → busque "channel_id" ou acesse{' '}
+              <span className="font-mono bg-[#f0f0f0] px-1 rounded">youtube.com/@seucanal/about</span> e veja a URL.
+            </p>
+          </div>
+        </div>
+
+        {/* Instagram */}
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-2">
+            <Instagram className="w-4 h-4 text-pink-500" />
+            <span className="text-sm font-black uppercase tracking-widest">Instagram</span>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-bold text-[#313131]">@ do perfil</label>
+              <input
+                type="text"
+                value={config.instagramUsername}
+                onChange={e => setConfig(p => ({ ...p, instagramUsername: e.target.value }))}
+                placeholder="boatardemt"
+                className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-bold text-[#313131]">URL do post</label>
+              <input
+                type="url"
+                value={config.instagramPostUrl}
+                onChange={e => setConfig(p => ({ ...p, instagramPostUrl: e.target.value }))}
+                placeholder="https://www.instagram.com/p/..."
+                className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-bold text-[#313131]">URL da imagem do post</label>
+              <input
+                type="url"
+                value={config.instagramImageUrl}
+                onChange={e => setConfig(p => ({ ...p, instagramImageUrl: e.target.value }))}
+                placeholder="https://..."
+                className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
+              />
+              <p className="text-[11px] text-secondary">Abra o post → botão direito na imagem → "Copiar endereço da imagem"</p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-bold text-[#313131]">Legenda</label>
+              <textarea
+                value={config.instagramCaption}
+                onChange={e => setConfig(p => ({ ...p, instagramCaption: e.target.value }))}
+                placeholder="Texto da legenda do post..."
+                rows={3}
+                className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all resize-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <button
+          onClick={save}
+          className="flex items-center gap-2 rounded-md bg-primary py-3 px-6 font-bold text-sm text-white hover:bg-primary-light transition-all w-fit"
+        >
+          <Save className="w-4 h-4" />
+          Salvar
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function LivePanel() {
   const [config, setConfig] = useState<LiveConfig>({ isLive: false, url: '', title: '' });
@@ -258,6 +375,9 @@ export default function AdminHomeLayout() {
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4 md:px-6 pb-8 flex flex-col gap-8">
+      {/* Podcast & Instagram Panel */}
+      <PodcastPanel />
+
       {/* Live Panel */}
       <LivePanel />
 

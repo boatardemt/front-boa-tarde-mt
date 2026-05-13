@@ -77,7 +77,7 @@ export default function Sidebar() {
   const { categories } = useCategories();
 
   return (
-    <aside className="sticky top-24 hidden h-fit w-52 shrink-0 lg:flex flex-col gap-4 pr-4">
+    <aside className="sticky top-24 hidden h-fit w-40 shrink-0 lg:flex flex-col gap-4 pr-3">
       <div>
         <h2 className="text-sm font-black uppercase tracking-widest text-[#313131]">Conteúdos</h2>
         <p className="text-xs text-secondary">Explorar categorias</p>

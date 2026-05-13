@@ -68,7 +68,7 @@ function AppContent() {
         }`}
       >
         {!isAdmin && <Sidebar />}
-        <main className={`flex-1 min-w-0 ${!isAdmin ? 'overflow-hidden' : 'w-full max-w-none'}`}>
+        <main className={`flex-1 min-w-0 ${!isAdmin ? 'overflow-x-clip' : 'w-full max-w-none'}`}>
           <ErrorBoundary>
             <Suspense fallback={<FullPageSpinner />}>
               <AnimatePresence mode="wait">

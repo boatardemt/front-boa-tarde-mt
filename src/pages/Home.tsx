@@ -4,11 +4,12 @@ import NewsCard from '../components/NewsCard';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
 import NewsCarousel from '../components/NewsCarousel';
-import { Calendar } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useEffect, useState, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { listArticles } from '../services/articleService';
 import { Article } from '../types';
+import PodcastSection from '../components/PodcastSection';
 
 const WMO_EMOJI: Record<number, string> = {
   0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',
@@ -46,14 +47,11 @@ function MobileWidgetsStrip({ articles }: { articles: Article[] }) {
         <div className="flex items-center gap-3 sm:border-r sm:border-border sm:pr-4 shrink-0">
           <span className="text-2xl">{WMO_EMOJI[clima.current.weathercode] ?? '🌡️'}</span>
           <div>
-            <div className="text-xl font-black text-[#313131]">
-              {Math.round(clima.current.temperature_2m)}°C
-            </div>
-            <div className="text-[10px] text-secondary font-semibold">Cuiabá, MT · {clima.current.relativehumidity_2m}% 💧</div>
+            <div className="text-xl font-black text-[#313131]">{Math.round(clima.current.temperature_2m)}°C</div>
+            <div className="text-[10px] text-secondary font-semibold">Cuiabá · {clima.current.relativehumidity_2m}% 💧</div>
           </div>
         </div>
       )}
-
       {hasMaisLidas && (
         <div className="flex-1 min-w-0">
           <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-2">🔥 Mais Lidas</p>
@@ -61,9 +59,7 @@ function MobileWidgetsStrip({ articles }: { articles: Article[] }) {
             {top3.map((a, i) => (
               <Link key={a.id} to={`/article/${a.slug}`} className="flex gap-2 group">
                 <span className={`shrink-0 text-sm font-black ${i < 2 ? 'text-primary' : 'text-[#d9d9d9]'}`}>{i + 1}</span>
-                <span className="text-xs font-semibold text-[#313131] line-clamp-1 group-hover:text-primary transition-colors">
-                  {a.title}
-                </span>
+                <span className="text-xs font-semibold text-[#313131] line-clamp-1 group-hover:text-primary transition-colors">{a.title}</span>
               </Link>
             ))}
           </div>
@@ -112,10 +108,25 @@ function SectionCarousel({
 
   const loading = q1.isLoading || (isDouble && q2.isLoading);
 
+  function matchesCategory(a: any, slug: string) {
+    const cats: any[] = a.categories || a.categoryList || [];
+    if (!cats.length) return false;
+    return cats.some(
+      (c: any) =>
+        c.slug === slug ||
+        (c.slug && c.slug.toLowerCase() === slug.toLowerCase()) ||
+        (c.name && c.name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') ===
+          slug.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''))
+    );
+  }
+
+  const items1 = (q1.data || []).filter((a: any) => matchesCategory(a, section.category1));
+  const items2 = isDouble && section.category2
+    ? (q2.data || []).filter((a: any) => matchesCategory(a, section.category2!))
+    : [];
+
   const allItems = Array.from(
-    new Map(
-      [...(q1.data || []), ...(isDouble ? q2.data || [] : [])].map((a: any) => [a.id, a])
-    ).values()
+    new Map([...items1, ...items2].map((a: any) => [a.id, a])).values()
   ).slice(0, 10);
 
   const title = section.customTitle ||
@@ -144,6 +155,108 @@ function SectionCarousel({
       articles={allItems.map(formatArticle)}
       viewAllLink={`/category/${section.category1}`}
     />
+  );
+}
+
+// Carousel hero com setas e dots
+function HeroCarousel({ items, renderAuthor }: {
+  items: any[];
+  renderAuthor: (author: any) => React.ReactNode;
+}) {
+  const [current, setCurrent] = useState(0);
+
+  const prev = useCallback(() => setCurrent(i => (i - 1 + items.length) % items.length), [items.length]);
+  const next = useCallback(() => setCurrent(i => (i + 1) % items.length), [items.length]);
+
+  useEffect(() => {
+    if (items.length <= 1) return;
+    const t = setInterval(next, 6000);
+    return () => clearInterval(t);
+  }, [next, items.length]);
+
+  if (items.length === 0) return null;
+
+  const article = items[current];
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Image + overlay */}
+      <div className="relative group overflow-hidden rounded-xl border border-border shadow-sm">
+        <Link to={`/article/${article.slug || article.id}`} className="block">
+          <div className="aspect-[16/9] sm:aspect-[16/9] lg:aspect-[16/10] w-full overflow-hidden bg-[#e8e8e8]">
+            {article.image ? (
+              <img
+                src={article.image}
+                alt={article.title}
+                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+              />
+            ) : (
+              <div className="h-full w-full flex items-center justify-center text-secondary font-medium">{article.category}</div>
+            )}
+          </div>
+          {/* Gradient overlay */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+          {/* Category badge */}
+          <span className="absolute top-3 left-3 rounded bg-primary px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow">
+            {article.category}
+          </span>
+          {/* Title on image bottom */}
+          <h2 className="absolute bottom-3 left-3 right-3 text-white font-black leading-tight text-base sm:text-xl md:text-2xl line-clamp-2"
+            style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
+            {article.title}
+          </h2>
+        </Link>
+
+        {/* Arrows — always visible, over the image */}
+        {items.length > 1 && (
+          <>
+            <button
+              onClick={e => { e.preventDefault(); prev(); }}
+              className="absolute left-2 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center h-9 w-9 rounded-full bg-black/50 text-white hover:bg-black/70 transition-all backdrop-blur-sm"
+              aria-label="Anterior"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button
+              onClick={e => { e.preventDefault(); next(); }}
+              className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center h-9 w-9 rounded-full bg-black/50 text-white hover:bg-black/70 transition-all backdrop-blur-sm"
+              aria-label="Próximo"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </>
+        )}
+
+        {/* Dots */}
+        {items.length > 1 && (
+          <div className="absolute bottom-3 right-3 flex gap-1">
+            {items.map((_, i) => (
+              <button
+                key={i}
+                onClick={e => { e.preventDefault(); setCurrent(i); }}
+                className={`h-1.5 rounded-full transition-all ${i === current ? 'w-5 bg-white' : 'w-1.5 bg-white/50'}`}
+                aria-label={`Slide ${i + 1}`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Excerpt + author below image */}
+      <div className="flex flex-col gap-3 px-1">
+        <p className="text-base leading-relaxed text-secondary font-medium line-clamp-2 hidden sm:block">
+          {article.excerpt}
+        </p>
+        <div className="flex items-center gap-4 text-sm text-secondary border-t border-border/40 pt-3">
+          {renderAuthor(article.author)}
+          <span className="opacity-30">|</span>
+          <div className="flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5 opacity-60" />
+            <span className="text-xs">{article.date}</span>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -176,17 +289,18 @@ export default function Home() {
       <div className="flex flex-col gap-12 animate-pulse mt-8">
         <section className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           <div className="lg:col-span-2 flex flex-col gap-4">
-            <div className="aspect-[16/10] w-full rounded-lg bg-[#e8e8e8]" />
-            <div className="h-6 w-3/4 rounded bg-[#e8e8e8]" />
+            <div className="aspect-[16/10] w-full rounded-xl bg-[#e8e8e8]" />
+            <div className="h-5 w-3/4 rounded bg-[#e8e8e8]" />
             <div className="h-4 w-1/2 rounded bg-[#e8e8e8]" />
           </div>
-          <div className="flex flex-col gap-4 rounded-lg border border-border bg-[#f5f5f5] p-6">
-            <div className="h-6 w-1/3 rounded bg-[#e8e8e8]" />
-            {[1, 2, 3, 4].map(i => (
-              <div key={i} className="flex gap-4 border-b border-border py-4 last:border-0">
-                <div className="flex-1 flex flex-col gap-2">
-                  <div className="h-4 w-full rounded bg-[#e8e8e8]" />
-                  <div className="h-3 w-1/3 rounded bg-[#e8e8e8]" />
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-[#f5f5f5] p-5">
+            <div className="h-5 w-1/3 rounded bg-[#e8e8e8]" />
+            {[1, 2, 3, 4, 5].map(i => (
+              <div key={i} className="flex gap-3 border-b border-border py-3 last:border-0">
+                <div className="w-16 h-14 rounded bg-[#e8e8e8] shrink-0" />
+                <div className="flex-1 flex flex-col gap-1.5">
+                  <div className="h-3.5 w-full rounded bg-[#e8e8e8]" />
+                  <div className="h-3 w-2/3 rounded bg-[#e8e8e8]" />
                 </div>
               </div>
             ))}
@@ -242,13 +356,25 @@ export default function Home() {
   const allArticlesList = Array.from(
     new Map([...articles, ...(breakingNews as any || [])].filter(Boolean).map((a: any) => [a.id, a])).values()
   );
-  const actualHero = heroArticle || allArticlesList[0];
-  const heroDisplay = actualHero ? formatArticle(actualHero) : null;
 
-  let displayBreakingNews: any[] = breakingNews;
-  if (!displayBreakingNews || displayBreakingNews.length === 0) {
-    const listToUse = actualHero ? allArticlesList.filter(a => a.id !== actualHero.id) : allArticlesList;
-    displayBreakingNews = listToUse.slice(0, 5);
+  // Hero carousel: heroArticle + até 4 recentes
+  const heroItems = Array.from(
+    new Map(
+      [heroArticle, ...allArticlesList].filter(Boolean).map((a: any) => [a.id, a])
+    ).values()
+  ).slice(0, 5).map(formatArticle);
+
+  // Sidebar por categorias: 1 artigo por categoria, até 6 categorias
+  const categoryArticles: any[] = [];
+  const seenCats = new Set<string>();
+  const seenIds = new Set<string | number>();
+  for (const a of allArticlesList) {
+    const catName = (a as any).categories?.[0]?.name;
+    if (!catName || seenCats.has(catName) || seenIds.has((a as any).id)) continue;
+    seenCats.add(catName);
+    seenIds.add((a as any).id);
+    categoryArticles.push(formatArticle(a));
+    if (categoryArticles.length >= 6) break;
   }
 
   const renderAuthor = (author: any) => {
@@ -264,7 +390,7 @@ export default function Home() {
             {authorName?.[0]?.toUpperCase()}
           </div>
         )}
-        <span className="text-sm font-medium text-[#313131]">Por {authorName}</span>
+        <span className="text-xs font-medium text-[#313131]">Por {authorName}</span>
       </div>
     );
   };
@@ -273,50 +399,50 @@ export default function Home() {
     <div className="flex flex-col gap-12 pt-4">
       <SEO />
 
-      <section className="grid grid-cols-1 gap-10 lg:grid-cols-3">
+      {/* Top Section: Hero Carousel + Sidebar Categorias */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          {heroDisplay ? (
-            <div className="flex flex-col gap-6">
-              <NewsCard article={heroDisplay} variant="hero" />
-              <div className="flex flex-col gap-4">
-                <p className="text-xl leading-relaxed text-secondary font-medium pl-1">
-                  {heroDisplay.excerpt}
-                </p>
-                <div className="flex items-center gap-4 text-sm text-secondary border-t border-border/40 pt-4">
-                  {renderAuthor(heroDisplay.author)}
-                  <span className="opacity-30">|</span>
-                  <div className="flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 opacity-60" />
-                    {heroDisplay.date}
-                  </div>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="bg-background aspect-video rounded-2xl flex items-center justify-center border border-border">
-              <p className="text-secondary font-medium">Nenhum destaque hoje.</p>
-            </div>
-          )}
+          <HeroCarousel items={heroItems} renderAuthor={renderAuthor} />
         </div>
 
-        <div className="flex flex-col gap-6 bg-surface p-6 rounded-2xl border border-border">
+        <div className="flex flex-col gap-4 bg-surface p-5 rounded-2xl border border-border">
           <div className="flex items-center gap-2 px-1">
-            <div className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
-            <h2 className="text-xl font-black uppercase tracking-tight">Recentes</h2>
+            <div className="w-2 h-2 rounded-full bg-primary" />
+            <h2 className="text-sm font-black uppercase tracking-widest">Por Categoria</h2>
           </div>
-          <div className="flex flex-col gap-5">
-            {displayBreakingNews.map((article: any) => (
-              <NewsCard key={article.id} article={formatArticle(article)} variant="compact" />
+          <div className="flex flex-col divide-y divide-border">
+            {categoryArticles.map(article => (
+              <Link
+                key={article.id}
+                to={`/article/${article.slug || article.id}`}
+                className="group flex items-start gap-3 py-3 first:pt-0 last:pb-0 hover:bg-[#fafafa] -mx-2 px-2 rounded-lg transition-colors"
+              >
+                {article.image && (
+                  <div className="shrink-0 w-16 h-14 rounded-md overflow-hidden bg-[#e8e8e8]">
+                    <img src={article.image} alt={article.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <span className="inline-block text-[9px] font-black uppercase tracking-widest text-primary mb-0.5">{article.category}</span>
+                  <h4 className="text-xs font-semibold text-[#313131] line-clamp-2 leading-snug group-hover:text-primary transition-colors">
+                    {article.title}
+                  </h4>
+                  <span className="text-[10px] text-secondary mt-0.5 block">{article.date}</span>
+                </div>
+              </Link>
             ))}
-            {displayBreakingNews.length === 0 && (
-              <p className="text-secondary text-sm italic">Nenhuma notícia recente.</p>
+            {categoryArticles.length === 0 && (
+              <p className="text-secondary text-sm italic py-4">Nenhuma notícia disponível.</p>
             )}
           </div>
         </div>
       </section>
 
-      {/* Clima + Mais Lidas compacto — só mobile/tablet (oculto em xl onde RightSidebar aparece) */}
+      {/* Clima + Mais Lidas compacto — só mobile/tablet */}
       <MobileWidgetsStrip articles={articles} />
+
+      {/* Podcast + Instagram */}
+      <PodcastSection />
 
       {/* Carousels */}
       {homeConfig?.sections && homeConfig.sections.length > 0 ? (
