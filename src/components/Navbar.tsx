@@ -1,6 +1,6 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Search, Menu, X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useCategories } from '../lib/store';
 import { AnimatePresence, motion } from 'motion/react';
 
@@ -10,6 +10,32 @@ export default function Navbar() {
   const { categories } = useCategories();
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Lock body scroll when mobile menu open (iOS + Android)
+  useEffect(() => {
+    if (isMobileMenuOpen) {
+      const scrollY = window.scrollY;
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${scrollY}px`;
+      document.body.style.width = '100%';
+      document.body.style.overflowY = 'scroll';
+    } else {
+      const scrollY = document.body.style.top;
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.width = '';
+      document.body.style.overflowY = '';
+      if (scrollY) {
+        window.scrollTo(0, parseInt(scrollY || '0') * -1);
+      }
+    }
+    return () => {
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.width = '';
+      document.body.style.overflowY = '';
+    };
+  }, [isMobileMenuOpen]);
 
   const handleSearch = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && searchValue.trim()) {
@@ -80,7 +106,8 @@ export default function Navbar() {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            className="md:hidden sticky top-14 z-40 w-full overflow-hidden border-b border-border bg-surface shadow-lg"
+            className="md:hidden sticky top-14 z-40 w-full border-b border-border bg-surface shadow-lg"
+            style={{ maxHeight: 'calc(100dvh - 56px)', overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
           >
             <div className="flex flex-col p-4 gap-4">
               <div className="relative">
