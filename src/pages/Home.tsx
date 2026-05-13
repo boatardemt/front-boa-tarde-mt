@@ -488,30 +488,29 @@ export default function Home() {
   const { articles } = useArticles();
   const isMobile = useIsMobile();
 
-  const [homeConfig, setHomeConfig] = useState<HomeLayoutConfig | null>(null);
-
   const { data: poolArticles = [] } = useQuery({
     queryKey: ['articles', 'pool'],
     queryFn: () => listArticles(1, 100, 'published'),
     staleTime: 5 * 60 * 1000,
   });
 
-  useEffect(() => {
-    const saved = localStorage.getItem('btmt_home_layout');
-    if (saved) {
+  const { data: homeConfig } = useQuery<HomeLayoutConfig | null>({
+    queryKey: ['home-layout-config'],
+    queryFn: async () => {
+      const res = await fetch('/api/config');
+      if (!res.ok) return null;
+      const data = await res.json();
+      const raw = data?.homeLayout ?? data?.data?.homeLayout;
+      if (!raw) return null;
       try {
-        const parsed = JSON.parse(saved);
-        if (parsed.sections) {
-          setHomeConfig(parsed);
-        } else {
-          const migrated: HomeSectionConfig[] = [];
-          if (parsed.section1) migrated.push({ id: '1', type: 'single', category1: parsed.section1 });
-          if (parsed.section2) migrated.push({ id: '2', type: 'single', category1: parsed.section2 });
-          setHomeConfig({ sections: migrated });
-        }
-      } catch {}
-    }
-  }, []);
+        const parsed = JSON.parse(raw);
+        return parsed.sections ? parsed : null;
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 5 * 60 * 1000,
+  });
 
   if (loading && !feed) {
     return (

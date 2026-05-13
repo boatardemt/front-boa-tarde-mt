@@ -317,31 +317,49 @@ function LivePanel() {
 }
 
 function WidgetsPanel() {
+  const queryClient = useQueryClient();
   const [widgets, setWidgets] = useState<WidgetConfig[]>(DEFAULT_WIDGETS);
   const [dragging, setDragging] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem('btmt_widgets_config');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          // merge saved order/enabled with labels
-          const merged = parsed.map((s: any) => ({
-            ...s,
-            label: DEFAULT_WIDGETS.find(d => d.id === s.id)?.label || s.id,
-          }));
-          setWidgets(merged);
+    fetch('/api/config')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        const raw = data?.widgetsConfig ?? data?.data?.widgetsConfig;
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setWidgets(parsed.map((s: any) => ({
+                ...s,
+                label: DEFAULT_WIDGETS.find(d => d.id === s.id)?.label || s.id,
+              })));
+            }
+          } catch {}
         }
-      }
-    } catch {}
+      })
+      .catch(() => {});
   }, []);
 
-  const save = () => {
-    const toSave = widgets.map(({ id, enabled }) => ({ id, enabled }));
-    localStorage.setItem('btmt_widgets_config', JSON.stringify(toSave));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'btmt_widgets_config' }));
-    toast.success('Widgets salvos!');
+  const save = async () => {
+    setSaving(true);
+    try {
+      const toSave = widgets.map(({ id, enabled }) => ({ id, enabled }));
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/admin/config', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ widgetsConfig: JSON.stringify(toSave) }),
+      });
+      if (!res.ok) throw new Error('save failed');
+      queryClient.invalidateQueries({ queryKey: ['widgets-config'] });
+      toast.success('Widgets salvos!');
+    } catch {
+      toast.error('Erro ao salvar. Tente novamente.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const toggle = (id: string) => {
@@ -401,10 +419,11 @@ function WidgetsPanel() {
 
       <button
         onClick={save}
-        className="flex items-center gap-2 rounded-md bg-primary py-3 px-6 font-bold text-sm text-white hover:bg-primary-light transition-all"
+        disabled={saving}
+        className="flex items-center gap-2 rounded-md bg-primary py-3 px-6 font-bold text-sm text-white hover:bg-primary-light transition-all disabled:opacity-60"
       >
         <Save className="w-4 h-4" />
-        Salvar Widgets
+        {saving ? 'Salvando...' : 'Salvar Widgets'}
       </button>
     </div>
   );
@@ -417,29 +436,32 @@ export default function AdminHomeLayout() {
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem('btmt_home_layout');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (parsed.sections) {
-          setHomeConfig(parsed);
-        } else {
-          const migrated: HomeSectionConfig[] = [];
-          if (parsed.section1) migrated.push({ id: '1', type: 'single', category1: parsed.section1 });
-          if (parsed.section2) migrated.push({ id: '2', type: 'single', category1: parsed.section2 });
-          setHomeConfig({ sections: migrated });
-        }
-      } catch {}
-    }
+    fetch('/api/config')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        const raw = data?.homeLayout ?? data?.data?.homeLayout;
+        if (!raw) return;
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed.sections) setHomeConfig(parsed);
+        } catch {}
+      })
+      .catch(() => {});
   }, []);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     setIsSaving(true);
     try {
-      localStorage.setItem('btmt_home_layout', JSON.stringify(homeConfig));
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/admin/config', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ homeLayout: JSON.stringify(homeConfig) }),
+      });
+      if (!res.ok) throw new Error('save failed');
       toast.success('Layout salvo!');
     } catch {
-      toast.error('Erro ao salvar.');
+      toast.error('Erro ao salvar. Tente novamente.');
     } finally {
       setIsSaving(false);
     }

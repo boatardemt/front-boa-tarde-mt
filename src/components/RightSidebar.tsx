@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import ClimaWidget from './widgets/ClimaWidget';
 import MaisLidasWidget from './widgets/MaisLidasWidget';
 import NewsletterWidget from './widgets/NewsletterWidget';
@@ -20,26 +21,23 @@ const WIDGET_MAP = {
   'newsletter': NewsletterWidget,
 };
 
-function loadWidgetConfig(): WidgetConfig[] {
-  try {
-    const raw = localStorage.getItem('btmt_widgets_config');
-    if (!raw) return DEFAULT_WIDGETS;
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-  } catch {}
-  return DEFAULT_WIDGETS;
-}
-
 export default function RightSidebar() {
-  const [widgets, setWidgets] = useState<WidgetConfig[]>(loadWidgetConfig);
-
-  useEffect(() => {
-    function onStorage(e: StorageEvent) {
-      if (e.key === 'btmt_widgets_config') setWidgets(loadWidgetConfig());
-    }
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
+  const { data: widgets = DEFAULT_WIDGETS } = useQuery<WidgetConfig[]>({
+    queryKey: ['widgets-config'],
+    queryFn: async () => {
+      const res = await fetch('/api/config');
+      if (!res.ok) return DEFAULT_WIDGETS;
+      const data = await res.json();
+      const raw = data?.widgetsConfig ?? data?.data?.widgetsConfig;
+      if (!raw) return DEFAULT_WIDGETS;
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch {}
+      return DEFAULT_WIDGETS;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
 
   const active = widgets.filter(w => w.enabled);
   if (active.length === 0) return null;
