@@ -58,7 +58,7 @@ export default function AllNewsPage() {
         description="Confira todas as nossas notícias em um só lugar."
       />
       <header className="border-b border-border pb-6">
-        <h1 className="text-4xl font-black">Todas as Notícias</h1>
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-black leading-tight">Todas as Notícias</h1>
         <p className="mt-2 text-secondary">
           Confira nosso acervo completo de artigos em todas as categorias.
         </p>

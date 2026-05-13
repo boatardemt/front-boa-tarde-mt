@@ -79,8 +79,8 @@ export default function CategoryPage() {
       />
 
       <header className="border-b border-border pb-6">
-        <h1 className="text-4xl font-black flex items-center gap-3">
-          {CategoryIcon && <CategoryIcon className="w-8 h-8 text-primary" />}
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-black flex items-center gap-2 md:gap-3 leading-tight">
+          {CategoryIcon && <CategoryIcon className="w-6 h-6 md:w-8 md:h-8 text-primary shrink-0" />}
           {categoryName}
         </h1>
         <p className="mt-2 max-w-2xl text-secondary">{categoryDescription}</p>
@@ -92,7 +92,7 @@ export default function CategoryPage() {
       {categoryArticles.length > 0 ? (
         <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
           {categoryArticles.slice(0, visibleCount).map((article, idx) => (
-            <div key={article.id} className={idx === 0 ? 'md:col-span-2' : ''}>
+            <div key={article.id} className={idx === 0 ? 'md:col-span-3 lg:col-span-2' : ''}>
               <NewsCard
                 article={{
                   id: article.id,

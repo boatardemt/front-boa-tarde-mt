@@ -43,7 +43,7 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
           <span className="mb-2 inline-block rounded bg-primary px-2 py-0.5 text-xs font-bold uppercase text-white shadow-md">
             {article.category}
           </span>
-          <h2 className="text-2xl font-black text-white leading-tight md:text-4xl" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
+          <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black text-white leading-tight" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
             {article.title}
           </h2>
           {article.excerpt && (

@@ -487,50 +487,52 @@ export default function AdminDashboard() {
   return (
     <div className="flex flex-col w-full h-full">
       {/* Tabs */}
-      <div className="bg-surface border-b border-border shadow-sm sticky top-20 z-20">
-        <div className="w-full max-w-7xl mx-auto px-4 md:px-6 flex justify-between items-center">
-          <div className="flex gap-8">
+      <div className="bg-surface border-b border-border shadow-sm sticky top-14 md:top-20 z-20">
+        <div className="w-full max-w-7xl mx-auto px-4 md:px-6 flex justify-between items-center gap-2">
+          <div className="overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
+            <div className="flex min-w-max md:min-w-0 gap-1 md:gap-4">
             <button
               onClick={() => {
                 setActiveTab('news');
                 clearForm();
               }}
-              className={`py-4 flex items-center gap-2 font-bold transition-colors border-b-2 ${
+              className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
                 activeTab === 'news' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
               }`}
             >
-              <Newspaper className="w-5 h-5" />
-              Gerenciar Notícias
+              <Newspaper className="w-4 h-4 md:w-5 md:h-5" />
+              <span className="hidden sm:inline">Gerenciar </span>Notícias
             </button>
             <button
               onClick={() => setActiveTab('categories')}
-              className={`py-4 flex items-center gap-2 font-bold transition-colors border-b-2 ${
+              className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
                 activeTab === 'categories' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
               }`}
             >
-              <LayoutTemplate className="w-5 h-5" />
-              Gerenciar Categorias
+              <LayoutTemplate className="w-4 h-4 md:w-5 md:h-5" />
+              <span className="hidden sm:inline">Gerenciar </span>Categorias
             </button>
             <button
               onClick={() => setActiveTab('layout')}
-              className={`py-4 flex items-center gap-2 font-bold transition-colors border-b-2 ${
+              className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
                 activeTab === 'layout' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
               }`}
             >
-              <LayoutTemplate className="w-5 h-5" />
-              Layout da Home
+              <LayoutTemplate className="w-4 h-4 md:w-5 md:h-5" />
+              <span className="hidden sm:inline">Layout da </span>Home
             </button>
             <button
               onClick={() => setActiveTab('listings')}
-              className={`py-4 flex items-center gap-2 font-bold transition-colors border-b-2 ${
+              className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
                 activeTab === 'listings' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
               }`}
             >
-              <ShoppingBag className="w-5 h-5" />
+              <ShoppingBag className="w-4 h-4 md:w-5 md:h-5" />
               Anúncios
             </button>
+            </div>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 md:gap-4 shrink-0">
             <div className="flex items-center gap-2">
               {user?.avatar ? (
                 <img src={user.avatar} alt="Avatar" className="w-8 h-8 rounded-full border border-border object-cover" />
@@ -539,20 +541,20 @@ export default function AdminDashboard() {
                   {user?.name?.[0]?.toUpperCase() || 'A'}
                 </div>
               )}
-              <span className="text-sm font-medium hidden sm:inline-block">Olá, {user?.name || 'Administrador'}</span>
+              <span className="text-sm font-medium hidden lg:inline-block">Olá, {user?.name || 'Administrador'}</span>
             </div>
-            <button 
-              onClick={handleOpenProfileModal} 
-              className="flex items-center gap-2 text-sm text-secondary hover:text-primary transition-colors"
+            <button
+              onClick={handleOpenProfileModal}
+              className="flex items-center gap-1.5 text-xs md:text-sm text-secondary hover:text-primary transition-colors"
               title="Configurar Perfil"
             >
-              <Settings className="w-4 h-4" /> Configurar
+              <Settings className="w-4 h-4" /> <span className="hidden md:inline">Configurar</span>
             </button>
-            <button 
-              onClick={logout} 
-              className="flex items-center gap-2 text-sm text-red-500 hover:text-red-600 transition-colors"
+            <button
+              onClick={logout}
+              className="flex items-center gap-1.5 text-xs md:text-sm text-red-500 hover:text-red-600 transition-colors"
             >
-              <LogOut className="w-4 h-4" /> Sair
+              <LogOut className="w-4 h-4" /> <span className="hidden md:inline">Sair</span>
             </button>
           </div>
         </div>
@@ -925,7 +927,7 @@ export default function AdminDashboard() {
                 </select>
               </div>
 
-              <div className="flex flex-col gap-4 max-h-[800px] overflow-y-auto pr-2 custom-scrollbar">
+              <div className="flex flex-col gap-4 max-h-[50vh] lg:max-h-[800px] overflow-y-auto pr-2 custom-scrollbar">
                 {sortedArticles.map((article) => (
                   <div key={article.id} className="flex flex-col gap-2 p-3 rounded-lg border border-border bg-background hover:border-primary/50 transition-colors">
                     {/* Título + botões */}

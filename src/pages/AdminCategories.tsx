@@ -298,7 +298,7 @@ export default function AdminCategories() {
             </button>
           </div>
           
-          <div className="flex flex-col gap-4 max-h-[800px] overflow-y-auto pr-2 custom-scrollbar">
+          <div className="flex flex-col gap-4 max-h-[60vh] lg:max-h-[800px] overflow-y-auto pr-2 custom-scrollbar">
             {[...categories].sort((a,b) => a.order - b.order).map((category) => {
               const formattedIcon = (category.icon || '').split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('');
               const IconComp = (Icons as any)[formattedIcon] || Icons.LayoutGrid;

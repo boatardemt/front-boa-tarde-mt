@@ -3,7 +3,7 @@ import { Listing } from '../types';
 import { createListing, updateListing, deleteListing } from '../services/listingService';
 import { useAdminListings, useInvalidateData } from '../lib/store';
 import { fileToBase64 } from '../lib/validators';
-import { Plus, Edit2, Trash2, X, Save, Upload } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Save, Upload, ChevronLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 interface ListingFormData {
@@ -53,6 +53,7 @@ export default function AdminListings() {
   const { listings, loading, error, refetch } = useAdminListings();
   const { invalidateListings } = useInvalidateData();
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [mobileView, setMobileView] = useState<'list' | 'form'>('list');
   const [formData, setFormData] = useState<ListingFormData>(getInitialForm());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<Listing | null>(null);
@@ -62,10 +63,12 @@ export default function AdminListings() {
   function handleNew() {
     setEditingId(null);
     setFormData(getInitialForm());
+    setMobileView('form');
   }
 
   function handleEdit(listing: Listing) {
     setEditingId(listing.id);
+    setMobileView('form');
     setFormData({
       title: listing.title || '',
       description: listing.description || '',
@@ -137,6 +140,7 @@ export default function AdminListings() {
       refetch();
       setEditingId(null);
       setFormData(getInitialForm());
+      setMobileView('list');
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Erro ao salvar anúncio');
     } finally {
@@ -169,9 +173,9 @@ export default function AdminListings() {
   };
 
   return (
-    <div className="flex gap-6 h-full">
+    <div className="flex flex-col lg:flex-row gap-6">
       {/* Left — list */}
-      <div className="w-72 shrink-0 flex flex-col gap-3">
+      <div className={`w-full lg:w-72 shrink-0 flex-col gap-3 ${mobileView === 'form' ? 'hidden lg:flex' : 'flex'}`}>
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-sm text-secondary uppercase tracking-wider">Anúncios</h3>
           <button
@@ -259,7 +263,14 @@ export default function AdminListings() {
       </div>
 
       {/* Right — form */}
-      <div className="flex-1 min-w-0">
+      <div className={`flex-1 min-w-0 ${mobileView === 'list' ? 'hidden lg:block' : 'block'}`}>
+        <button
+          type="button"
+          onClick={() => { setMobileView('list'); }}
+          className="lg:hidden mb-4 flex items-center gap-1 text-sm text-secondary hover:text-primary transition-colors"
+        >
+          <ChevronLeft className="w-4 h-4" /> Voltar para lista
+        </button>
         <h2 className="flex items-center gap-2 text-lg font-bold mb-4">
           {editingId ? <><Edit2 className="w-5 h-5 text-primary" /> Editar Anúncio</> : <><Plus className="w-5 h-5 text-primary" /> Novo Anúncio</>}
         </h2>
@@ -466,7 +477,7 @@ export default function AdminListings() {
             {editingId && (
               <button
                 type="button"
-                onClick={handleNew}
+                onClick={() => { setEditingId(null); setFormData(getInitialForm()); setMobileView('list'); }}
                 className="flex items-center gap-2 rounded-md border border-border px-4 py-2 text-sm font-medium text-secondary hover:border-primary hover:text-primary transition-colors"
               >
                 <X className="w-4 h-4" /> Cancelar

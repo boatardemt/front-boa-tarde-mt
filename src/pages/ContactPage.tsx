@@ -39,7 +39,7 @@ export default function ContactPage() {
         <title>Fale Conosco — Boa Tarde MT</title>
       </Helmet>
       <div className="max-w-4xl mx-auto py-10 px-4">
-        <h1 className="text-3xl font-black text-foreground mb-1">Fale Conosco</h1>
+        <h1 className="text-2xl sm:text-3xl font-black text-foreground mb-1 leading-tight">Fale Conosco</h1>
         <p className="text-secondary mb-10 leading-relaxed">
           Entre em contato com a redação do Boa Tarde MT para sugestões de pauta, correções, parcerias ou qualquer outro assunto.
         </p>

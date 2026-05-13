@@ -540,7 +540,7 @@ export default function Home() {
             </div>
             <div className="flex gap-6 overflow-hidden">
               {[1, 2, 3, 4].map(j => (
-                <div key={j} className="flex flex-col gap-2 min-w-[280px]">
+                <div key={j} className="flex flex-col gap-2 min-w-[240px] sm:min-w-[280px]">
                   <div className="aspect-[16/9] w-full rounded-lg bg-[#e8e8e8]" />
                   <div className="h-4 w-3/4 rounded bg-[#e8e8e8] mt-2" />
                   <div className="h-4 w-1/2 rounded bg-[#e8e8e8]" />

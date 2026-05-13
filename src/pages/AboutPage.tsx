@@ -1,7 +1,7 @@
 export default function AboutPage() {
   return (
     <div className="mx-auto max-w-3xl py-12">
-      <h1 className="mb-8 text-4xl font-black">Sobre o Boa Tarde MT</h1>
+      <h1 className="mb-6 md:mb-8 text-2xl sm:text-3xl md:text-4xl font-black leading-tight">Sobre o Boa Tarde MT</h1>
       <div className="prose prose-lg dark:prose-invert">
         <p className="mb-6 text-lg text-secondary">
           O Boa Tarde MT é a sua fonte confiável para as últimas notícias do Mato Grosso, do Brasil e do mundo. 

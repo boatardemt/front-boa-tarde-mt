@@ -21,7 +21,7 @@ export default function LatestPage() {
         description="Acompanhe as atualizações mais recentes e importantes de todas as nossas editorias, em tempo real."
       />
       <header className="border-b border-border pb-6">
-        <h1 className="text-4xl font-black">Recentes</h1>
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-black leading-tight">Recentes</h1>
         <p className="mt-2 text-secondary">
           Acompanhe as atualizações mais recentes e importantes de todas as nossas editorias, em tempo real.
         </p>

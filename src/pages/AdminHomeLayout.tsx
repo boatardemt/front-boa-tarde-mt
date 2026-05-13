@@ -76,7 +76,7 @@ function PodcastPanel() {
   };
 
   return (
-    <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+    <div className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
       <h2 className="text-xl font-black mb-1 flex items-center gap-2">
         <Youtube className="w-5 h-5 text-red-600" />
         Podcast & Instagram
@@ -258,7 +258,7 @@ function LivePanel() {
   };
 
   return (
-    <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+    <div className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
       <h2 className="text-xl font-black mb-1 flex items-center gap-2">
         <Radio className="w-5 h-5 text-red-600" />
         Transmissão ao Vivo
@@ -363,7 +363,7 @@ function WidgetsPanel() {
   const onDragEnd = () => setDragging(null);
 
   return (
-    <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+    <div className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
       <h2 className="text-xl font-black mb-1 flex items-center gap-2">
         <Settings className="w-5 h-5 text-primary" />
         Widgets da Barra Lateral
@@ -483,7 +483,7 @@ export default function AdminHomeLayout() {
       <WidgetsPanel />
 
       {/* Layout Sections Panel */}
-      <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+      <div className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
         <h2 className="text-xl font-black mb-1 flex items-center gap-2">
           <Settings className="w-5 h-5 text-primary" />
           Layout da Página Inicial
