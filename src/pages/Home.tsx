@@ -120,10 +120,9 @@ function SectionCarousel({
     );
   }
 
-  const items1 = (q1.data || []).filter((a: any) => matchesCategory(a, section.category1));
-  const items2 = isDouble && section.category2
-    ? (q2.data || []).filter((a: any) => matchesCategory(a, section.category2!))
-    : [];
+  // API already filters by category via ?category=slug — trust the result
+  const items1 = q1.data || [];
+  const items2 = isDouble && section.category2 ? (q2.data || []) : [];
 
   const allItems = Array.from(
     new Map([...items1, ...items2].map((a: any) => [a.id, a])).values()
