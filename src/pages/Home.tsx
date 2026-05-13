@@ -261,7 +261,7 @@ function SalesSectionBlock({ title }: { title: string }) {
           onMouseMove={onMouseMove}
           onMouseUp={onMouseUp}
           onMouseLeave={onMouseUp}
-          className="flex gap-5 overflow-x-auto pb-4 pt-2 select-none"
+          className="flex gap-5 overflow-x-auto pb-4 pt-2 select-none overscroll-x-contain"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', cursor: 'grab' }}
         >
           {active.map(listing => {
