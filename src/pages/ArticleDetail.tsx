@@ -143,7 +143,7 @@ export default function ArticleDetail() {
         structuredData={structuredData}
       />
 
-      <main className="flex-1">
+      <main className="flex-1 min-w-0">
         <nav className="mb-8 flex items-center gap-2 text-xs text-secondary">
           <Link to="/" className="hover:text-primary transition-colors">
             Início
