@@ -628,8 +628,8 @@ export default function AdminDashboard() {
                 </button>
               </div>
               
-              <div className="p-6 md:p-10 overflow-y-auto flex-1 bg-background custom-scrollbar">
-                <div className="max-w-4xl mx-auto flex flex-col gap-12 lg:flex-row">
+              <div className="p-6 md:p-10 overflow-y-auto overflow-x-hidden flex-1 bg-background custom-scrollbar">
+                <div className="max-w-4xl mx-auto flex flex-col gap-12 lg:flex-row overflow-x-clip">
                   <main className="flex-1 min-w-0">
                     <nav className="mb-8 flex items-center gap-2 text-xs text-secondary">
                         <span className="hover:text-primary transition-colors cursor-pointer">Início</span>
@@ -676,7 +676,7 @@ export default function AdminDashboard() {
                       )}
 
                       <article
-                        className="article-content max-w-none"
+                        className="article-content max-w-none break-words"
                         dangerouslySetInnerHTML={{ __html: formData.content || '<p>Conteúdo da notícia será exibido aqui...</p>' }}
                       />
 
@@ -705,7 +705,7 @@ export default function AdminDashboard() {
                       </footer>
                   </main>
                   
-                  <aside className="sticky top-24 h-fit shrink-0 xl:w-56 hidden xl:flex flex-col gap-6 opacity-50 pointer-events-none">
+                  <aside className="sticky top-4 h-fit shrink-0 xl:w-56 hidden xl:flex flex-col gap-6 opacity-50 pointer-events-none">
                     <section className="rounded-lg border border-border bg-surface p-4">
                       <p className="text-[9px] font-black uppercase tracking-widest text-primary mb-1">Newsletter</p>
                       <p className="mb-3 text-xs text-secondary leading-relaxed">Receba as notícias no seu e-mail.</p>

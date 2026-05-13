@@ -133,7 +133,7 @@ export default function ArticleDetail() {
   };
 
   return (
-    <div className="flex flex-col gap-12 lg:flex-row">
+    <div className="flex flex-col gap-12 lg:flex-row overflow-x-clip">
       <SEO
         title={article.title}
         description={article.excerpt}
@@ -217,7 +217,7 @@ export default function ArticleDetail() {
         )}
 
         <article
-          className="article-content max-w-none"
+          className="article-content max-w-none break-words"
           dangerouslySetInnerHTML={{
             __html: article.content || '<p>Conteúdo não disponível.</p>',
           }}
