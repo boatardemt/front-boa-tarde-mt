@@ -19,7 +19,7 @@ export default function CategoryPage() {
   // Usa cache compartilhado de categorias — sem chamada separada por slug
   const { data: allCategories = [] } = useQuery<Category[]>({
     queryKey: ['categories'],
-    queryFn: listCategories,
+    queryFn: () => listCategories(),
   });
 
   const category = allCategories.find(
