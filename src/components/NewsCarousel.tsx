@@ -66,7 +66,7 @@ export default function NewsCarousel({ title, articles, viewAllLink, viewAllText
 
         <div
           ref={scrollRef}
-          className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-4 pt-2 -mx-4 px-4 md:mx-0 md:px-0 overscroll-x-contain"
+          className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-4 pt-2 overscroll-x-contain"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {articles.map((article) => (
