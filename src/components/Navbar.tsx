@@ -12,8 +12,9 @@ export default function Navbar() {
   const location = useLocation();
 
   const handleSearch = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      navigate('/search');
+    if (e.key === 'Enter' && searchValue.trim()) {
+      navigate(`/search?q=${encodeURIComponent(searchValue.trim())}`);
+      setSearchValue('');
       setIsMobileMenuOpen(false);
     }
   };
@@ -89,8 +90,11 @@ export default function Navbar() {
                 />
                 <button
                   onClick={() => {
-                    navigate('/search');
-                    setIsMobileMenuOpen(false);
+                    if (searchValue.trim()) {
+                      navigate(`/search?q=${encodeURIComponent(searchValue.trim())}`);
+                      setSearchValue('');
+                      setIsMobileMenuOpen(false);
+                    }
                   }}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-secondary p-1"
                 >

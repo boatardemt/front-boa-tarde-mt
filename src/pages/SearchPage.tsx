@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { useCategories } from '../lib/store';
 import { searchArticles } from '../services/articleService';
@@ -9,12 +9,22 @@ import toast from 'react-hot-toast';
 
 export default function SearchPage() {
   const { categories } = useCategories();
-  const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [query, setQuery] = useState(() => searchParams.get('q') || '');
+  const [debouncedQuery, setDebouncedQuery] = useState(() => searchParams.get('q') || '');
   const [results, setResults] = useState<NormalizedArticle[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [period, setPeriod] = useState('Qualquer período');
+
+  // Sync query to URL
+  useEffect(() => {
+    if (query.trim()) {
+      setSearchParams({ q: query.trim() }, { replace: true });
+    } else {
+      setSearchParams({}, { replace: true });
+    }
+  }, [query]);
 
   // Debounce 500ms
   useEffect(() => {
