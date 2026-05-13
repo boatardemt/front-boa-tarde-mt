@@ -3,6 +3,7 @@ import { createServer as createViteServer } from "vite";
 import { createProxyMiddleware } from "http-proxy-middleware";
 import path from "path";
 import dotenv from "dotenv";
+import https from "https";
 
 dotenv.config({ path: '.env' });
 dotenv.config({ path: '.env.local', override: true });
@@ -20,6 +21,35 @@ async function startServer() {
     targetHost = targetHost.slice(0, -4);
   }
   console.log('Using API target:', targetHost);
+
+  // Podcast latest — fetch YouTube RSS directly (bypasses Go backend)
+  app.get('/api/podcast/latest', (req, res) => {
+    const channelId = String(req.query.channelId || '');
+    if (!channelId) { res.status(400).json({ error: 'channelId required' }); return; }
+
+    const url = `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`;
+    const request = https.get(url, { headers: { 'User-Agent': 'Mozilla/5.0' } }, (upstream) => {
+      let body = '';
+      upstream.setEncoding('utf8');
+      upstream.on('data', chunk => { body += chunk; });
+      upstream.on('end', () => {
+        if (upstream.statusCode !== 200) {
+          res.status(502).json({ error: 'YouTube RSS returned ' + upstream.statusCode });
+          return;
+        }
+        // Parse first <entry> block
+        const entryMatch = body.match(/<entry>([\s\S]*?)<\/entry>/);
+        if (!entryMatch) { res.status(404).json({ error: 'No entries in feed' }); return; }
+        const entry = entryMatch[1];
+        const videoId = (entry.match(/<yt:videoId>(.*?)<\/yt:videoId>/) || [])[1] || '';
+        const title = (entry.match(/<title>(.*?)<\/title>/) || [])[1] || '';
+        const publishedAt = (entry.match(/<published>(.*?)<\/published>/) || [])[1] || '';
+        res.json({ videoId, title: title.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>'), publishedAt });
+      });
+    });
+    request.setTimeout(10000, () => { request.destroy(); res.status(504).json({ error: 'timeout' }); });
+    request.on('error', err => res.status(502).json({ error: err.message }));
+  });
 
   app.use('/api', createProxyMiddleware({
     target: targetHost,
