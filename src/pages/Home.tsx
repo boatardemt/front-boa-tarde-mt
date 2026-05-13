@@ -559,7 +559,7 @@ export default function Home() {
 
   if (!feed) return null;
 
-  const { heroArticle, breakingNews, carousels } = feed;
+  const { heroArticle, breakingNews, carousels = {} } = feed ?? {};
 
   const formatArticle = (a: any) => ({
     id: a.id,

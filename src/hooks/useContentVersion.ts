@@ -1,7 +1,11 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-const SSE_URL = `${import.meta.env.VITE_API_URL ?? ''}/api/events`;
+const rawApiUrl = import.meta.env.VITE_API_URL ?? '';
+// Garante URL absoluta — se não tiver protocolo, trata como relativo
+const SSE_URL = rawApiUrl.startsWith('http')
+  ? `${rawApiUrl}/api/events`
+  : '/api/events';
 
 export function useContentVersion() {
   const queryClient = useQueryClient();
