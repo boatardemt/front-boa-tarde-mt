@@ -1,13 +1,24 @@
 import { Link } from 'react-router-dom';
-import { useArticles } from '../../lib/store';
+import { useQuery } from '@tanstack/react-query';
+
+const API_BASE = (() => {
+  const raw = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+  return raw.startsWith('http') ? `${raw}/api` : '/api';
+})();
+
+async function fetchPopular() {
+  const res = await fetch(`${API_BASE}/articles/popular?limit=5`);
+  if (!res.ok) throw new Error('fetch failed');
+  return res.json() as Promise<any[]>;
+}
 
 export default function MaisLidasWidget() {
-  const { articles } = useArticles();
-
-  const top5 = [...articles]
-    .filter(a => (a.viewCount ?? 0) > 0)
-    .sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0))
-    .slice(0, 5);
+  const { data: top5 = [] } = useQuery({
+    queryKey: ['articles-popular'],
+    queryFn: fetchPopular,
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
 
   if (top5.length === 0) return null;
 

@@ -59,6 +59,13 @@ export default function ArticleDetail() {
     }
   }, [error, articleFromFeed]);
 
+  useEffect(() => {
+    if (!id) return;
+    const apiUrl = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+    const base = apiUrl.startsWith('http') ? `${apiUrl}/api` : '/api';
+    fetch(`${base}/articles/${id}/view`, { method: 'POST' }).catch(() => {});
+  }, [id]);
+
   if (isLoading && !article) {
     return (
       <div className="flex flex-col gap-6 animate-pulse max-w-3xl mx-auto">

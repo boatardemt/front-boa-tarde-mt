@@ -8,7 +8,6 @@ import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { listArticles } from '../services/articleService';
-import { Article } from '../types';
 import PodcastSection from '../components/PodcastSection';
 import { useIsMobile } from '../hooks/useMediaQuery';
 
@@ -25,17 +24,28 @@ async function fetchClimaHome() {
   return res.json();
 }
 
-function MobileWidgetsStrip({ articles }: { articles: Article[] }) {
+const MOBILE_API_BASE = (() => {
+  const raw = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+  return raw.startsWith('http') ? `${raw}/api` : '/api';
+})();
+
+function MobileWidgetsStrip() {
   const { data: clima } = useQuery({
     queryKey: ['clima'],
     queryFn: fetchClimaHome,
     staleTime: 10 * 60 * 1000,
   });
 
-  const top3 = [...articles]
-    .filter(a => (a.viewCount ?? 0) > 0)
-    .sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0))
-    .slice(0, 3);
+  const { data: top3 = [] } = useQuery<any[]>({
+    queryKey: ['articles-popular'],
+    queryFn: async () => {
+      const res = await fetch(`${MOBILE_API_BASE}/articles/popular?limit=3`);
+      if (!res.ok) throw new Error('fetch failed');
+      return res.json();
+    },
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
 
   const hasMaisLidas = top3.length > 0;
   const hasClima = !!clima?.current;
@@ -57,7 +67,7 @@ function MobileWidgetsStrip({ articles }: { articles: Article[] }) {
         <div className="flex-1 min-w-0">
           <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-primary mb-1.5">🔥 Mais Lidas</p>
           <div className="flex flex-col gap-1">
-            {top3.map((a, i) => (
+            {top3.map((a: any, i: number) => (
               <Link key={a.id} to={`/article/${a.slug}`} className="flex gap-1.5 sm:gap-2 group">
                 <span className={`shrink-0 text-xs sm:text-sm font-black ${i < 2 ? 'text-primary' : 'text-[#d9d9d9]'}`}>{i + 1}</span>
                 <span className="text-[11px] sm:text-xs font-semibold text-[#313131] line-clamp-2 group-hover:text-primary transition-colors">{a.title}</span>
@@ -726,7 +736,7 @@ export default function Home() {
       )}
 
       {/* Clima + Mais Lidas compacto — só mobile/tablet */}
-      <MobileWidgetsStrip articles={articles} />
+      <MobileWidgetsStrip />
 
       {/* Podcast + Instagram */}
       <PodcastSection />
