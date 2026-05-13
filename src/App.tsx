@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -21,6 +22,11 @@ const LatestPage = lazy(() => import('./pages/LatestPage'));
 const AllNewsPage = lazy(() => import('./pages/AllNewsPage'));
 const AdminLogin = lazy(() => import('./pages/AdminLogin'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const ListingPage = lazy(() => import('./pages/ListingPage'));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
+const TermsPage = lazy(() => import('./pages/TermsPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
+const EditorialPage = lazy(() => import('./pages/EditorialPage'));
 
 function FullPageSpinner() {
   return (
@@ -89,6 +95,11 @@ function AppContent() {
                   <Route path="/article/:id" element={<PageWrapper><ArticleDetail /></PageWrapper>} />
                   <Route path="/category/:slug" element={<PageWrapper><CategoryPage /></PageWrapper>} />
                   <Route path="/search" element={<PageWrapper><SearchPage /></PageWrapper>} />
+                  <Route path="/listing/:id" element={<PageWrapper><ListingPage /></PageWrapper>} />
+                  <Route path="/privacidade" element={<PageWrapper><PrivacyPage /></PageWrapper>} />
+                  <Route path="/termos" element={<PageWrapper><TermsPage /></PageWrapper>} />
+                  <Route path="/contato" element={<PageWrapper><ContactPage /></PageWrapper>} />
+                  <Route path="/conselho-editorial" element={<PageWrapper><EditorialPage /></PageWrapper>} />
                 </Routes>
               </AnimatePresence>
             </Suspense>
@@ -108,6 +119,7 @@ export default function App() {
       <Router>
         <AppContent />
       </Router>
+      <Analytics />
     </AuthProvider>
   );
 }

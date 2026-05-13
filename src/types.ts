@@ -44,7 +44,7 @@ export interface Article {
   coverImageBase64?: string;
   coverImage?: string;
   imageCaption?: string;
-  status: 'published' | 'draft' | 'archived';
+  status: 'published' | 'draft' | 'archived' | 'private';
   featured: boolean;
   publishedAt?: string;
   createdAt?: string;
@@ -77,6 +77,23 @@ export interface NormalizedArticle {
   };
   categories: Array<{ id: string; name: string; slug?: string }>;
   primaryCategory: { id: string; name: string; slug?: string };
+}
+
+export interface Listing {
+  id: number;
+  title: string;
+  slug: string;
+  description: string;
+  price: number | null;
+  coverImage?: string;
+  images?: string[];
+  whatsapp?: string;
+  phone?: string;
+  email?: string;
+  status: 'active' | 'sold' | 'draft';
+  category?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface FeedItem {

@@ -41,6 +41,14 @@ export interface CreateArticleRequest {
   tagIds?: Array<string | number>;
 }
 
+export async function listAdminArticles(page = 1, limit = 100): Promise<Article[]> {
+  const response = await apiClient.get<Article[] | { data: Article[] }>('/admin/articles', {
+    params: { page, limit, _t: Date.now() },
+  });
+  const data = (response.data as any).data || response.data;
+  return Array.isArray(data) ? data : [];
+}
+
 export async function createArticle(data: CreateArticleRequest): Promise<Article> {
   const response = await apiClient.post<Article | { data: Article }>('/admin/articles', data);
   return (response.data as any).data || response.data;

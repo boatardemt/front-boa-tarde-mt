@@ -5,15 +5,16 @@ import toast from 'react-hot-toast';
 
 export default function NewsletterWidget() {
   const [email, setEmail] = useState('');
+  const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isValidEmail(email)) { toast.error('Email inválido'); return; }
+    if (!isValidEmail(email)) { toast.error('E-mail inválido'); return; }
     setLoading(true);
     try {
       await subscribeToNewsletter(email);
-      toast.success('Inscrito com sucesso!');
+      setDone(true);
       setEmail('');
     } catch {
       toast.error('Erro ao inscrever. Tente novamente.');
@@ -23,27 +24,39 @@ export default function NewsletterWidget() {
   };
 
   return (
-    <div className="rounded-xl border border-border bg-surface p-4">
-      <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-1">Newsletter</p>
-      <p className="text-xs text-secondary mb-3 leading-relaxed">Receba as principais notícias no seu e-mail.</p>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-        <input
-          type="email"
-          value={email}
-          onChange={e => setEmail(e.target.value)}
-          placeholder="Seu e-mail"
-          required
-          disabled={loading}
-          className="h-10 rounded-md border border-border bg-background px-3 text-xs focus:border-primary focus:outline-none transition-all disabled:opacity-50"
-        />
-        <button
-          type="submit"
-          disabled={loading || !email}
-          className="h-10 rounded-md bg-primary text-xs font-bold text-white hover:bg-primary/90 transition-all disabled:opacity-50"
-        >
-          {loading ? 'Inscrevendo...' : 'Assinar'}
-        </button>
-      </form>
+    <div className="border-t-2 border-primary pt-3">
+      <p className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-1">Newsletter</p>
+
+      {done ? (
+        <div className="py-3">
+          <p className="text-sm font-bold text-foreground">Tudo certo!</p>
+          <p className="text-[11px] text-secondary mt-0.5">Você receberá as próximas edições por e-mail.</p>
+        </div>
+      ) : (
+        <>
+          <p className="text-[12px] font-semibold text-foreground leading-snug mb-3">
+            As notícias de Mato Grosso direto na sua caixa de entrada.
+          </p>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="seu@email.com"
+              required
+              disabled={loading}
+              className="h-9 rounded border border-border bg-background px-3 text-xs focus:border-primary focus:outline-none transition-colors disabled:opacity-50 placeholder:text-secondary/50"
+            />
+            <button
+              type="submit"
+              disabled={loading || !email}
+              className="h-9 rounded bg-primary text-xs font-black text-white hover:bg-primary-light transition-colors disabled:opacity-40 tracking-wide uppercase"
+            >
+              {loading ? 'Aguarde...' : 'Assinar grátis'}
+            </button>
+          </form>
+        </>
+      )}
     </div>
   );
 }

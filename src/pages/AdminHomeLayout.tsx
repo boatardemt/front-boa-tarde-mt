@@ -7,7 +7,7 @@ import { PodcastConfig } from '../components/PodcastSection';
 
 export interface HomeSectionConfig {
   id: string;
-  type: 'single' | 'double';
+  type: 'single' | 'double' | 'crime' | 'sales';
   category1: string;
   category2?: string;
   customTitle?: string;
@@ -414,6 +414,16 @@ export default function AdminHomeLayout() {
     }));
   };
 
+  const moveSection = (index: number, dir: 'up' | 'down') => {
+    setHomeConfig(prev => {
+      const arr = [...prev.sections];
+      const target = index + (dir === 'up' ? -1 : 1);
+      if (target < 0 || target >= arr.length) return prev;
+      [arr[index], arr[target]] = [arr[target], arr[index]];
+      return { ...prev, sections: arr };
+    });
+  };
+
   return (
     <div className="w-full max-w-4xl mx-auto px-4 md:px-6 pb-8 flex flex-col gap-8">
       {/* Podcast & Instagram Panel */}
@@ -438,13 +448,32 @@ export default function AdminHomeLayout() {
         <div className="flex flex-col gap-6">
           {homeConfig.sections.map((section, index) => (
             <div key={section.id} className="p-5 border border-border rounded-lg bg-background relative">
-              <button
-                onClick={() => removeSection(section.id)}
-                className="absolute top-4 right-4 text-secondary hover:text-red-500 transition-colors"
-                title="Remover seção"
-              >
-                <Trash2 className="w-5 h-5" />
-              </button>
+              {/* Reorder + remove buttons */}
+              <div className="absolute top-4 right-4 flex items-center gap-1">
+                <button
+                  onClick={() => moveSection(index, 'up')}
+                  disabled={index === 0}
+                  className="p-1 rounded text-secondary hover:text-primary disabled:opacity-30 transition-colors"
+                  title="Mover para cima"
+                >
+                  ↑
+                </button>
+                <button
+                  onClick={() => moveSection(index, 'down')}
+                  disabled={index === homeConfig.sections.length - 1}
+                  className="p-1 rounded text-secondary hover:text-primary disabled:opacity-30 transition-colors"
+                  title="Mover para baixo"
+                >
+                  ↓
+                </button>
+                <button
+                  onClick={() => removeSection(section.id)}
+                  className="p-1 text-secondary hover:text-red-500 transition-colors ml-1"
+                  title="Remover seção"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
 
               <h3 className="text-sm font-black uppercase tracking-widest text-[#313131] mb-4 border-b border-border/50 pb-2">
                 Seção {index + 1}
@@ -456,29 +485,33 @@ export default function AdminHomeLayout() {
                   <select
                     value={section.type}
                     onChange={e => updateSection(section.id, {
-                      type: e.target.value as 'single' | 'double',
-                      category2: e.target.value === 'single' ? undefined : section.category2,
+                      type: e.target.value as HomeSectionConfig['type'],
+                      category2: e.target.value === 'single' || e.target.value === 'crime' || e.target.value === 'sales' ? undefined : section.category2,
                     })}
                     className="w-full rounded-md border border-border bg-surface px-4 py-3 text-sm focus:border-primary focus:outline-none"
                   >
                     <option value="single">Categoria Única</option>
                     <option value="double">Duas Categorias</option>
+                    <option value="crime">🔴 Policial (Dark)</option>
+                    <option value="sales">🛒 Anúncios (Vendas)</option>
                   </select>
                 </div>
 
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-bold text-[#313131]">Categoria 1</label>
-                  <select
-                    value={section.category1}
-                    onChange={e => updateSection(section.id, { category1: e.target.value })}
-                    className="w-full rounded-md border border-border bg-surface px-4 py-3 text-sm focus:border-primary focus:outline-none"
-                  >
-                    <option value="">Selecione...</option>
-                    {categories.map(c => (
-                      <option key={c.id} value={c.slug}>{c.name}</option>
-                    ))}
-                  </select>
-                </div>
+                {section.type !== 'sales' && (
+                  <div className="flex flex-col gap-2">
+                    <label className="text-sm font-bold text-[#313131]">Categoria 1</label>
+                    <select
+                      value={section.category1}
+                      onChange={e => updateSection(section.id, { category1: e.target.value })}
+                      className="w-full rounded-md border border-border bg-surface px-4 py-3 text-sm focus:border-primary focus:outline-none"
+                    >
+                      <option value="">Selecione...</option>
+                      {categories.map(c => (
+                        <option key={c.id} value={c.slug}>{c.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 {section.type === 'double' && (
                   <div className="flex flex-col gap-2">
@@ -496,13 +529,13 @@ export default function AdminHomeLayout() {
                   </div>
                 )}
 
-                <div className="flex flex-col gap-2 lg:col-span-3">
+                <div className={`flex flex-col gap-2 ${section.type !== 'double' && section.type !== 'sales' ? 'lg:col-span-2' : 'lg:col-span-3'}`}>
                   <label className="text-sm font-bold text-[#313131]">Título Customizado (Opcional)</label>
                   <input
                     type="text"
                     value={section.customTitle || ''}
                     onChange={e => updateSection(section.id, { customTitle: e.target.value })}
-                    placeholder="Deixe em branco para usar o nome da categoria"
+                    placeholder={section.type === 'sales' ? 'Ex: Anúncios, Classificados...' : 'Deixe em branco para usar o nome da categoria'}
                     className="w-full rounded-md border border-border bg-surface px-4 py-3 text-sm focus:border-primary focus:outline-none"
                   />
                 </div>

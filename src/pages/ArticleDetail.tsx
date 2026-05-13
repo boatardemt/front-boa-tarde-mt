@@ -1,4 +1,7 @@
 import { useState, useEffect } from 'react';
+
+const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
+const SITE_NAME = import.meta.env.VITE_SITE_NAME || 'BoaTardeMT';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, BookOpen, Share2 } from 'lucide-react';
@@ -114,7 +117,7 @@ export default function ArticleDetail() {
     }
   };
 
-  const articleUrl = `https://www.boatardemt.com/article/${article.slug}`;
+  const articleUrl = `${SITE_URL}/article/${article.slug}`;
   const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
@@ -127,8 +130,8 @@ export default function ArticleDetail() {
     author: [{ '@type': 'Person', name: article.author.name }],
     publisher: {
       '@type': 'Organization',
-      name: 'BoaTardeMT',
-      logo: { '@type': 'ImageObject', url: 'https://www.boatardemt.com/logo.png' },
+      name: SITE_NAME,
+      logo: { '@type': 'ImageObject', url: '${SITE_URL}/logo.png' },
     },
     url: articleUrl,
     keywords: article.categories.map(c => c.name).join(', '),
@@ -143,7 +146,7 @@ export default function ArticleDetail() {
         description={article.excerpt}
         type="article"
         image={article.image}
-        url={`https://www.boatardemt.com/article/${article.slug}`}
+        url={`${SITE_URL}/article/${article.slug}`}
         structuredData={structuredData}
       />
 

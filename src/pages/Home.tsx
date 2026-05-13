@@ -1,11 +1,11 @@
 import { useFeed } from '../hooks/useFeed';
-import { useCategories, useArticles } from '../lib/store';
+import { useCategories, useArticles, useListings } from '../lib/store';
 import NewsCard from '../components/NewsCard';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
 import NewsCarousel from '../components/NewsCarousel';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { listArticles } from '../services/articleService';
 import { Article } from '../types';
@@ -71,7 +71,7 @@ function MobileWidgetsStrip({ articles }: { articles: Article[] }) {
 
 export interface HomeSectionConfig {
   id: string;
-  type: 'single' | 'double';
+  type: 'single' | 'double' | 'crime' | 'sales';
   category1: string;
   category2?: string;
   customTitle?: string;
@@ -81,59 +81,272 @@ export interface HomeLayoutConfig {
   sections: HomeSectionConfig[];
 }
 
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+function fmtDate(raw: string | null | undefined): string {
+  if (!raw) return '';
+  // truncate fractional seconds to 3 digits (JS Date only handles up to ms)
+  const sanitized = String(raw).replace(/(\.\d{3})\d+/, '$1');
+  const d = new Date(sanitized);
+  if (isNaN(d.getTime())) return String(raw);
+  return d.toLocaleString('pt-BR', {
+    timeZone: 'America/Cuiaba',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).replace(',', ' ·');
+}
+
+function articleMatchesSlug(a: any, slug: string): boolean {
+  const cats: any[] = a.categories || a.categoryList || [];
+  if (!cats.length) return false;
+  return cats.some((c: any) =>
+    (c.slug && norm(c.slug) === norm(slug)) ||
+    (c.name && norm(c.name) === norm(slug))
+  );
+}
+
+function interleave<T>(a: T[], b: T[]): T[] {
+  const out: T[] = [];
+  const max = Math.max(a.length, b.length);
+  for (let i = 0; i < max; i++) {
+    if (i < a.length) out.push(a[i]);
+    if (i < b.length) out.push(b[i]);
+  }
+  return out;
+}
+
+function CrimeSectionBlock({
+  items,
+  title,
+  categorySlug,
+}: {
+  items: any[];
+  title: string;
+  categorySlug: string;
+}) {
+  if (items.length === 0) return null;
+  const [featured, ...rest] = items.slice(0, 5);
+
+  return (
+    <div className="rounded-xl overflow-hidden bg-zinc-200 text-zinc-800 shadow-xl">
+      {/* Header */}
+      <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-300">
+        <div className="flex items-center gap-2">
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600" />
+          </span>
+          <span className="text-[11px] font-black uppercase tracking-[0.2em] text-red-600">{title}</span>
+        </div>
+        <Link
+          to={`/category/${categorySlug}`}
+          className="text-[10px] font-semibold text-zinc-500 hover:text-zinc-800 transition-colors uppercase tracking-wider"
+        >
+          Ver tudo →
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-0">
+        {/* Featured */}
+        <Link
+          to={`/article/${featured.slug || featured.id}`}
+          className="group relative block overflow-hidden border-b md:border-b-0 md:border-r border-zinc-300"
+        >
+          <div className="aspect-[16/10] w-full overflow-hidden bg-zinc-300">
+            {featured.image ? (
+              <img
+                src={featured.image}
+                alt={featured.title}
+                className="h-full w-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
+              />
+            ) : (
+              <div className="h-full w-full flex items-center justify-center text-zinc-400 text-sm">Sem imagem</div>
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-zinc-900/80 via-zinc-900/30 to-transparent" />
+          </div>
+          <div className="absolute bottom-0 left-0 right-0 p-4">
+            <span className="inline-block rounded bg-red-600 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-white mb-2">
+              {featured.category}
+            </span>
+            <h3 className="text-lg font-black leading-snug text-white line-clamp-3 group-hover:text-red-300 transition-colors">
+              {featured.title}
+            </h3>
+            <p className="mt-1.5 text-[11px] text-white/60">{featured.date}</p>
+          </div>
+        </Link>
+
+        {/* List */}
+        <div className="flex flex-col divide-y divide-zinc-300">
+          {rest.map((article: any) => (
+            <Link
+              key={article.id}
+              to={`/article/${article.slug || article.id}`}
+              className="group flex gap-3 p-4 hover:bg-zinc-300/50 transition-colors"
+            >
+              {article.image && (
+                <div className="shrink-0 w-16 h-14 rounded overflow-hidden bg-zinc-300">
+                  <img src={article.image} alt={article.title} className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
+                </div>
+              )}
+              <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
+                <h4 className="text-[13px] font-bold leading-snug text-zinc-800 line-clamp-2 group-hover:text-red-600 transition-colors">
+                  {article.title}
+                </h4>
+                <span className="text-[10px] text-zinc-500">{article.date}</span>
+              </div>
+              <span className="shrink-0 self-center text-zinc-400 text-xs">›</span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SalesSectionBlock({ title }: { title: string }) {
+  const { listings } = useListings();
+  const active = listings.filter(l => l.status !== 'draft');
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const isDragging = useRef(false);
+  const startX = useRef(0);
+  const startScrollLeft = useRef(0);
+
+  const scrollLeft = () => scrollRef.current?.scrollBy({ left: -280, behavior: 'smooth' });
+  const scrollRight = () => scrollRef.current?.scrollBy({ left: 280, behavior: 'smooth' });
+
+  const onMouseDown = (e: React.MouseEvent) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    isDragging.current = true;
+    startX.current = e.pageX - el.offsetLeft;
+    startScrollLeft.current = el.scrollLeft;
+    el.style.cursor = 'grabbing';
+    e.preventDefault();
+  };
+  const onMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging.current || !scrollRef.current) return;
+    const x = e.pageX - scrollRef.current.offsetLeft;
+    scrollRef.current.scrollLeft = startScrollLeft.current - (x - startX.current);
+  };
+  const onMouseUp = () => {
+    isDragging.current = false;
+    if (scrollRef.current) scrollRef.current.style.cursor = 'grab';
+  };
+
+  if (active.length === 0) return null;
+
+  return (
+    <section className="relative">
+      <div className="mb-6 flex items-end justify-between pb-2 border-b-2 border-primary">
+        <div className="flex items-center gap-2.5 px-1">
+          <span className="relative flex h-2.5 w-2.5 shrink-0">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60" />
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary" />
+          </span>
+          <h2 className="text-2xl font-black uppercase tracking-tight text-primary">{title}</h2>
+        </div>
+      </div>
+
+      <div className="relative group">
+        <button onClick={scrollLeft} className="absolute left-2 top-1/2 -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-secondary transition-all opacity-0 group-hover:opacity-100 hover:bg-primary hover:border-transparent hover:text-white">
+          <ChevronLeft className="h-6 w-6" />
+        </button>
+
+        <div
+          ref={scrollRef}
+          onMouseDown={onMouseDown}
+          onMouseMove={onMouseMove}
+          onMouseUp={onMouseUp}
+          onMouseLeave={onMouseUp}
+          className="flex gap-5 overflow-x-auto pb-4 pt-2 select-none"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', cursor: 'grab' }}
+        >
+          {active.map(listing => {
+            const price = listing.price !== null && listing.price !== undefined
+              ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(listing.price)
+              : 'A combinar';
+            const sold = listing.status === 'sold';
+            return (
+              <Link
+                key={listing.id}
+                to={`/listing/${listing.id}`}
+                draggable={false}
+                className="group/card shrink-0 w-52 flex flex-col rounded-2xl overflow-hidden bg-surface shadow-sm hover:shadow-lg transition-all duration-300"
+              >
+                <div className="relative w-full h-40 bg-zinc-100 overflow-hidden">
+                  {listing.coverImage
+                    ? <img src={listing.coverImage} alt={listing.title} draggable={false} className="w-full h-full object-cover group-hover/card:scale-105 transition-transform duration-500" />
+                    : <div className="w-full h-full flex items-center justify-center text-zinc-300 text-3xl">🏷️</div>
+                  }
+                  {!sold && (
+                    <span className="absolute bottom-2 left-2 bg-primary text-white text-[11px] font-black px-2 py-0.5 rounded-full shadow">
+                      {price}
+                    </span>
+                  )}
+                  {sold && (
+                    <div className="absolute inset-0 bg-black/55 flex items-center justify-center">
+                      <span className="text-white text-xs font-black uppercase tracking-widest bg-red-600 px-3 py-1 rounded-full">Vendido</span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-col flex-1 px-3 pt-3 pb-3 gap-2">
+                  {listing.category && (
+                    <span className="text-[9px] font-black uppercase tracking-[0.15em] text-primary/70">{listing.category}</span>
+                  )}
+                  <p className="text-sm font-bold leading-snug line-clamp-2 text-foreground group-hover/card:text-primary transition-colors">
+                    {listing.title}
+                  </p>
+                  <div className="mt-auto">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-wide text-white bg-primary px-3 py-1 rounded-full group-hover/card:bg-primary-light transition-colors">
+                      Ver anúncio →
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+
+        <button onClick={scrollRight} className="absolute right-2 top-1/2 -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-secondary transition-all opacity-0 group-hover:opacity-100 hover:bg-primary hover:border-transparent hover:text-white">
+          <ChevronRight className="h-6 w-6" />
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function SectionCarousel({
   section,
+  pool,
   formatArticle,
   getSectionTitle,
 }: {
   section: HomeSectionConfig;
+  pool: any[];
   formatArticle: (a: any) => any;
   getSectionTitle: (slug: string) => string;
 }) {
+  if (section.type === 'sales') {
+    const title = section.customTitle || 'Anúncios';
+    return <SalesSectionBlock title={title} />;
+  }
+
+  if (section.type === 'crime') {
+    const items = (section.category1 ? pool.filter(a => articleMatchesSlug(a, section.category1)) : [])
+      .slice(0, 5)
+      .map(formatArticle);
+    const title = section.customTitle || getSectionTitle(section.category1) || 'Policial';
+    return <CrimeSectionBlock items={items} title={title} categorySlug={section.category1} />;
+  }
+
   const isDouble = section.type === 'double' && !!section.category2;
 
-  const q1 = useQuery({
-    queryKey: ['articles', 'section', section.category1],
-    queryFn: () => listArticles(1, 20, 'published', false, section.category1),
-    enabled: !!section.category1,
-    staleTime: Infinity,
-  });
-
-  const q2 = useQuery({
-    queryKey: ['articles', 'section', section.category2 ?? '__none__'],
-    queryFn: () => listArticles(1, 20, 'published', false, section.category2!),
-    enabled: isDouble,
-    staleTime: Infinity,
-  });
-
-  const loading = q1.isLoading || (isDouble && q2.isLoading);
-
-  const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-
-  function matchesCategory(a: any, slug: string): boolean {
-    const cats: any[] = a.categories || a.categoryList || [];
-    // No categories field — can't filter client-side, trust API
-    if (!cats.length) return true;
-    return cats.some((c: any) =>
-      c.slug === slug ||
-      (c.slug && norm(c.slug) === norm(slug)) ||
-      (c.name && norm(c.name) === norm(slug))
-    );
-  }
-
-  function interleave<T>(a: T[], b: T[]): T[] {
-    const out: T[] = [];
-    const max = Math.max(a.length, b.length);
-    for (let i = 0; i < max; i++) {
-      if (i < a.length) out.push(a[i]);
-      if (i < b.length) out.push(b[i]);
-    }
-    return out;
-  }
-
-  const items1 = (q1.data || []).filter((a: any) => matchesCategory(a, section.category1));
+  const items1 = section.category1 ? pool.filter(a => articleMatchesSlug(a, section.category1)) : [];
   const items2 = isDouble && section.category2
-    ? (q2.data || []).filter((a: any) => matchesCategory(a, section.category2!))
+    ? pool.filter(a => articleMatchesSlug(a, section.category2!))
     : [];
 
   const seen = new Set<number>();
@@ -145,19 +358,6 @@ function SectionCarousel({
     (isDouble && section.category2
       ? `${getSectionTitle(section.category1)} & ${getSectionTitle(section.category2)}`
       : getSectionTitle(section.category1));
-
-  if (loading && allItems.length === 0) {
-    return (
-      <div className="flex flex-col gap-4">
-        <div className="h-6 w-1/4 rounded bg-[#e8e8e8] animate-pulse" />
-        <div className="flex gap-6 overflow-hidden">
-          {[1, 2, 3].map(i => (
-            <div key={i} className="min-w-[280px] aspect-[4/3] rounded-lg bg-[#e8e8e8] animate-pulse flex-none" />
-          ))}
-        </div>
-      </div>
-    );
-  }
 
   if (allItems.length === 0) return null;
 
@@ -221,7 +421,7 @@ function HeroCarousel({ items, renderAuthor }: {
             {article.category}
           </span>
           {/* Title on image bottom */}
-          <h2 className="absolute bottom-3 left-3 right-3 text-white font-black leading-tight text-base sm:text-xl md:text-2xl line-clamp-2"
+          <h2 className="absolute bottom-3 left-3 right-3 text-white font-black leading-tight text-xl sm:text-2xl md:text-3xl line-clamp-2"
             style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
             {article.title}
           </h2>
@@ -286,6 +486,12 @@ export default function Home() {
   const { articles } = useArticles();
 
   const [homeConfig, setHomeConfig] = useState<HomeLayoutConfig | null>(null);
+
+  const { data: poolArticles = [] } = useQuery({
+    queryKey: ['articles', 'pool'],
+    queryFn: () => listArticles(1, 100, 'published'),
+    staleTime: 5 * 60 * 1000,
+  });
 
   useEffect(() => {
     const saved = localStorage.getItem('btmt_home_layout');
@@ -363,7 +569,7 @@ export default function Home() {
     content: '',
     status: 'published' as const,
     featured: false,
-    date: new Date(a.publishedAt || new Date()).toLocaleDateString('pt-BR'),
+    date: fmtDate(a.publishedAt || a.createdAt),
     category: a.categories?.[0]?.name || 'Notícias',
     image: a.coverImageBase64 || a.coverImage || a.image || '',
     author: a.author,
@@ -371,28 +577,52 @@ export default function Home() {
     publishedAt: a.publishedAt,
   });
 
+  const sortByDate = (arr: any[]) =>
+    [...arr].sort((a, b) =>
+      new Date(b.publishedAt || b.createdAt || 0).getTime() -
+      new Date(a.publishedAt || a.createdAt || 0).getTime()
+    );
+
   const getSectionTitle = (slug: string) => categories.find(c => c.slug === slug)?.name || slug;
 
-  const allArticlesList = Array.from(
-    new Map([...articles, ...(breakingNews as any || [])].filter(Boolean).map((a: any) => [a.id, a])).values()
+  const allArticlesList = sortByDate(
+    Array.from(new Map([...articles, ...(breakingNews as any || [])].filter(Boolean).map((a: any) => [a.id, a])).values())
   );
 
-  // Hero carousel: heroArticle + até 4 recentes
-  const heroItems = Array.from(
-    new Map(
-      [heroArticle, ...allArticlesList].filter(Boolean).map((a: any) => [a.id, a])
-    ).values()
-  ).slice(0, 5).map(formatArticle);
+  // Hero carousel: primeiro = mais recente (qualquer categoria), seguintes = 1 por categoria distinta
+  const heroItems = (() => {
+    const candidates = Array.from(
+      new Map(
+        [heroArticle, ...allArticlesList].filter(Boolean).map((a: any) => [a.id, a])
+      ).values()
+    );
+    if (candidates.length === 0) return [];
+    const [first, ...rest] = candidates;
+    const seenHeroCats = new Set<string>([(first as any).categories?.[0]?.name || '']);
+    const picked: any[] = [first];
+    for (const a of rest) {
+      const cat = (a as any).categories?.[0]?.name || 'Notícias';
+      if (!seenHeroCats.has(cat)) {
+        seenHeroCats.add(cat);
+        picked.push(a);
+      }
+      if (picked.length >= 5) break;
+    }
+    return picked.map(formatArticle);
+  })();
 
-  // Sidebar por categorias: 1 artigo por categoria, até 6 categorias
+  const sortedPool = sortByDate(poolArticles);
+
+  // Última notícia — mais recente do pool ordenado
+  const latestArticle = sortedPool[0] ? formatArticle(sortedPool[0]) : null;
+
+  // Por Categoria horizontal: 1 mais recente por categoria, até 6 categorias, usando pool ordenado
   const categoryArticles: any[] = [];
   const seenCats = new Set<string>();
-  const seenIds = new Set<string | number>();
-  for (const a of allArticlesList) {
+  for (const a of sortedPool) {
     const catName = (a as any).categories?.[0]?.name;
-    if (!catName || seenCats.has(catName) || seenIds.has((a as any).id)) continue;
+    if (!catName || seenCats.has(catName)) continue;
     seenCats.add(catName);
-    seenIds.add((a as any).id);
     categoryArticles.push(formatArticle(a));
     if (categoryArticles.length >= 6) break;
   }
@@ -425,38 +655,72 @@ export default function Home() {
           <HeroCarousel items={heroItems} renderAuthor={renderAuthor} />
         </div>
 
-        <div className="flex flex-col gap-4 bg-surface p-5 rounded-2xl border border-border">
-          <div className="flex items-center gap-2 px-1">
-            <div className="w-2 h-2 rounded-full bg-primary" />
+        {latestArticle && (
+          <Link
+            to={`/article/${latestArticle.slug || latestArticle.id}`}
+            className="group flex flex-col bg-surface rounded-2xl border border-border overflow-hidden hover:border-primary transition-colors h-full"
+          >
+            <div className="flex items-center gap-2 px-4 pt-4 pb-3 shrink-0">
+              <span className="relative flex h-2 w-2 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
+              </span>
+              <h2 className="text-[11px] font-black uppercase tracking-widest text-primary">Última Notícia</h2>
+            </div>
+            {latestArticle.image && (
+              <div className="w-full overflow-hidden bg-[#e8e8e8] flex-1 min-h-0">
+                <img src={latestArticle.image} alt={latestArticle.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+              </div>
+            )}
+            <div className="px-4 py-4 shrink-0">
+              <span className="inline-block text-[9px] font-black uppercase tracking-widest text-primary mb-1">{latestArticle.category}</span>
+              <h3 className="text-lg font-black text-[#313131] line-clamp-3 leading-snug group-hover:text-primary transition-colors mb-2">
+                {latestArticle.title}
+              </h3>
+              {latestArticle.excerpt && (
+                <p className="text-xs text-secondary line-clamp-2 leading-relaxed mb-2">{latestArticle.excerpt}</p>
+              )}
+              <span className="text-[10px] text-secondary">{latestArticle.date}</span>
+            </div>
+          </Link>
+        )}
+      </section>
+
+      {/* Por Categoria — faixa horizontal */}
+      {categoryArticles.length > 0 && (
+        <section>
+          <div className="flex items-center gap-2 mb-3">
+            <div className="w-2 h-2 rounded-full bg-primary shrink-0" />
             <h2 className="text-sm font-black uppercase tracking-widest">Por Categoria</h2>
           </div>
-          <div className="flex flex-col divide-y divide-border">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {categoryArticles.map(article => (
               <Link
                 key={article.id}
                 to={`/article/${article.slug || article.id}`}
-                className="group flex items-start gap-3 py-3 first:pt-0 last:pb-0 hover:bg-[#fafafa] -mx-2 px-2 rounded-lg transition-colors"
+                className="group flex flex-col rounded-xl border border-border bg-surface overflow-hidden hover:border-primary transition-colors"
               >
-                {article.image && (
-                  <div className="shrink-0 w-16 h-14 rounded-md overflow-hidden bg-[#e8e8e8]">
+                {article.image ? (
+                  <div className="aspect-[4/3] overflow-hidden bg-[#e8e8e8]">
                     <img src={article.image} alt={article.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                   </div>
+                ) : (
+                  <div className="aspect-[4/3] bg-primary/5 flex items-center justify-center">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-primary">{article.category}</span>
+                  </div>
                 )}
-                <div className="flex-1 min-w-0">
-                  <span className="inline-block text-[9px] font-black uppercase tracking-widest text-primary mb-0.5">{article.category}</span>
-                  <h4 className="text-xs font-semibold text-[#313131] line-clamp-2 leading-snug group-hover:text-primary transition-colors">
+                <div className="p-2.5 flex flex-col gap-0.5">
+                  <span className="text-[9px] font-black uppercase tracking-widest text-primary">{article.category}</span>
+                  <h4 className="text-xs font-bold text-[#313131] line-clamp-2 leading-snug group-hover:text-primary transition-colors">
                     {article.title}
                   </h4>
-                  <span className="text-[10px] text-secondary mt-0.5 block">{article.date}</span>
+                  <span className="text-[10px] text-secondary mt-0.5">{article.date}</span>
                 </div>
               </Link>
             ))}
-            {categoryArticles.length === 0 && (
-              <p className="text-secondary text-sm italic py-4">Nenhuma notícia disponível.</p>
-            )}
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Clima + Mais Lidas compacto — só mobile/tablet */}
       <MobileWidgetsStrip articles={articles} />
@@ -470,6 +734,7 @@ export default function Home() {
           <SectionCarousel
             key={section.id}
             section={section}
+            pool={poolArticles}
             formatArticle={formatArticle}
             getSectionTitle={getSectionTitle}
           />

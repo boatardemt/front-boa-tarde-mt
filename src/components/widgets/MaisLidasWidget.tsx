@@ -12,17 +12,28 @@ export default function MaisLidasWidget() {
   if (top5.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-border bg-surface p-4">
-      <p className="text-[10px] font-black uppercase tracking-widest text-primary mb-3">🔥 Mais Lidas</p>
-      <div className="flex flex-col gap-3">
+    <div className="border-t-2 border-primary pt-3">
+      <p className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-3">Mais lidas</p>
+      <div className="flex flex-col">
         {top5.map((a, i) => (
-          <Link key={a.id} to={`/article/${a.slug}`} className="flex gap-2.5 group">
-            <span className={`shrink-0 text-sm font-black leading-tight mt-0.5 ${i < 2 ? 'text-primary' : 'text-[#d9d9d9]'}`}>
+          <Link
+            key={a.id}
+            to={`/article/${a.slug}`}
+            className="group flex gap-3 py-2.5 border-b border-border/60 last:border-0"
+          >
+            <span className={`shrink-0 text-xl font-black leading-none mt-0.5 tabular-nums ${
+              i === 0 ? 'text-primary' : 'text-border'
+            }`}>
               {i + 1}
             </span>
-            <span className="text-xs font-semibold text-[#313131] line-clamp-2 group-hover:text-primary transition-colors leading-relaxed">
-              {a.title}
-            </span>
+            <div className="min-w-0">
+              <p className="text-[12px] font-bold leading-snug text-foreground group-hover:text-primary transition-colors line-clamp-2">
+                {a.title}
+              </p>
+              {a.categories?.[0] && (
+                <p className="text-[10px] text-secondary mt-0.5">{a.categories[0].name}</p>
+              )}
+            </div>
           </Link>
         ))}
       </div>

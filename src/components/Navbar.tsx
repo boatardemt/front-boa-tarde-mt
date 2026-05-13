@@ -28,12 +28,16 @@ export default function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-50 w-full border-b border-border bg-surface/80 backdrop-blur-md">
-        <div className="container mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-6">
-          <div className="flex items-center gap-8">
-            <Link to="/" className="flex items-center" onClick={(e) => { handleLinkClick(e, '/'); setIsMobileMenuOpen(false); }}>
+        <div className="container mx-auto flex h-20 max-w-6xl items-center justify-between px-4 md:px-6">
+          <div className="flex items-center gap-6 md:gap-8">
+            <Link to="/" className="flex items-center gap-3" onClick={(e) => { handleLinkClick(e, '/'); setIsMobileMenuOpen(false); }}>
               <img src="/logo.png" alt="Boa Tarde MT" className="h-14 w-auto object-contain" />
+              <div className="hidden sm:flex flex-col leading-tight">
+                <span className="text-base font-black text-foreground tracking-tight">Boa Tarde</span>
+                <span className="text-base font-black text-primary tracking-tight -mt-0.5">Mato Grosso</span>
+              </div>
             </Link>
-            <nav className="hidden h-16 items-center gap-6 md:flex">
+            <nav className="hidden h-20 items-center gap-6 md:flex">
               <Link to="/" onClick={(e) => handleLinkClick(e, '/')} className={`flex h-full items-center text-sm font-medium transition-colors hover:text-primary ${location.pathname === '/' ? 'text-primary border-b-2 border-primary' : 'text-secondary'}`}>
                 Início
               </Link>
@@ -76,7 +80,7 @@ export default function Navbar() {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            className="md:hidden sticky top-16 z-40 w-full overflow-hidden border-b border-border bg-surface shadow-lg"
+            className="md:hidden sticky top-20 z-40 w-full overflow-hidden border-b border-border bg-surface shadow-lg"
           >
             <div className="flex flex-col p-4 gap-4">
               <div className="relative">

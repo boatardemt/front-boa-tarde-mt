@@ -28,30 +28,29 @@ export default function ClimaWidget() {
     staleTime: 10 * 60 * 1000,
   });
 
-  if (isLoading) {
-    return (
-      <div className="rounded-xl border border-border bg-surface p-5 animate-pulse">
-        <div className="h-3 w-16 bg-[#e8e8e8] rounded mb-3" />
-        <div className="h-7 w-14 bg-[#e8e8e8] rounded mb-2" />
-        <div className="h-3 w-20 bg-[#e8e8e8] rounded" />
-      </div>
-    );
-  }
-
-  if (!data?.current) return null;
+  if (isLoading || !data?.current) return null;
 
   const { temperature_2m, weathercode, relativehumidity_2m } = data.current;
+  const temp = Math.round(temperature_2m);
 
   return (
-    <div className="rounded-xl border border-border bg-surface p-5">
-      <p className="text-xs font-black uppercase tracking-widest text-primary mb-3">Clima · Cuiabá</p>
-      <div className="flex items-center gap-2 mb-1.5">
-        <span className="text-5xl leading-none">{WMO_EMOJI[weathercode] ?? '🌡️'}</span>
-        <span className="text-4xl font-black text-[#313131] leading-none">{Math.round(temperature_2m)}°C</span>
+    <div className="border-t-2 border-primary pt-3">
+      <p className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-2.5">Tempo agora</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="flex items-baseline gap-1">
+            <span className="text-3xl font-black text-foreground leading-none">{temp}°</span>
+            <span className="text-sm font-bold text-secondary">C</span>
+          </div>
+          <p className="text-[11px] text-secondary mt-0.5 leading-tight">
+            {WMO_LABEL[weathercode] ?? '—'}
+          </p>
+          <p className="text-[10px] text-secondary/70 mt-0.5">
+            Cuiabá · {relativehumidity_2m}% umid.
+          </p>
+        </div>
+        <span className="text-6xl leading-none opacity-90">{WMO_EMOJI[weathercode] ?? '🌡️'}</span>
       </div>
-      <p className="text-xs text-secondary leading-tight truncate">
-        {WMO_LABEL[weathercode] ?? 'Cuiabá'} · {relativehumidity_2m}% 💧
-      </p>
     </div>
   );
 }

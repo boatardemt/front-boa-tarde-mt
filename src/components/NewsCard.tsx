@@ -43,7 +43,7 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
           <span className="mb-2 inline-block rounded bg-primary px-2 py-0.5 text-xs font-bold uppercase text-white shadow-md">
             {article.category}
           </span>
-          <h2 className="text-xl font-black text-white leading-tight md:text-3xl" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
+          <h2 className="text-2xl font-black text-white leading-tight md:text-4xl" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}>
             {article.title}
           </h2>
           {article.excerpt && (
@@ -60,7 +60,7 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
     return (
       <Link to={`/article/${article.slug || article.id}`} className="group flex items-start gap-4 border-b border-border py-4 transition-colors last:border-0 hover:bg-[#e8e8e8]/50 px-2 rounded-lg">
         <div>
-          <h4 className="line-clamp-2 text-sm font-semibold transition-colors group-hover:text-primary">
+          <h4 className="line-clamp-2 text-base font-semibold transition-colors group-hover:text-primary">
             {article.title}
           </h4>
           <span className="mt-1 text-[11px] text-secondary">
@@ -91,7 +91,7 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
         <span className="mb-1 text-xs font-bold uppercase tracking-wider text-primary">
           {article.category}
         </span>
-        <h3 className="mb-2 line-clamp-2 text-lg font-semibold transition-colors group-hover:text-primary">
+        <h3 className="mb-2 line-clamp-2 text-xl font-bold transition-colors group-hover:text-primary">
           {article.title}
         </h3>
         <p className="line-clamp-3 flex-1 text-sm text-secondary">

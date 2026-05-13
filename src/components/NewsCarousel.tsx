@@ -20,53 +20,53 @@ interface NewsCarouselProps {
 export default function NewsCarousel({ title, articles, viewAllLink, viewAllText = "Ver tudo →", viewAllLinks }: NewsCarouselProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const scrollLeft = () => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollBy({ left: -300, behavior: 'smooth' });
-    }
-  };
-
-  const scrollRight = () => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollBy({ left: 300, behavior: 'smooth' });
-    }
-  };
+  const scrollLeft = () => scrollRef.current?.scrollBy({ left: -300, behavior: 'smooth' });
+  const scrollRight = () => scrollRef.current?.scrollBy({ left: 300, behavior: 'smooth' });
 
   if (!articles || articles.length === 0) return null;
 
   return (
     <section className="relative">
-      <div className="mb-6 flex items-end justify-between border-b border-border pb-2">
-        <div className="flex items-center gap-2 px-1">
-          <div className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
-          <h2 className="text-2xl font-black uppercase tracking-tight">{title}</h2>
+      {/* Header */}
+      <div className="mb-6 flex items-end justify-between pb-2 border-b-2 border-primary">
+        <div className="flex items-center gap-2.5 px-1">
+          <span className="relative flex h-2.5 w-2.5 shrink-0">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60" />
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary" />
+          </span>
+          <h2 className="text-2xl font-black uppercase tracking-tight text-primary">
+            {title}
+          </h2>
         </div>
         {viewAllLinks && viewAllLinks.length > 0 ? (
           <div className="flex items-center gap-3">
             {viewAllLinks.map(l => (
-              <Link key={l.href} to={l.href} className="text-sm font-medium text-primary hover:underline">
+              <Link key={l.href} to={l.href}
+                className="text-sm font-bold text-primary hover:opacity-80 transition-opacity">
                 {l.label} →
               </Link>
             ))}
           </div>
         ) : viewAllLink ? (
-          <Link to={viewAllLink} className="text-sm font-medium text-primary hover:underline">
+          <Link to={viewAllLink}
+            className="text-sm font-bold text-primary hover:opacity-80 transition-opacity">
             {viewAllText}
           </Link>
         ) : null}
       </div>
-      
+
       <div className="relative group">
-        <button 
+        {/* Left arrow */}
+        <button
           onClick={scrollLeft}
-          className="absolute left-0 top-1/2 -translate-y-1/2 -ml-4 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-foreground hover:text-primary hover:border-primary transition-all opacity-0 group-hover:opacity-100"
+          className="absolute left-0 top-1/2 -translate-y-1/2 -ml-4 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-secondary transition-all opacity-0 group-hover:opacity-100 hover:bg-primary hover:border-transparent hover:text-white"
         >
           <ChevronLeft className="h-6 w-6" />
         </button>
 
-        <div 
+        <div
           ref={scrollRef}
-          className="flex gap-6 overflow-x-auto snap-x snap-mandatory scrollbar-hide pb-4 pt-2 -mx-4 px-4 md:mx-0 md:px-0"
+          className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-4 pt-2 -mx-4 px-4 md:mx-0 md:px-0"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {articles.map((article) => (
@@ -76,18 +76,16 @@ export default function NewsCarousel({ title, articles, viewAllLink, viewAllText
           ))}
         </div>
 
-        <button 
+        {/* Right arrow */}
+        <button
           onClick={scrollRight}
-          className="absolute right-0 top-1/2 -translate-y-1/2 -mr-4 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-foreground hover:text-primary hover:border-primary transition-all opacity-0 group-hover:opacity-100"
+          className="absolute right-0 top-1/2 -translate-y-1/2 -mr-4 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-secondary transition-all opacity-0 group-hover:opacity-100 hover:bg-primary hover:border-transparent hover:text-white"
         >
           <ChevronRight className="h-6 w-6" />
         </button>
       </div>
-      <style>{`
-        .scrollbar-hide::-webkit-scrollbar {
-            display: none;
-        }
-      `}</style>
+
+      <style>{`.scrollbar-hide::-webkit-scrollbar{display:none}`}</style>
     </section>
   );
 }

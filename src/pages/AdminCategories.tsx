@@ -6,15 +6,31 @@ import * as Icons from 'lucide-react';
 import { createCategory, updateCategory, deleteCategory } from '../services/categoryService';
 import toast from 'react-hot-toast';
 
-const ICON_NAMES = [
-  'Activity', 'AlertTriangle', 'Anchor', 'Aperture', 'Award', 'Banknote', 'Bell', 'Bluetooth', 'Book', 'Bookmark', 'Briefcase', 'Calendar', 'Camera', 'Car', 'Cast', 'Check', 'Cloud', 'Coffee', 'Crosshair', 'Database', 'Droplet', 'Eye', 'Feather', 'Film', 'Flag', 'Folder', 'Gavel', 'Gift', 'Globe', 'Headphones', 'Heart', 'Image', 'Key', 'Laptop', 'LayoutGrid', 'Leaf', 'Lock', 'Mail', 'Map', 'MessageSquare', 'Mic', 'Microscope', 'Moon', 'Music', 'Navigation', 'Newspaper', 'Package', 'Palette', 'PenTool', 'Phone', 'Plane', 'Radio', 'Rocket', 'Scissors', 'Search', 'Shield', 'ShoppingBag', 'Smile', 'Speaker', 'Star', 'Sun', 'Target', 'Theater', 'Thermometer', 'Trash', 'Trophy', 'Truck', 'Tv', 'Umbrella', 'User', 'Video', 'Watch', 'Wifi', 'Wind', 'Zap',
-  'FileText', 'BookOpen', 'TrendingUp', 'Share2', 'MonitorPlay', 'Rss', 'Megaphone', 'Tags', 'Edit', 'Type', 'Compass', 'Clock', 'FileEdit', 'MessageCircle', 'Archive', 'Hash', 'Users', 'Send', 'Info', 'Pin', 'HeartPulse', 'DollarSign', 'Percent', 'PieChart', 'BarChart', 'BarChart2', 'TrendingDown', 'Cpu', 'Zap', 'Terminal', 'Code', 'Gamepad2', 'Music2', 'Shirt', 'Utensils', 'Pizza', 'Bus', 'Train', 'Ship', 'Carrot', 'Dumbbell', 'Stethoscope', 'Pill', 'School', 'Library', 'Microphone', 'CameraVideo'
-].sort();
+const ALL_ICON_NAMES = Object.keys(Icons)
+  .filter(key => /^[A-Z]/.test(key) && !key.endsWith('Icon') && !!(Icons as any)[key]?.render)
+  .sort();
+
+const POPULAR_ICONS = [
+  'Newspaper','Tv','Radio','Mic','Video','Camera','Globe','Map','Navigation',
+  'TrendingUp','BarChart2','DollarSign','Briefcase','Landmark','ShoppingBag',
+  'Heart','HeartPulse','Stethoscope','Pill','Dumbbell',
+  'Car','Plane','Bus','Train','Truck',
+  'Cpu','Wifi','Code','Terminal','Smartphone','Laptop',
+  'Book','BookOpen','School','Library','GraduationCap',
+  'Music','Music2','Headphones','Film','Theater',
+  'Utensils','Coffee','Pizza','Leaf','Sun','Moon','Cloud','Droplet',
+  'Users','User','MessageSquare','MessageCircle','Mail','Send',
+  'Star','Trophy','Award','Target','Flag','Zap','Rocket','Shield',
+  'Clock','Calendar','Search','Settings','LayoutGrid','Folder',
+].filter(name => ALL_ICON_NAMES.includes(name));
+
+const MAX_SEARCH_RESULTS = 100;
 
 export default function AdminCategories() {
   const { categories, setCategories, refetch } = useCategories();
   const [editingId, setEditingId] = useState<string | number | null>(null);
   
+  const [deleteConfirm, setDeleteConfirm] = useState<{ id: string | number; name: string } | null>(null);
   const [isIconModalOpen, setIsIconModalOpen] = useState(false);
   const [iconSearchTerm, setIconSearchTerm] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -31,9 +47,15 @@ export default function AdminCategories() {
   });
 
   const filteredIcons = useMemo(() => {
-    if (!iconSearchTerm) return ICON_NAMES;
+    if (!iconSearchTerm) return POPULAR_ICONS;
     const lower = iconSearchTerm.toLowerCase();
-    return ICON_NAMES.filter(name => name.toLowerCase().includes(lower));
+    return ALL_ICON_NAMES.filter(name => name.toLowerCase().includes(lower)).slice(0, MAX_SEARCH_RESULTS);
+  }, [iconSearchTerm]);
+
+  const filteredTotal = useMemo(() => {
+    if (!iconSearchTerm) return ALL_ICON_NAMES.length;
+    const lower = iconSearchTerm.toLowerCase();
+    return ALL_ICON_NAMES.filter(name => name.toLowerCase().includes(lower)).length;
   }, [iconSearchTerm]);
 
   const handleEdit = (category: Category) => {
@@ -291,7 +313,7 @@ export default function AdminCategories() {
                       <button type="button" onClick={(e) => { e.preventDefault(); handleEdit(category); }} className="p-1.5 text-secondary hover:text-primary hover:bg-primary/10 rounded transition-colors" title="Editar">
                         <Edit2 className="w-4 h-4" />
                       </button>
-                      <button type="button" onClick={(e) => { e.preventDefault(); handleDelete(category.id); }} className="p-1.5 text-secondary hover:text-red-500 hover:bg-red-500/10 rounded transition-colors" title="Excluir">
+                      <button type="button" onClick={(e) => { e.preventDefault(); setDeleteConfirm({ id: category.id, name: category.name }); }} className="p-1.5 text-secondary hover:text-red-500 hover:bg-red-500/10 rounded transition-colors" title="Excluir">
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
@@ -325,21 +347,30 @@ export default function AdminCategories() {
                 <X className="w-5 h-5"/>
               </button>
             </div>
-            <div className="p-4 border-b border-border relative">
-               <Search className="w-4 h-4 absolute left-7 top-1/2 -translate-y-1/2 text-secondary" />
-               <input 
-                 type="text" 
-                 placeholder="Buscar ícone (em inglês, ex: car, house)..." 
-                 value={iconSearchTerm}
-                 onChange={e => setIconSearchTerm(e.target.value)}
-                 className="w-full rounded-md border border-border bg-background pl-10 pr-4 py-2 focus:border-primary focus:outline-none text-sm"
-                 autoFocus
-               />
+            <div className="p-4 border-b border-border relative flex flex-col gap-2">
+               <div className="relative">
+                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-secondary" />
+                 <input
+                   type="text"
+                   placeholder="Buscar ícone em inglês (ex: car, house, news, chart)..."
+                   value={iconSearchTerm}
+                   onChange={e => setIconSearchTerm(e.target.value)}
+                   className="w-full rounded-md border border-border bg-background pl-10 pr-4 py-2 focus:border-primary focus:outline-none text-sm"
+                   autoFocus
+                 />
+               </div>
+               <p className="text-[11px] text-secondary">
+                 {iconSearchTerm
+                   ? `${filteredTotal} resultado${filteredTotal !== 1 ? 's' : ''}${filteredTotal > MAX_SEARCH_RESULTS ? ` — mostrando ${MAX_SEARCH_RESULTS}` : ''}`
+                   : `${ALL_ICON_NAMES.length} ícones disponíveis. Pesquise para encontrar qualquer um.`
+                 }
+               </p>
             </div>
             <div className="overflow-y-auto p-4 custom-scrollbar flex-1">
                <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
                  {filteredIcons.map(iconName => {
                    const IconComp = (Icons as any)[iconName] || Icons.Circle;
+                   const isSelected = formData.icon === iconName;
                    return (
                      <button
                        key={iconName}
@@ -349,11 +380,15 @@ export default function AdminCategories() {
                          setIsIconModalOpen(false);
                          setIconSearchTerm('');
                        }}
-                       className="flex flex-col items-center justify-center p-3 gap-2 rounded-lg border border-transparent hover:border-border hover:bg-surface-container transition-all"
+                       className={`flex flex-col items-center justify-center p-3 gap-2 rounded-lg border transition-all ${
+                         isSelected
+                           ? 'border-primary bg-primary/10 text-primary'
+                           : 'border-transparent hover:border-border hover:bg-surface-container text-secondary'
+                       }`}
                        title={iconName}
                      >
-                       <IconComp className="w-6 h-6 text-secondary" />
-                       <span className="text-[10px] text-secondary truncate w-full text-center">{iconName}</span>
+                       <IconComp className="w-6 h-6" />
+                       <span className="text-[10px] truncate w-full text-center">{iconName}</span>
                      </button>
                    );
                  })}
@@ -363,6 +398,45 @@ export default function AdminCategories() {
                    </div>
                  )}
                </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Confirmar Exclusão de Categoria */}
+      {deleteConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-surface w-full max-w-sm rounded-xl shadow-2xl border border-border p-6 flex flex-col gap-4">
+            <div className="flex items-start gap-3">
+              <div className="shrink-0 flex h-10 w-10 items-center justify-center rounded-full bg-red-100">
+                <Trash2 className="w-5 h-5 text-red-600" />
+              </div>
+              <div>
+                <h3 className="font-black text-base text-[#313131]">Excluir categoria?</h3>
+                <p className="text-sm text-secondary mt-1 leading-snug">
+                  "<span className="font-semibold text-[#313131]">{deleteConfirm.name}</span>" será removida permanentemente. Esta ação não pode ser desfeita.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-3 justify-end">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirm(null)}
+                className="px-4 py-2 rounded-md text-sm font-semibold text-secondary hover:bg-surface-container transition-colors border border-border"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const id = deleteConfirm.id;
+                  setDeleteConfirm(null);
+                  await handleDelete(id);
+                }}
+                className="px-4 py-2 rounded-md text-sm font-bold text-white bg-red-600 hover:bg-red-700 transition-colors"
+              >
+                Sim, excluir
+              </button>
             </div>
           </div>
         </div>

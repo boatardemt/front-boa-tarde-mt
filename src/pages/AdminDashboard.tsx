@@ -2,15 +2,45 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { Article, User } from '../types';
 import { createArticle, updateArticle, deleteArticle } from '../services/articleService';
 import { getUsers, updateMe } from '../services/authService';
-import { useArticles, useCategories, useInvalidateData } from '../lib/store';
+import { useAdminArticles, useCategories, useInvalidateData } from '../lib/store';
 import { fileToBase64, isValidSlug, generateSlug } from '../lib/validators';
-import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2 } from 'lucide-react';
+import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import AdminCategories from './AdminCategories';
 import AdminHomeLayout from './AdminHomeLayout';
+import AdminListings from './AdminListings';
 import { useAuth } from '../lib/AuthContext';
 import toast from 'react-hot-toast';
+
+// Returns current datetime in Cuiabá as "YYYY-MM-DDTHH:MM" (datetime-local input format)
+function nowCuiaba(): string {
+  return new Date().toLocaleString('sv-SE', { timeZone: 'America/Cuiaba' }).replace(' ', 'T').slice(0, 16);
+}
+
+// Converts any date string to datetime-local format for the input
+function toDatetimeLocal(raw: string | null | undefined): string {
+  if (!raw) return nowCuiaba();
+  const sanitized = String(raw).replace(/(\.\d{3})\d+/, '$1');
+  const d = new Date(sanitized);
+  if (isNaN(d.getTime())) return nowCuiaba();
+  return d.toLocaleString('sv-SE', { timeZone: 'America/Cuiaba' }).replace(' ', 'T').slice(0, 16);
+}
+
+function fmtDate(raw: string | null | undefined): string {
+  if (!raw) return '';
+  const sanitized = String(raw).replace(/(\.\d{3})\d+/, '$1');
+  const d = new Date(sanitized);
+  if (isNaN(d.getTime())) return String(raw);
+  return d.toLocaleString('pt-BR', {
+    timeZone: 'America/Cuiaba',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).replace(',', ' ·');
+}
 
 const INITIAL_CONTENT_TEMPLATE = `
   <p>Escreva o parágrafo introdutório da notícia aqui. Ele deve responder as perguntas principais: quem, o quê, quando e onde.</p>
@@ -32,10 +62,31 @@ interface AdminArticleFormData {
   image: string;
   imageCaption: string;
   readTime?: string;
+  status: 'published' | 'draft' | 'private';
 }
 
+const AI_PROMPT_TEMPLATE = `Formate a notícia abaixo como JSON no seguinte formato exato:
+
+{
+  "title": "Título curto e direto",
+  "excerpt": "Resumo de 1 a 2 frases que aparece abaixo do título.",
+  "content": "<p>Primeiro parágrafo...</p><p>Segundo parágrafo...</p>",
+  "category": "Nome da categoria (ex: Política, Esportes, Tecnologia)",
+  "imageCaption": "Legenda da imagem principal (opcional)"
+}
+
+Regras:
+- title: máximo 100 caracteres
+- excerpt: máximo 200 caracteres, sem HTML
+- content: HTML simples com <p>, <strong>, <em>, <ul>, <li>, <h2>. Sem <html>, <body> ou <head>.
+- category: ex: Política, Economia, Esportes, Tecnologia, Saúde, Cultura, Segurança, Entretenimento
+- imageCaption: frase curta descrevendo a imagem (pode omitir se não houver)
+
+Notícia:
+[COLE O TEXTO AQUI]`;
+
 export default function AdminDashboard() {
-  const { articles, setArticles, refetch: refetchArticles } = useArticles();
+  const { articles, setArticles, refetch: refetchArticles } = useAdminArticles();
   const { categories, refetch: refetchCategories } = useCategories();
   const { invalidateArticles, invalidateFeed } = useInvalidateData();
   const { logout, user, refreshUser, updateUser } = useAuth();
@@ -47,7 +98,7 @@ export default function AdminDashboard() {
     getUsers().then(setUsers).catch(console.error);
   }, []);
   
-  const [activeTab, setActiveTab] = useState<'news' | 'categories' | 'layout'>('news');
+  const [activeTab, setActiveTab] = useState<'news' | 'categories' | 'layout' | 'listings'>('news');
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -106,6 +157,12 @@ export default function AdminDashboard() {
 
   const titleInputRef = useRef<HTMLInputElement>(null);
 
+  const [deleteConfirm, setDeleteConfirm] = useState<{ id: string | number; title: string } | null>(null);
+  const [isAiImportOpen, setIsAiImportOpen] = useState(false);
+  const [aiJsonInput, setAiJsonInput] = useState('');
+  const [aiJsonError, setAiJsonError] = useState('');
+  const [promptCopied, setPromptCopied] = useState(false);
+
   const getInitialFormData = (): AdminArticleFormData => ({
     title: '',
     excerpt: '',
@@ -113,10 +170,11 @@ export default function AdminDashboard() {
     author: user || '',
     authorRole: user?.role || 'Jornalista',
     authorImage: user?.avatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
-    date: new Date().toLocaleDateString('pt-BR'),
+    date: nowCuiaba(),
     category: categories[0]?.name || 'Mundo',
     image: '',
-    imageCaption: ''
+    imageCaption: '',
+    status: 'published',
   });
 
   const [formData, setFormData] = useState<AdminArticleFormData>(getInitialFormData);
@@ -156,10 +214,11 @@ export default function AdminDashboard() {
       author: article.author || '',
       authorRole: anyArticle.authorRole || '',
       authorImage: anyArticle.authorImage || '',
-      date: anyArticle.date || article.publishedAt || article.createdAt || new Date().toLocaleDateString('pt-BR'),
+      date: toDatetimeLocal(article.publishedAt || article.createdAt),
       category: article.categories?.[0]?.name || 'Mundo',
       image: article.coverImage || article.coverImageBase64 || '',
-      imageCaption: article.imageCaption || ''
+      imageCaption: article.imageCaption || '',
+      status: (article.status === 'private' || article.status === 'draft' ? article.status : 'published') as AdminArticleFormData['status'],
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -194,6 +253,34 @@ export default function AdminDashboard() {
     }, 0);
   };
 
+  const handleCopyPrompt = () => {
+    navigator.clipboard.writeText(AI_PROMPT_TEMPLATE);
+    setPromptCopied(true);
+    setTimeout(() => setPromptCopied(false), 2000);
+  };
+
+  const handleAiImport = () => {
+    try {
+      const json = JSON.parse(aiJsonInput.trim());
+      setFormData(prev => ({
+        ...prev,
+        title:        json.title        || prev.title,
+        excerpt:      json.excerpt      || prev.excerpt,
+        content:      json.content      || prev.content,
+        imageCaption: json.imageCaption || prev.imageCaption,
+        category: categories.find(c =>
+          c.name.toLowerCase() === (json.category || '').toLowerCase()
+        )?.name || json.category || prev.category,
+      }));
+      setIsAiImportOpen(false);
+      setAiJsonInput('');
+      setAiJsonError('');
+      toast.success('Formulário preenchido com sucesso!');
+    } catch {
+      setAiJsonError('JSON inválido. Verifique o formato e tente novamente.');
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -208,7 +295,7 @@ export default function AdminDashboard() {
         content: formData.content,
         // Backend usually expects category_id or categoryId
         slug,
-        status: 'published',
+        status: formData.status || 'published',
       };
       
       const currentCategory = categories.find(c => c.name === formData.category);
@@ -246,12 +333,10 @@ export default function AdminDashboard() {
         payload.author = formData.author;
       }
       
-      // Some backends expect date to be in YYYY-MM-DD format
-      if (payload.date && payload.date.includes('/')) {
-        const parts = payload.date.split('/');
-        if (parts.length === 3) {
-          payload.date = `${parts[2]}-${parts[1]}-${parts[0]}`;
-        }
+      // Convert datetime-local "YYYY-MM-DDTHH:MM" to full ISO string (Cuiabá = UTC-4)
+      if (payload.date && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(payload.date)) {
+        payload.date = new Date(payload.date + ':00-04:00').toISOString();
+        payload.publishedAt = payload.date;
       }
 
       // Remove undefined or empty strings that might cause validation errors
@@ -328,15 +413,30 @@ export default function AdminDashboard() {
 
   const quillRef = useRef<any>(null);
 
+  const formats = [
+    'header', 'font', 'size',
+    'bold', 'italic', 'underline', 'strike',
+    'color', 'background',
+    'script',
+    'align',
+    'list', 'bullet', 'indent',
+    'blockquote', 'code-block',
+    'link', 'image', 'video',
+  ];
+
   const modules = useMemo(() => {
     return {
       toolbar: {
         container: [
-          [{ 'header': [1, 2, 3, false] }],
+          [{ 'header': [1, 2, 3, 4, false] }],
           ['bold', 'italic', 'underline', 'strike'],
-          [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-          ['link', 'image', 'blockquote'],
-          ['clean']
+          [{ 'color': [] }, { 'background': [] }],
+          [{ 'align': [] }],
+          [{ 'list': 'ordered' }, { 'list': 'bullet' }, { 'indent': '-1' }, { 'indent': '+1' }],
+          [{ 'script': 'sub' }, { 'script': 'super' }],
+          ['blockquote', 'code-block'],
+          ['link', 'image', 'video'],
+          ['clean'],
         ],
         handlers: {
           image: () => {
@@ -387,7 +487,7 @@ export default function AdminDashboard() {
   return (
     <div className="flex flex-col w-full h-full">
       {/* Tabs */}
-      <div className="bg-surface border-b border-border shadow-sm sticky top-16 z-20">
+      <div className="bg-surface border-b border-border shadow-sm sticky top-20 z-20">
         <div className="w-full max-w-7xl mx-auto px-4 md:px-6 flex justify-between items-center">
           <div className="flex gap-8">
             <button
@@ -419,6 +519,15 @@ export default function AdminDashboard() {
             >
               <LayoutTemplate className="w-5 h-5" />
               Layout da Home
+            </button>
+            <button
+              onClick={() => setActiveTab('listings')}
+              className={`py-4 flex items-center gap-2 font-bold transition-colors border-b-2 ${
+                activeTab === 'listings' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
+              }`}
+            >
+              <ShoppingBag className="w-5 h-5" />
+              Anúncios
             </button>
           </div>
           <div className="flex items-center gap-4">
@@ -457,6 +566,10 @@ export default function AdminDashboard() {
         <div className="mt-8">
           <AdminHomeLayout />
         </div>
+      ) : activeTab === 'listings' ? (
+        <div className="mt-8 w-full max-w-7xl mx-auto px-4 md:px-6">
+          <AdminListings />
+        </div>
       ) : (
         <div className="flex flex-col lg:flex-row gap-8 mt-8 pb-8 w-full max-w-7xl mx-auto px-4 md:px-6">
           <div className="flex-1 min-w-0 rounded-lg border border-border bg-surface p-6 shadow-lg h-fit">
@@ -465,6 +578,15 @@ export default function AdminDashboard() {
             </h2>
             
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              <button
+                type="button"
+                onClick={() => setIsAiImportOpen(true)}
+                className="flex items-center gap-2 self-start rounded-lg border border-dashed border-primary/50 bg-primary/5 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/10 transition-colors"
+              >
+                <Sparkles className="w-4 h-4" />
+                Importar via IA
+              </button>
+
               <div>
                 <label className="block text-sm font-medium text-[#313131] mb-1">Título</label>
                 <input 
@@ -504,16 +626,66 @@ export default function AdminDashboard() {
                   </select>
                 </div>
                 <div className="flex-1">
-                  <label className="block text-sm font-medium text-[#313131] mb-1">Data</label>
-                  <input 
-                    required
-                    type="text" 
-                    value={formData.date || ''} 
-                    onChange={e => setFormData(prev => ({...prev, date: e.target.value}))}
-                    className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
-                    placeholder="Ex: 24 de Out, 2024"
-                  />
+                  <label className="block text-sm font-medium text-[#313131] mb-1">Data e Hora</label>
+                  <div className="flex gap-2">
+                    <input
+                      required
+                      type="date"
+                      value={formData.date ? formData.date.slice(0, 10) : nowCuiaba().slice(0, 10)}
+                      max={nowCuiaba().slice(0, 10)}
+                      onChange={e => {
+                        const newDate = e.target.value;
+                        if (!newDate) return;
+                        const todayDate = nowCuiaba().slice(0, 10);
+                        const nowTime = nowCuiaba().slice(11, 16);
+                        const curTime = formData.date ? formData.date.slice(11, 16) : nowTime;
+                        const clampedTime = newDate === todayDate && curTime > nowTime ? nowTime : curTime;
+                        setFormData(prev => ({ ...prev, date: newDate + 'T' + clampedTime }));
+                      }}
+                      className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                    />
+                    <input
+                      required
+                      type="time"
+                      value={formData.date ? formData.date.slice(11, 16) : nowCuiaba().slice(11, 16)}
+                      max={
+                        (formData.date ? formData.date.slice(0, 10) : nowCuiaba().slice(0, 10)) === nowCuiaba().slice(0, 10)
+                          ? nowCuiaba().slice(11, 16)
+                          : '23:59'
+                      }
+                      onChange={e => {
+                        const newTime = e.target.value;
+                        if (!newTime) return;
+                        const dateOnly = formData.date ? formData.date.slice(0, 10) : nowCuiaba().slice(0, 10);
+                        const todayDate = nowCuiaba().slice(0, 10);
+                        if (dateOnly === todayDate && newTime > nowCuiaba().slice(11, 16)) return;
+                        setFormData(prev => ({ ...prev, date: dateOnly + 'T' + newTime }));
+                      }}
+                      className="w-28 rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setFormData(prev => ({ ...prev, date: nowCuiaba() }))}
+                      className="shrink-0 rounded-md border border-border bg-background px-3 py-2 text-xs font-semibold text-secondary hover:border-primary hover:text-primary transition-colors"
+                      title="Usar data e hora atual de Cuiabá"
+                    >
+                      Agora
+                    </button>
+                  </div>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[#313131] mb-1">Visibilidade</label>
+                <select
+                  value={formData.status || 'published'}
+                  onChange={e => setFormData(prev => ({ ...prev, status: e.target.value as AdminArticleFormData['status'] }))}
+                  className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
+                >
+                  <option value="published">Publicado</option>
+                  <option value="draft">Rascunho</option>
+                  <option value="private">Privado</option>
+                </select>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-4">
@@ -572,16 +744,16 @@ export default function AdminDashboard() {
                 />
               </div>
 
-              <div className="mb-12 sm:mb-10">
+              <div>
                 <label className="block text-sm font-medium text-[#313131] mb-1">Conteúdo</label>
-                <div className="h-64 sm:h-80 overflow-hidden">
+                <div className="rounded-md border border-border overflow-hidden">
                   <ReactQuill
                     ref={quillRef}
-                    theme="snow" 
-                    value={formData.content || ''} 
-                    onChange={(val) => setFormData(prev => ({...prev, content: val}))} 
+                    theme="snow"
+                    value={formData.content || ''}
+                    onChange={(val) => setFormData(prev => ({...prev, content: val}))}
                     modules={modules}
-                    style={{ height: '100%' }}
+                    formats={formats}
                   />
                 </div>
               </div>
@@ -640,6 +812,13 @@ export default function AdminDashboard() {
                       </nav>
 
                       <header className="mb-8">
+                        {formData.status !== 'published' && (
+                          <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold mb-3 ${
+                            formData.status === 'draft' ? 'bg-zinc-100 text-zinc-600' : 'bg-amber-100 text-amber-700'
+                          }`}>
+                            {formData.status === 'draft' ? 'Rascunho' : 'Privado'}
+                          </span>
+                        )}
                         <h1 className="mb-4 text-2xl font-black leading-tight sm:text-3xl md:text-4xl lg:text-5xl">{formData.title || 'Título da Notícia'}</h1>
                         <p className="mb-8 text-lg text-secondary sm:text-xl md:text-2xl">{formData.excerpt || 'Resumo da notícia...'}</p>
                         
@@ -727,7 +906,7 @@ export default function AdminDashboard() {
           <aside className="w-full lg:w-96 flex flex-col gap-4">
             <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold">Notícias Publicadas</h3>
+                <h3 className="text-lg font-bold">Todas as Notícias</h3>
                 <button type="button" onClick={clearForm} className="flex items-center gap-1 text-xs font-bold bg-primary text-white px-3 py-1.5 rounded hover:bg-primary/90 transition-colors">
                   <Plus className="w-4 h-4"/> Nova
                 </button>
@@ -749,21 +928,37 @@ export default function AdminDashboard() {
               <div className="flex flex-col gap-4 max-h-[800px] overflow-y-auto pr-2 custom-scrollbar">
                 {sortedArticles.map((article) => (
                   <div key={article.id} className="flex flex-col gap-2 p-3 rounded-lg border border-border bg-background hover:border-primary/50 transition-colors">
-                    <div className="flex justify-between items-start gap-2">
-                      <h4 className="font-bold text-sm leading-tight line-clamp-2" title={article.title}>{article.title}</h4>
+                    {/* Título + botões */}
+                    <div className="flex items-start gap-2">
+                      <h4 className="flex-1 min-w-0 font-bold text-sm leading-snug line-clamp-2" title={article.title}>{article.title}</h4>
                       <div className="flex gap-1 shrink-0">
                         <button type="button" onClick={(e) => { e.preventDefault(); handleEdit(article); }} className="p-1.5 text-secondary hover:text-primary hover:bg-primary/10 rounded transition-colors" title="Editar">
                           <Edit2 className="w-4 h-4" />
                         </button>
-                        <button type="button" onClick={(e) => { e.preventDefault(); handleDelete(article.id); }} className="p-1.5 text-secondary hover:text-red-500 hover:bg-red-500/10 rounded transition-colors" title="Excluir">
+                        <button type="button" onClick={(e) => { e.preventDefault(); setDeleteConfirm({ id: article.id, title: article.title }); }} className="p-1.5 text-secondary hover:text-red-500 hover:bg-red-500/10 rounded transition-colors" title="Excluir">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between mt-auto">
+                    {/* Badges */}
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-1.5 py-0.5 rounded">{article.categories?.[0]?.name || 'Notícias'}</span>
-                      <span className="text-[10px] text-secondary">{(article as any).date || new Date(article.publishedAt || article.createdAt || new Date()).toLocaleDateString('pt-BR')}</span>
+                      <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
+                        article.status === 'published'  ? 'text-green-700 bg-green-100' :
+                        article.status === 'draft'      ? 'text-zinc-500 bg-zinc-100'   :
+                        article.status === 'private'    ? 'text-amber-700 bg-amber-100' :
+                        article.status === 'archived'   ? 'text-red-600 bg-red-100'     :
+                                                          'text-zinc-400 bg-zinc-50'
+                      }`}>
+                        {article.status === 'published' ? 'Publicado' :
+                         article.status === 'draft'     ? 'Rascunho'  :
+                         article.status === 'private'   ? 'Privado'   :
+                         article.status === 'archived'  ? 'Arquivado' :
+                         article.status || 'Desconhecido'}
+                      </span>
                     </div>
+                    {/* Data — linha própria, nunca some */}
+                    <span className="text-[10px] text-secondary">{fmtDate(article.publishedAt || article.createdAt)}</span>
                   </div>
                 ))}
                 {sortedArticles.length === 0 && (
@@ -774,6 +969,118 @@ export default function AdminDashboard() {
           </aside>
         </div>
       )}
+      {/* Modal Confirmar Exclusão de Notícia */}
+      {deleteConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-surface w-full max-w-sm rounded-xl shadow-2xl border border-border p-6 flex flex-col gap-4">
+            <div className="flex items-start gap-3">
+              <div className="shrink-0 flex h-10 w-10 items-center justify-center rounded-full bg-red-100">
+                <Trash2 className="w-5 h-5 text-red-600" />
+              </div>
+              <div>
+                <h3 className="font-black text-base text-[#313131]">Excluir notícia?</h3>
+                <p className="text-sm text-secondary mt-1 leading-snug">
+                  "<span className="font-semibold text-[#313131]">{deleteConfirm.title}</span>" será removida permanentemente. Esta ação não pode ser desfeita.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-3 justify-end">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirm(null)}
+                className="px-4 py-2 rounded-md text-sm font-semibold text-secondary hover:bg-surface-container transition-colors border border-border"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const id = deleteConfirm.id;
+                  setDeleteConfirm(null);
+                  await handleDelete(id);
+                }}
+                className="px-4 py-2 rounded-md text-sm font-bold text-white bg-red-600 hover:bg-red-700 transition-colors"
+              >
+                Sim, excluir
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Importar via IA */}
+      {isAiImportOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="bg-surface w-full max-w-2xl rounded-xl shadow-2xl flex flex-col max-h-[90vh]">
+            <div className="flex items-center justify-between p-5 border-b border-border">
+              <h3 className="font-bold text-lg flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-primary" />
+                Importar notícia via IA
+              </h3>
+              <button
+                type="button"
+                onClick={() => { setIsAiImportOpen(false); setAiJsonInput(''); setAiJsonError(''); }}
+                className="p-1.5 hover:bg-surface-container rounded-md transition-colors text-secondary"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto flex-1 p-5 flex flex-col gap-5">
+              <div>
+                <p className="text-xs font-black uppercase tracking-widest text-secondary mb-2">Passo 1 — Copie este prompt para sua IA</p>
+                <pre
+                  className="text-[11px] font-mono bg-zinc-50 border border-border rounded-lg p-3 whitespace-pre-wrap leading-relaxed cursor-text select-all text-[#313131] overflow-auto max-h-48"
+                  onClick={e => { const sel = window.getSelection(); const range = document.createRange(); range.selectNodeContents(e.currentTarget); sel?.removeAllRanges(); sel?.addRange(range); }}
+                >
+                  {AI_PROMPT_TEMPLATE}
+                </pre>
+                <button
+                  type="button"
+                  onClick={handleCopyPrompt}
+                  className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
+                >
+                  {promptCopied ? <><Check className="w-3.5 h-3.5" /> Copiado!</> : <><Copy className="w-3.5 h-3.5" /> Copiar prompt</>}
+                </button>
+              </div>
+
+              <div>
+                <p className="text-xs font-black uppercase tracking-widest text-secondary mb-2">Passo 2 — Cole o JSON da IA aqui</p>
+                <textarea
+                  value={aiJsonInput}
+                  onChange={e => { setAiJsonInput(e.target.value); setAiJsonError(''); }}
+                  rows={8}
+                  placeholder={'{\n  "title": "...",\n  "excerpt": "...",\n  "content": "<p>...</p>",\n  "category": "..."\n}'}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono focus:border-primary focus:outline-none resize-none"
+                />
+                {aiJsonError && (
+                  <p className="mt-1 text-xs text-red-500 font-medium">{aiJsonError}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 p-5 border-t border-border">
+              <button
+                type="button"
+                onClick={() => { setIsAiImportOpen(false); setAiJsonInput(''); setAiJsonError(''); }}
+                className="px-4 py-2 rounded-md text-sm font-semibold text-secondary hover:bg-surface-container transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleAiImport}
+                disabled={!aiJsonInput.trim()}
+                className="flex items-center gap-2 px-5 py-2 rounded-md bg-primary text-sm font-bold text-white hover:bg-primary/90 transition-colors disabled:opacity-50"
+              >
+                <Sparkles className="w-4 h-4" />
+                Preencher formulário
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal Profile Settings */}
       {isProfileModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">

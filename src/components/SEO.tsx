@@ -9,9 +9,9 @@ interface SEOProps {
   structuredData?: Record<string, any>;
 }
 
-const SITE_NAME = 'BoaTardeMT';
-const DEFAULT_DESCRIPTION = 'Portal de notícias de Mato Grosso. Acompanhe as últimas notícias de política, economia, esportes, cultura e muito mais do estado e do Brasil.';
-const BASE_URL = 'https://www.boatardemt.com';
+const SITE_NAME = import.meta.env.VITE_SITE_NAME || 'BoaTardeMT';
+const DEFAULT_DESCRIPTION = import.meta.env.VITE_SITE_DESCRIPTION || 'Portal de notícias de Mato Grosso. Acompanhe as últimas notícias de política, economia, esportes, cultura e muito mais do estado e do Brasil.';
+const BASE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
 
 export default function SEO({
   title = `${SITE_NAME} - Portal de Notícias de Mato Grosso`,

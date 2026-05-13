@@ -8,13 +8,13 @@ export default function Footer() {
           <img src="/logo.png" alt="Boa Tarde MT" className="h-14 w-auto object-contain" />
         </Link>
         <div className="flex flex-wrap items-center justify-center gap-4 text-secondary">
-          <Link to="#" className="hover:text-primary hover:underline transition-colors">Política de Privacidade</Link>
+          <Link to="/privacidade" className="hover:text-primary hover:underline transition-colors">Política de Privacidade</Link>
           <span className="hidden md:block">|</span>
-          <Link to="#" className="hover:text-primary hover:underline transition-colors">Termos de Serviço</Link>
+          <Link to="/termos" className="hover:text-primary hover:underline transition-colors">Termos de Uso</Link>
           <span className="hidden md:block">|</span>
-          <Link to="#" className="hover:text-primary hover:underline transition-colors">Fale Conosco</Link>
+          <Link to="/contato" className="hover:text-primary hover:underline transition-colors">Fale Conosco</Link>
           <span className="hidden md:block">|</span>
-          <Link to="#" className="hover:text-primary hover:underline transition-colors">Conselho Editorial</Link>
+          <Link to="/conselho-editorial" className="hover:text-primary hover:underline transition-colors">Conselho Editorial</Link>
         </div>
         <div className="flex flex-col items-center gap-2 text-secondary md:items-end">
           <span>© 2026 Boa Tarde MT. Todos os direitos reservados.</span>
