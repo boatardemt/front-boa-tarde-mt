@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Analytics } from '@vercel/analytics/react';
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
@@ -54,6 +54,12 @@ function PageWrapper({ children }: { children: React.ReactNode }) {
       {children}
     </motion.div>
   );
+}
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  return null;
 }
 
 function AppContent() {
@@ -117,6 +123,7 @@ export default function App() {
     <AuthProvider>
       <Toaster position="top-right" />
       <Router>
+        <ScrollToTop />
         <AppContent />
       </Router>
       <Analytics />
