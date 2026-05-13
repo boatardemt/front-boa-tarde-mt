@@ -1,0 +1,17 @@
+{
+  "name": "BoaTardeMT",
+  "short_name": "BoaTardeMT",
+  "description": "Portal de notícias de Mato Grosso",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#7c3aed",
+  "background_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

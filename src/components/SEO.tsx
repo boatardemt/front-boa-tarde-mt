@@ -9,37 +9,43 @@ interface SEOProps {
   structuredData?: Record<string, any>;
 }
 
-export default function SEO({ 
-  title = 'Boa Tarde MT - Notícias de Mato Grosso', 
-  description = 'As principais notícias de Mato Grosso, Brasil e Mundo.',
+const SITE_NAME = 'BoaTardeMT';
+const DEFAULT_DESCRIPTION = 'Portal de notícias de Mato Grosso. Acompanhe as últimas notícias de política, economia, esportes, cultura e muito mais do estado e do Brasil.';
+const BASE_URL = 'https://portal.boatardemt.com.br';
+
+export default function SEO({
+  title = `${SITE_NAME} - Portal de Notícias de Mato Grosso`,
+  description = DEFAULT_DESCRIPTION,
   type = 'website',
-  image = 'https://portal.boatardemt.com.br/og-image.jpg',
-  url = 'https://portal.boatardemt.com.br/',
+  image = `${BASE_URL}/logo.png`,
+  url = `${BASE_URL}/`,
   structuredData
 }: SEOProps) {
-  const siteTitle = title === 'Boa Tarde MT - Notícias de Mato Grosso' ? title : `${title} | Boa Tarde MT`;
+  const isHome = title === `${SITE_NAME} - Portal de Notícias de Mato Grosso`;
+  const siteTitle = isHome ? title : `${title} | ${SITE_NAME}`;
 
   return (
     <Helmet>
-      {/* Primeiras tags */}
       <title>{siteTitle}</title>
       <meta name="description" content={description} />
+      <link rel="canonical" href={url} />
 
-      {/* Open Graph / Facebook */}
+      {/* Open Graph */}
       <meta property="og:type" content={type} />
+      <meta property="og:site_name" content={SITE_NAME} />
       <meta property="og:url" content={url} />
       <meta property="og:title" content={siteTitle} />
       <meta property="og:description" content={description} />
       <meta property="og:image" content={image} />
 
       {/* Twitter */}
-      <meta property="twitter:card" content="summary_large_image" />
-      <meta property="twitter:url" content={url} />
-      <meta property="twitter:title" content={siteTitle} />
-      <meta property="twitter:description" content={description} />
-      <meta property="twitter:image" content={image} />
-      
-      {/* JSON-LD Structured Data */}
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:url" content={url} />
+      <meta name="twitter:title" content={siteTitle} />
+      <meta name="twitter:description" content={description} />
+      <meta name="twitter:image" content={image} />
+
+      {/* JSON-LD */}
       {structuredData && (
         <script type="application/ld+json">
           {JSON.stringify(structuredData)}

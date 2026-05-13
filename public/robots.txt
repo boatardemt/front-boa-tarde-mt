@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /admin
 
-Sitemap: https://ais-pre-2vk6z7pizvptba5fkfchn3-723186021802.us-east1.run.app/sitemap.xml
+Sitemap: https://portal.boatardemt.com.br/sitemap.xml
