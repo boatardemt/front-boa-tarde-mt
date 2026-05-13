@@ -11,7 +11,7 @@ interface SEOProps {
 
 const SITE_NAME = 'BoaTardeMT';
 const DEFAULT_DESCRIPTION = 'Portal de notícias de Mato Grosso. Acompanhe as últimas notícias de política, economia, esportes, cultura e muito mais do estado e do Brasil.';
-const BASE_URL = 'https://portal.boatardemt.com.br';
+const BASE_URL = 'https://www.boatardemt.com';
 
 export default function SEO({
   title = `${SITE_NAME} - Portal de Notícias de Mato Grosso`,

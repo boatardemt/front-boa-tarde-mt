@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mockup — Boa Tarde MT</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #0f0f13; color: #e2e8f0; min-height: 100vh; }
+
+  .page-title {
+    text-align: center;
+    padding: 20px;
+    font-size: 14px;
+    color: #94a3b8;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .tab {
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #94a3b8;
+    transition: all 0.2s;
+  }
+  .tab.active {
+    background: #7c3aed;
+    color: white;
+    border-color: #7c3aed;
+  }
+
+  .screen { display: none; padding: 0 20px 40px; }
+  .screen.active { display: block; }
+
+  /* ====== SITE MOCKUP ====== */
+  .site-frame {
+    max-width: 1400px;
+    margin: 0 auto;
+    background: #f8fafc;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #334155;
+    color: #1e293b;
+  }
+
+  /* Navbar */
+  .s-nav {
+    background: #fff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .s-nav-logo {
+    font-weight: 900;
+    font-size: 18px;
+    background: linear-gradient(135deg, #7c3aed, #ec4899);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .s-nav-links { display: flex; gap: 20px; font-size: 13px; color: #64748b; }
+  .s-nav-links span { cursor: pointer; }
+  .s-nav-links span.active { color: #7c3aed; font-weight: 600; }
+  .s-search {
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    color: #94a3b8;
+    width: 140px;
+  }
+
+  /* Live Banner */
+  .live-banner {
+    background: linear-gradient(135deg, #dc2626, #b91c1c);
+    color: white;
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .live-dot {
+    width: 10px; height: 10px;
+    background: #fff;
+    border-radius: 50%;
+    animation: pulse 1.2s infinite;
+    flex-shrink: 0;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .live-badge {
+    background: white;
+    color: #dc2626;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 2px 8px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+  }
+  .live-title { flex: 1; }
+  .live-btn {
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.4);
+    color: white;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Layout 3 colunas */
+  .s-body {
+    display: grid;
+    grid-template-columns: 60px 1fr 220px;
+    gap: 0;
+    min-height: 600px;
+  }
+
+  /* Rail esquerdo */
+  .s-rail {
+    background: #fff;
+    border-right: 1px solid #e2e8f0;
+    padding: 16px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .rail-item {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    transition: background 0.2s;
+    font-size: 18px;
+  }
+  .rail-item:hover { background: #f1f5f9; }
+  .rail-item.active { background: #ede9fe; }
+  .rail-label { font-size: 8px; color: #94a3b8; font-weight: 600; letter-spacing: 0.3px; }
+  .rail-item.active .rail-label { color: #7c3aed; }
+
+  /* Centro */
+  .s-center {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .hero-img {
+    width: 100%;
+    height: 200px;
+    background: linear-gradient(135deg, #1e293b, #334155);
+    border-radius: 10px;
+    display: flex;
+    align-items: flex-end;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-img::before {
+    content: '📸 Foto do destaque';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%,-50%);
+    color: #475569;
+    font-size: 13px;
+  }
+  .hero-cat {
+    background: #7c3aed;
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+    position: relative;
+    z-index: 1;
+  }
+  .hero-title {
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1.3;
+    color: #0f172a;
+  }
+  .carousel-title {
+    font-size: 13px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-bottom: 2px solid #7c3aed;
+    padding-bottom: 6px;
+  }
+  .carousel-title::before { content: ''; width: 8px; height: 8px; background: #dc2626; border-radius: 50%; }
+  .cards-row {
+    display: flex;
+    gap: 10px;
+    overflow: hidden;
+  }
+  .mini-card {
+    flex: 1;
+    min-width: 0;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .mini-card-img {
+    height: 70px;
+    background: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+  .mini-card-body { padding: 8px; }
+  .mini-card-title { font-size: 11px; font-weight: 700; color: #0f172a; line-height: 1.3; }
+  .mini-card-meta { font-size: 10px; color: #94a3b8; margin-top: 4px; }
+
+  /* Coluna direita */
+  .s-right {
+    background: #f1f5f9;
+    border-left: 1px solid #e2e8f0;
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow: hidden;
+  }
+
+  .widget {
+    background: white;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+  }
+  .widget-head {
+    padding: 10px 12px 8px;
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #7c3aed;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .widget-body { padding: 10px 12px; }
+
+  /* Clima */
+  .clima-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .clima-temp { font-size: 28px; font-weight: 900; color: #0f172a; }
+  .clima-icon { font-size: 30px; }
+  .clima-city { font-size: 11px; color: #64748b; font-weight: 600; }
+  .clima-desc { font-size: 11px; color: #94a3b8; }
+  .clima-details {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #94a3b8;
+    padding-top: 8px;
+    border-top: 1px solid #f1f5f9;
+  }
+  .clima-det-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .clima-det-item span:first-child { font-size: 14px; }
+
+  /* Mais Lidas */
+  .lida-row {
+    display: flex;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid #f8fafc;
+    align-items: flex-start;
+  }
+  .lida-row:last-child { border: none; padding-bottom: 0; }
+  .lida-num {
+    font-size: 16px;
+    font-weight: 900;
+    color: #e2e8f0;
+    width: 18px;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  .lida-num.top { color: #7c3aed; }
+  .lida-title { font-size: 11px; color: #374151; font-weight: 600; line-height: 1.35; }
+  .lida-cat { font-size: 9px; color: #94a3b8; margin-top: 2px; }
+
+  /* Newsletter */
+  .nl-desc { font-size: 11px; color: #64748b; margin-bottom: 10px; line-height: 1.4; }
+  .nl-input {
+    width: 100%;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 11px;
+    color: #374151;
+    margin-bottom: 6px;
+    background: #f8fafc;
+  }
+  .nl-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #7c3aed, #ec4899);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* ====== DASHBOARD MOCKUP ====== */
+  .dash-frame {
+    max-width: 1100px;
+    margin: 0 auto;
+    background: #1e293b;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #334155;
+    color: #e2e8f0;
+  }
+  .dash-nav {
+    background: #0f172a;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 1px solid #334155;
+    font-size: 13px;
+    color: #64748b;
+  }
+  .dash-nav strong { color: #e2e8f0; }
+  .dash-tab { padding: 4px 12px; border-radius: 4px; cursor: pointer; }
+  .dash-tab.active { background: #7c3aed; color: white; font-weight: 600; }
+
+  .dash-body { padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+
+  .dash-section {
+    background: #0f172a;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    overflow: hidden;
+  }
+  .dash-section-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid #334155;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dash-section-body { padding: 16px; }
+
+  /* Live panel */
+  .live-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .live-status.off { background: #1e293b; border: 1px solid #334155; color: #64748b; }
+  .live-status.on { background: #450a0a; border: 1px solid #dc2626; color: #fca5a5; }
+
+  .dash-input-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .dash-label { font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+  .dash-input {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 9px 12px;
+    font-size: 13px;
+    color: #e2e8f0;
+    width: 100%;
+  }
+  .dash-input::placeholder { color: #475569; }
+
+  .dash-btn-row { display: flex; gap: 10px; }
+  .dash-btn {
+    padding: 8px 20px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+  }
+  .dash-btn.primary { background: #dc2626; color: white; }
+  .dash-btn.secondary { background: #334155; color: #94a3b8; }
+  .dash-btn.success { background: #16a34a; color: white; }
+  .dash-hint { font-size: 11px; color: #475569; margin-top: 10px; line-height: 1.5; }
+
+  /* Widget Config */
+  .widget-config-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #1e293b;
+  }
+  .widget-config-row:last-child { border: none; }
+  .wcr-left { display: flex; align-items: center; gap: 10px; }
+  .wcr-icon { width: 32px; height: 32px; border-radius: 8px; background: #1e293b; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .wcr-name { font-size: 13px; font-weight: 600; }
+  .wcr-desc { font-size: 11px; color: #64748b; }
+  .toggle {
+    width: 40px; height: 22px;
+    border-radius: 11px;
+    background: #334155;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle.on { background: #7c3aed; }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    width: 18px; height: 18px;
+    background: white;
+    border-radius: 50%;
+    top: 2px; left: 2px;
+    transition: left 0.2s;
+  }
+  .toggle.on::after { left: 20px; }
+  .drag-handle { color: #475569; font-size: 16px; cursor: grab; margin-right: 8px; }
+</style>
+
+<div class="page-title">Mockup de Design — Boa Tarde MT</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showScreen('site')">🖥️ Site (Visitante)</div>
+  <div class="tab" onclick="showScreen('dashboard')">⚙️ Dashboard (Admin)</div>
+</div>
+
+<!-- SITE -->
+<div class="screen active" id="screen-site">
+  <div class="site-frame">
+
+    <!-- Navbar -->
+    <div class="s-nav">
+      <div class="s-nav-logo">BOA TARDE MT</div>
+      <div class="s-nav-links">
+        <span class="active">Início</span>
+        <span>Todas as Notícias</span>
+        <span>Recentes</span>
+        <span>Sobre</span>
+      </div>
+      <div class="s-search">🔍 Buscar...</div>
+    </div>
+
+    <!-- Live Banner (aparece quando live ativa) -->
+    <div class="live-banner">
+      <div class="live-dot"></div>
+      <div class="live-badge">AO VIVO</div>
+      <div class="live-title">Podcast Boa Tarde MT — Edição Especial: Eleições 2026</div>
+      <button class="live-btn">▶ Assistir agora</button>
+    </div>
+
+    <!-- Body: rail + center + right -->
+    <div class="s-body">
+
+      <!-- Rail Esquerdo (ícones + tooltip) -->
+      <div class="s-rail">
+        <div class="rail-item active">
+          <span>🏠</span>
+          <span class="rail-label">Início</span>
+        </div>
+        <div class="rail-item">
+          <span>⚖️</span>
+          <span class="rail-label">Política</span>
+        </div>
+        <div class="rail-item">
+          <span>🚔</span>
+          <span class="rail-label">Policial</span>
+        </div>
+        <div class="rail-item">
+          <span>💼</span>
+          <span class="rail-label">Negócios</span>
+        </div>
+        <div class="rail-item">
+          <span>🌱</span>
+          <span class="rail-label">Agro</span>
+        </div>
+        <div class="rail-item">
+          <span>⚽</span>
+          <span class="rail-label">Esportes</span>
+        </div>
+        <div class="rail-item">
+          <span>🌍</span>
+          <span class="rail-label">Mundo</span>
+        </div>
+      </div>
+
+      <!-- Centro -->
+      <div class="s-center">
+        <div class="hero-img">
+          <div style="position:relative;z-index:1;display:flex;flex-direction:column;gap:6px;">
+            <div class="hero-cat">POLÍTICA</div>
+          </div>
+        </div>
+        <div class="hero-title">Governador anuncia pacote de obras em Cuiabá para o segundo semestre</div>
+
+        <div>
+          <div class="carousel-title">Mais Recentes</div>
+          <div style="height: 10px;"></div>
+          <div class="cards-row">
+            <div class="mini-card">
+              <div class="mini-card-img">🚜</div>
+              <div class="mini-card-body">
+                <div class="mini-card-title">Agronegócio MT bate recorde de exportações</div>
+                <div class="mini-card-meta">há 20min</div>
+              </div>
+            </div>
+            <div class="mini-card">
+              <div class="mini-card-img">⚖️</div>
+              <div class="mini-card-body">
+                <div class="mini-card-title">Câmara vota projeto de segurança pública</div>
+                <div class="mini-card-meta">há 45min</div>
+              </div>
+            </div>
+            <div class="mini-card">
+              <div class="mini-card-img">🏥</div>
+              <div class="mini-card-body">
+                <div class="mini-card-title">Novo hospital regional será inaugurado em agosto</div>
+                <div class="mini-card-meta">há 1h</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="carousel-title">Política</div>
+          <div style="height: 10px;"></div>
+          <div class="cards-row">
+            <div class="mini-card">
+              <div class="mini-card-img">🗳️</div>
+              <div class="mini-card-body">
+                <div class="mini-card-title">Pré-candidatos já movimentam bastidores</div>
+                <div class="mini-card-meta">há 2h</div>
+              </div>
+            </div>
+            <div class="mini-card">
+              <div class="mini-card-img">📜</div>
+              <div class="mini-card-body">
+                <div class="mini-card-title">Assembleia aprova orçamento suplementar</div>
+                <div class="mini-card-meta">há 3h</div>
+              </div>
+            </div>
+            <div class="mini-card">
+              <div class="mini-card-img">🏛️</div>
+              <div class="mini-card-body">
+                <div class="mini-card-title">Ministro visita Cuiabá para reunião de planejamento</div>
+                <div class="mini-card-meta">há 4h</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Coluna Direita -->
+      <div class="s-right">
+
+        <!-- Clima -->
+        <div class="widget">
+          <div class="widget-head">🌤️ Clima — Cuiabá</div>
+          <div class="widget-body">
+            <div class="clima-main">
+              <div>
+                <div class="clima-temp">34°C</div>
+                <div class="clima-city">Cuiabá, MT</div>
+                <div class="clima-desc">Parcialmente nublado</div>
+              </div>
+              <div class="clima-icon">⛅</div>
+            </div>
+            <div class="clima-details">
+              <div class="clima-det-item"><span>💧</span><span>65%</span></div>
+              <div class="clima-det-item"><span>🌬️</span><span>12km/h</span></div>
+              <div class="clima-det-item"><span>🌡️</span><span>28° min</span></div>
+              <div class="clima-det-item"><span>☀️</span><span>UV 8</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mais Lidas -->
+        <div class="widget">
+          <div class="widget-head">🔥 Mais Lidas</div>
+          <div class="widget-body">
+            <div class="lida-row">
+              <div class="lida-num top">1</div>
+              <div><div class="lida-title">Governador anuncia obras em Cuiabá para o segundo semestre</div><div class="lida-cat">POLÍTICA · 4.2k views</div></div>
+            </div>
+            <div class="lida-row">
+              <div class="lida-num top">2</div>
+              <div><div class="lida-title">Acidente na BR-364 deixa três feridos</div><div class="lida-cat">POLICIAL · 2.8k views</div></div>
+            </div>
+            <div class="lida-row">
+              <div class="lida-num">3</div>
+              <div><div class="lida-title">MT bate recorde de exportações do agronegócio</div><div class="lida-cat">ECONOMIA · 1.9k views</div></div>
+            </div>
+            <div class="lida-row">
+              <div class="lida-num">4</div>
+              <div><div class="lida-title">Novo hospital regional em Várzea Grande</div><div class="lida-cat">SAÚDE · 1.2k views</div></div>
+            </div>
+            <div class="lida-row">
+              <div class="lida-num">5</div>
+              <div><div class="lida-title">Cuiabá FC vence clássico no Verdão</div><div class="lida-cat">ESPORTES · 980 views</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Newsletter -->
+        <div class="widget">
+          <div class="widget-head">📬 Newsletter</div>
+          <div class="widget-body">
+            <div class="nl-desc">Receba as principais notícias de MT direto no seu e-mail, toda manhã.</div>
+            <input class="nl-input" placeholder="seu@email.com" />
+            <button class="nl-btn">Quero receber →</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="screen" id="screen-dashboard">
+  <div class="dash-frame">
+    <div class="dash-nav">
+      <strong>⚙️ Dashboard Admin</strong>
+      <div class="dash-tab">Artigos</div>
+      <div class="dash-tab">Categorias</div>
+      <div class="dash-tab active">Layout da Home</div>
+    </div>
+    <div class="dash-body">
+
+      <!-- Live -->
+      <div class="dash-section">
+        <div class="dash-section-head">
+          🎙️ Live / Transmissão ao Vivo
+          <span style="margin-left: auto; font-size: 11px; font-weight: 400; color: #64748b;">Aparece no topo da Home quando ativa</span>
+        </div>
+        <div class="dash-section-body">
+          <div class="live-status off">
+            <span>⚫</span> Live desativada — banner não aparece na Home
+          </div>
+          <div class="dash-input-group">
+            <div class="dash-label">Link da Live (YouTube)</div>
+            <input class="dash-input" placeholder="https://www.youtube.com/watch?v=..." />
+          </div>
+          <div class="dash-input-group">
+            <div class="dash-label">Título exibido no banner</div>
+            <input class="dash-input" placeholder="Ex: Podcast Boa Tarde MT — Ao Vivo" />
+          </div>
+          <div class="dash-btn-row">
+            <button class="dash-btn primary">▶ Ativar Live</button>
+            <button class="dash-btn secondary">Cancelar</button>
+          </div>
+          <div class="dash-hint">
+            ⚡ Ao ativar, o banner vermelho "AO VIVO" aparece imediatamente no topo da Home para todos os visitantes.<br>
+            Quando desativar, o banner some automaticamente. O embed do YouTube abrirá em modal ao clicar.
+          </div>
+        </div>
+      </div>
+
+      <!-- Widgets -->
+      <div class="dash-section">
+        <div class="dash-section-head">
+          📦 Widgets da Coluna Direita
+          <span style="margin-left: auto; font-size: 11px; font-weight: 400; color: #64748b;">Arraste para reordenar</span>
+        </div>
+        <div class="dash-section-body">
+          <div class="widget-config-row">
+            <div class="wcr-left">
+              <span class="drag-handle">⠿</span>
+              <div class="wcr-icon">🌤️</div>
+              <div><div class="wcr-name">Clima — Cuiabá</div><div class="wcr-desc">Temperatura em tempo real via Open-Meteo (grátis)</div></div>
+            </div>
+            <div class="toggle on"></div>
+          </div>
+          <div class="widget-config-row">
+            <div class="wcr-left">
+              <span class="drag-handle">⠿</span>
+              <div class="wcr-icon">🔥</div>
+              <div><div class="wcr-name">Mais Lidas</div><div class="wcr-desc">Top 5 por viewCount dos últimos 7 dias</div></div>
+            </div>
+            <div class="toggle on"></div>
+          </div>
+          <div class="widget-config-row">
+            <div class="wcr-left">
+              <span class="drag-handle">⠿</span>
+              <div class="wcr-icon">📬</div>
+              <div><div class="wcr-name">Newsletter</div><div class="wcr-desc">CTA de e-mail — configurar endereço de destino</div></div>
+            </div>
+            <div class="toggle on"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seções da Home -->
+      <div class="dash-section">
+        <div class="dash-section-head">🗂️ Seções de Categorias (já existente, mantido)</div>
+        <div class="dash-section-body" style="color: #64748b; font-size: 13px;">
+          Configuração atual das seções de carousels por categoria — funciona igual ao de hoje.
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>

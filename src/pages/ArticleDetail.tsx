@@ -118,7 +118,7 @@ export default function ArticleDetail() {
     }
   };
 
-  const articleUrl = `https://portal.boatardemt.com.br/article/${article.slug}`;
+  const articleUrl = `https://www.boatardemt.com/article/${article.slug}`;
   const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
@@ -132,7 +132,7 @@ export default function ArticleDetail() {
     publisher: {
       '@type': 'Organization',
       name: 'BoaTardeMT',
-      logo: { '@type': 'ImageObject', url: 'https://portal.boatardemt.com.br/logo.png' },
+      logo: { '@type': 'ImageObject', url: 'https://www.boatardemt.com/logo.png' },
     },
     url: articleUrl,
     keywords: article.categories.map(c => c.name).join(', '),
@@ -147,7 +147,7 @@ export default function ArticleDetail() {
         description={article.excerpt}
         type="article"
         image={article.image}
-        url={`https://portal.boatardemt.com.br/article/${article.slug}`}
+        url={`https://www.boatardemt.com/article/${article.slug}`}
         structuredData={structuredData}
       />
 

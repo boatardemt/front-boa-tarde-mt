@@ -1,0 +1,47 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]:
+        - link "BOA TARDE MT" [ref=e7] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e8]:
+            - generic [ref=e9]: BOA TARDE
+            - generic [ref=e10]: MT
+        - navigation [ref=e11]:
+          - link "Início" [ref=e12] [cursor=pointer]:
+            - /url: /
+          - link "Todas as Notícias" [ref=e13] [cursor=pointer]:
+            - /url: /all
+          - link "Recentes" [ref=e14] [cursor=pointer]:
+            - /url: /latest
+          - link "Sobre" [ref=e15] [cursor=pointer]:
+            - /url: /about
+      - generic [ref=e17]:
+        - textbox "Buscar..." [ref=e18]
+        - img [ref=e19]
+  - generic [ref=e22]:
+    - complementary [ref=e23]:
+      - generic [ref=e24]:
+        - heading "Conteúdos" [level=2] [ref=e25]
+        - paragraph [ref=e26]: Explorar categorias
+      - navigation
+    - main [ref=e27]
+  - contentinfo [ref=e30]:
+    - generic [ref=e31]:
+      - generic [ref=e32]: Boa Tarde MT
+      - generic [ref=e33]:
+        - link "Política de Privacidade" [ref=e34] [cursor=pointer]:
+          - /url: /article/cientistas-descobrem-novas-propriedades-de-material-quantico
+        - generic [ref=e35]: "|"
+        - link "Termos de Serviço" [ref=e36] [cursor=pointer]:
+          - /url: /article/cientistas-descobrem-novas-propriedades-de-material-quantico
+        - generic [ref=e37]: "|"
+        - link "Fale Conosco" [ref=e38] [cursor=pointer]:
+          - /url: /article/cientistas-descobrem-novas-propriedades-de-material-quantico
+        - generic [ref=e39]: "|"
+        - link "Conselho Editorial" [ref=e40] [cursor=pointer]:
+          - /url: /article/cientistas-descobrem-novas-propriedades-de-material-quantico
+      - generic [ref=e41]:
+        - generic [ref=e42]: © 2026 Boa Tarde MT. Todos os direitos reservados.
+        - link "Área do Administrador" [ref=e43] [cursor=pointer]:
+          - /url: /admin

@@ -1,0 +1,131 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]:
+        - link "BOA TARDE MT" [ref=e7] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e8]:
+            - generic [ref=e9]: BOA TARDE
+            - generic [ref=e10]: MT
+        - navigation [ref=e11]:
+          - link "Início" [ref=e12] [cursor=pointer]:
+            - /url: /
+          - link "Todas as Notícias" [ref=e13] [cursor=pointer]:
+            - /url: /all
+          - link "Recentes" [ref=e14] [cursor=pointer]:
+            - /url: /latest
+          - link "Sobre" [ref=e15] [cursor=pointer]:
+            - /url: /about
+      - generic [ref=e17]:
+        - textbox "Buscar..." [ref=e18]
+        - img [ref=e19]
+  - generic [ref=e23]:
+    - generic [ref=e25]: AO VIVO
+    - generic [ref=e26]: Transmissão ao vivo
+    - button "▶ Assistir" [ref=e27]
+  - generic [ref=e28]:
+    - complementary [ref=e112]:
+      - generic [ref=e113]:
+        - heading "Conteúdos" [level=2] [ref=e114]
+        - paragraph [ref=e115]: Explorar categorias
+      - navigation [ref=e116]:
+        - link "Ciência" [active] [ref=e117] [cursor=pointer]:
+          - /url: /category/ciencia
+          - img [ref=e118]
+          - generic [ref=e123]: Ciência
+      - generic [ref=e124]:
+        - paragraph [ref=e125]: Ao Vivo
+        - link "Live" [ref=e127] [cursor=pointer]:
+          - /url: https://www.youtube.com/watch?v=6bIGtZLgj7M
+          - img "Live" [ref=e128]
+          - img [ref=e131]
+    - main [ref=e29]:
+      - generic [ref=e179]:
+        - generic [ref=e180]:
+          - heading "Ciência" [level=1] [ref=e181]
+          - paragraph [ref=e182]: Notícias sobre ciência e pesquisa
+          - paragraph [ref=e183]: 4 artigos
+        - generic [ref=e184]:
+          - link "Cientistas descobrem novas propriedades de material quântico Ciência Cientistas descobrem novas propriedades de material quântico Pesquisadores de Stanford descobriram novas propriedades em um material quântico que promete revolucionar a computação." [ref=e186] [cursor=pointer]:
+            - /url: /article/cientistas-descobrem-novas-propriedades-de-material-quantico
+            - img "Cientistas descobrem novas propriedades de material quântico" [ref=e188]
+            - generic [ref=e190]:
+              - generic [ref=e191]: Ciência
+              - heading "Cientistas descobrem novas propriedades de material quântico" [level=2] [ref=e192]
+              - paragraph [ref=e193]: Pesquisadores de Stanford descobriram novas propriedades em um material quântico que promete revolucionar a computação.
+          - link "Nobel de Física premia pesquisa em computação quântica Ciência Nobel de Física premia pesquisa em computação quântica O Prêmio Nobel de Física foi concedido a cientistas que fizeram contribuições fundamentais à computação quântica." [ref=e195] [cursor=pointer]:
+            - /url: /article/nobel-de-fisica-premia-pesquisa-em-computacao-quantica
+            - img "Nobel de Física premia pesquisa em computação quântica" [ref=e197]
+            - generic [ref=e198]:
+              - generic [ref=e199]: Ciência
+              - heading "Nobel de Física premia pesquisa em computação quântica" [level=3] [ref=e200]
+              - paragraph [ref=e201]: O Prêmio Nobel de Física foi concedido a cientistas que fizeram contribuições fundamentais à computação quântica.
+          - link "Sequência genética de novo vírus identificada Ciência Sequência genética de novo vírus identificada Cientistas conseguiram sequenciar o genoma de um novo vírus descoberto na região amazônica." [ref=e203] [cursor=pointer]:
+            - /url: /article/sequencia-genetica-de-novo-virus-identificada
+            - img "Sequência genética de novo vírus identificada" [ref=e205]
+            - generic [ref=e206]:
+              - generic [ref=e207]: Ciência
+              - heading "Sequência genética de novo vírus identificada" [level=3] [ref=e208]
+              - paragraph [ref=e209]: Cientistas conseguiram sequenciar o genoma de um novo vírus descoberto na região amazônica.
+          - link "teste Ciência teste teste" [ref=e211] [cursor=pointer]:
+            - /url: /article/teste
+            - img "teste" [ref=e213]
+            - generic [ref=e214]:
+              - generic [ref=e215]: Ciência
+              - heading "teste" [level=3] [ref=e216]
+              - paragraph [ref=e217]: teste
+    - complementary [ref=e133]:
+      - generic [ref=e134]:
+        - paragraph [ref=e135]: Clima · Cuiabá
+        - generic [ref=e136]:
+          - generic [ref=e137]: ☁️
+          - generic [ref=e138]: 20°C
+        - paragraph [ref=e139]: Nublado · 77% 💧
+      - generic [ref=e140]:
+        - paragraph [ref=e141]: 🔥 Mais Lidas
+        - generic [ref=e142]:
+          - link "1 Google apresenta novo modelo de IA multimodal" [ref=e143] [cursor=pointer]:
+            - /url: /article/google-apresenta-novo-modelo-de-ia-multimodal
+            - generic [ref=e144]: "1"
+            - generic [ref=e145]: Google apresenta novo modelo de IA multimodal
+          - link "2 Empresa de tecnologia enfrenta investigação antitruste" [ref=e146] [cursor=pointer]:
+            - /url: /article/empresa-de-tecnologia-enfrenta-investigacao-antitruste
+            - generic [ref=e147]: "2"
+            - generic [ref=e148]: Empresa de tecnologia enfrenta investigação antitruste
+          - link "3 Crença em democracia atinge piso histórico em pesquisa" [ref=e149] [cursor=pointer]:
+            - /url: /article/crenca-em-democracia-atinge-piso-historico-em-pesquisa
+            - generic [ref=e150]: "3"
+            - generic [ref=e151]: Crença em democracia atinge piso histórico em pesquisa
+          - link "4 Copa do Mundo qualificatórias começam em agosto" [ref=e152] [cursor=pointer]:
+            - /url: /article/copa-mundo-qualificacoes
+            - generic [ref=e153]: "4"
+            - generic [ref=e154]: Copa do Mundo qualificatórias começam em agosto
+          - link "5 Startups de IA recebem recorde de investimento" [ref=e155] [cursor=pointer]:
+            - /url: /article/startups-de-ia-recebem-recorde-de-investimento
+            - generic [ref=e156]: "5"
+            - generic [ref=e157]: Startups de IA recebem recorde de investimento
+      - generic [ref=e158]:
+        - paragraph [ref=e159]: Newsletter
+        - paragraph [ref=e160]: Receba as principais notícias no seu e-mail.
+        - generic [ref=e161]:
+          - textbox "Seu e-mail" [ref=e162]
+          - button "Assinar" [disabled] [ref=e163]
+  - contentinfo [ref=e95]:
+    - generic [ref=e96]:
+      - generic [ref=e97]: Boa Tarde MT
+      - generic [ref=e98]:
+        - link "Política de Privacidade" [ref=e99] [cursor=pointer]:
+          - /url: /category/ciencia
+        - generic [ref=e100]: "|"
+        - link "Termos de Serviço" [ref=e101] [cursor=pointer]:
+          - /url: /category/ciencia
+        - generic [ref=e102]: "|"
+        - link "Fale Conosco" [ref=e103] [cursor=pointer]:
+          - /url: /category/ciencia
+        - generic [ref=e104]: "|"
+        - link "Conselho Editorial" [ref=e105] [cursor=pointer]:
+          - /url: /category/ciencia
+      - generic [ref=e106]:
+        - generic [ref=e107]: © 2026 Boa Tarde MT. Todos os direitos reservados.
+        - link "Área do Administrador" [ref=e108] [cursor=pointer]:
+          - /url: /admin

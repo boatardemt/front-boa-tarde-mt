@@ -1,0 +1,158 @@
+<h2>Como ocupar as laterais no desktop?</h2>
+<p class="subtitle">Três abordagens para expandir o layout além do centro estreito atual</p>
+
+<style>
+  .layout-preview {
+    display: flex;
+    gap: 4px;
+    height: 220px;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .col-left {
+    background: #6d28d9;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 10px 6px;
+    gap: 6px;
+    border-radius: 6px;
+  }
+  .col-center {
+    background: #f1f5f9;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    border-radius: 6px;
+  }
+  .col-right {
+    background: #e0e7ff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 10px 6px;
+    gap: 6px;
+    border-radius: 6px;
+  }
+  .mock-hero { background: #cbd5e1; border-radius: 4px; height: 80px; width: 100%; }
+  .mock-row { background: #cbd5e1; border-radius: 3px; height: 16px; width: 100%; }
+  .mock-row.short { width: 60%; }
+  .mock-widget { background: #c7d2fe; border-radius: 4px; width: 100%; height: 32px; }
+  .mock-widget.sm { height: 22px; }
+  .col-label { writing-mode: vertical-lr; transform: rotate(180deg); opacity: 0.85; letter-spacing: 1px; font-size: 10px; text-transform: uppercase; }
+  .col-label-h { text-align: center; opacity: 0.85; letter-spacing: 1px; font-size: 10px; text-transform: uppercase; }
+  .widget-tag { background: rgba(99,102,241,0.15); border-radius: 3px; padding: 2px 6px; font-size: 10px; color: #4338ca; width: 100%; text-align: center; }
+</style>
+
+<div class="cards">
+
+  <!-- OPÇÃO A -->
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 16px; background: #f8fafc;">
+      <div class="layout-preview">
+        <div class="col-left" style="width: 110px; min-width: 110px;">
+          <span class="col-label-h">← Esquerda</span>
+          <div class="mock-widget sm"></div>
+          <div class="mock-widget sm"></div>
+          <div class="mock-widget sm"></div>
+          <div class="mock-widget sm"></div>
+          <div class="mock-widget sm"></div>
+          <div class="mock-widget sm"></div>
+        </div>
+        <div class="col-center">
+          <div class="mock-hero"></div>
+          <div class="mock-row"></div>
+          <div class="mock-row short"></div>
+          <div class="mock-row"></div>
+          <div class="mock-row short"></div>
+        </div>
+        <div class="col-right" style="width: 110px; min-width: 110px;">
+          <span class="col-label-h">Direita →</span>
+          <div class="mock-widget"></div>
+          <div class="mock-widget sm"></div>
+          <div class="mock-widget sm"></div>
+          <div class="mock-widget sm"></div>
+          <div class="mock-widget sm"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A — 3 Colunas Clássica</h3>
+      <p>Esquerda: categorias + navegação vertical (já existe, só expande). Direita nova: widgets — Mais Lidas, Últimas Notícias em tempo real, Tags Populares, Newsletter. Centro: conteúdo principal sem mudança. Layout de portal consolidado (G1, UOL).</p>
+    </div>
+  </div>
+
+  <!-- OPÇÃO B -->
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 16px; background: #f8fafc;">
+      <div class="layout-preview">
+        <div class="col-left" style="width: 70px; min-width: 70px;">
+          <span class="col-label">Categorias</span>
+        </div>
+        <div class="col-center" style="flex: 1.4;">
+          <div class="mock-hero"></div>
+          <div class="mock-row"></div>
+          <div class="mock-row short"></div>
+        </div>
+        <div class="col-right" style="width: 160px; min-width: 160px; background: #ddd6fe;">
+          <span class="col-label-h">Coluna Rica →</span>
+          <div class="mock-widget"></div>
+          <div class="mock-widget"></div>
+          <div class="mock-widget"></div>
+          <div class="mock-widget sm"></div>
+          <div class="mock-widget sm"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B — Esquerda compacta + Direita Rica</h3>
+      <p>Sidebar esquerda vira ícones + tooltip (rail navigation, economiza espaço). Direita larga com widgets empilhados: destaque editorial, lista "Mais Lidas", mini-mapa de clima de MT, bloco de newsletter, trending tags. Conteúdo central ganha mais espaço.</p>
+    </div>
+  </div>
+
+  <!-- OPÇÃO C -->
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 16px; background: #f8fafc;">
+      <div class="layout-preview">
+        <div class="col-left" style="width: 110px; min-width: 110px;">
+          <span class="col-label-h">← Esquerda</span>
+          <div class="mock-widget sm"></div>
+          <div class="mock-widget sm"></div>
+          <div class="mock-widget sm"></div>
+          <div class="mock-widget sm"></div>
+        </div>
+        <div class="col-center" style="flex: 1; position: relative;">
+          <div class="mock-hero"></div>
+          <div style="display:flex; gap: 4px; margin-top: 4px;">
+            <div class="mock-row" style="height: 40px; border-radius: 4px; background: #c7d2fe;"></div>
+            <div class="mock-row" style="height: 40px; border-radius: 4px; background: #c7d2fe; width: 80%;"></div>
+          </div>
+          <div class="mock-row"></div>
+          <div class="mock-row short"></div>
+        </div>
+        <div class="col-right" style="width: 110px; min-width: 110px;">
+          <span class="col-label-h">Direita →</span>
+          <div class="mock-widget"></div>
+          <div class="mock-widget sm"></div>
+          <div class="mock-widget sm"></div>
+          <div class="mock-widget sm"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C — 3 Colunas + Widgets Inline</h3>
+      <p>Igual à A mas o centro também recebe "breaks" — faixas horizontais entre os carousels com widgets integrados (ex: banner "Em Alta Agora" ou bloco de publicidade/destaque editorial). As colunas laterais são mais finas. Mistura editorial moderna (The Guardian, Metrópoles).</p>
+    </div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top: 8px;">Clique para selecionar — depois me diga no terminal o que achou.</p>

@@ -1,0 +1,120 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]:
+        - link "BOA TARDE MT" [ref=e7] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e8]:
+            - generic [ref=e9]: BOA TARDE
+            - generic [ref=e10]: MT
+        - navigation [ref=e11]:
+          - link "Início" [ref=e12] [cursor=pointer]:
+            - /url: /
+          - link "Todas as Notícias" [ref=e13] [cursor=pointer]:
+            - /url: /all
+          - link "Recentes" [ref=e14] [cursor=pointer]:
+            - /url: /latest
+          - link "Sobre" [ref=e15] [cursor=pointer]:
+            - /url: /about
+      - generic [ref=e17]:
+        - textbox "Buscar..." [ref=e18]
+        - img [ref=e19]
+  - generic [ref=e45]:
+    - generic [ref=e47]: AO VIVO
+    - generic [ref=e48]: Transmissão ao vivo
+    - button "▶ Assistir" [ref=e49]
+  - generic [ref=e22]:
+    - complementary [ref=e23]:
+      - generic [ref=e24]:
+        - heading "Conteúdos" [level=2] [ref=e25]
+        - paragraph [ref=e26]: Explorar categorias
+      - navigation [ref=e50]:
+        - link "Ciência" [ref=e51] [cursor=pointer]:
+          - /url: /category/ciencia
+          - img [ref=e52]
+          - generic [ref=e57]: Ciência
+      - generic [ref=e58]:
+        - paragraph [ref=e59]: Ao Vivo
+        - link "Live" [ref=e61] [cursor=pointer]:
+          - /url: https://www.youtube.com/watch?v=6bIGtZLgj7M
+          - img "Live" [ref=e62]
+          - img [ref=e65]
+    - main [ref=e27]:
+      - generic [ref=e68]:
+        - main [ref=e69]:
+          - navigation [ref=e70]:
+            - link "Início" [ref=e71] [cursor=pointer]:
+              - /url: /
+            - generic [ref=e72]: /
+            - link "Ciência" [ref=e73] [cursor=pointer]:
+              - /url: /category/ciencia
+            - generic [ref=e74]: /
+            - generic [ref=e75]: Artigo
+          - generic [ref=e76]:
+            - heading "Cientistas descobrem novas propriedades de material quântico" [level=1] [ref=e77]
+            - paragraph [ref=e78]: Pesquisadores de Stanford descobriram novas propriedades em um material quântico que promete revolucionar a computação.
+            - generic [ref=e79]:
+              - generic [ref=e80]:
+                - img "Luiz" [ref=e81]
+                - generic [ref=e82]:
+                  - paragraph [ref=e83]: Luiz
+                  - paragraph [ref=e84]: Jornalista
+              - generic [ref=e85]:
+                - generic [ref=e86]:
+                  - img [ref=e87]
+                  - text: 12/05/2026
+                - generic [ref=e89]:
+                  - img [ref=e90]
+                  - text: 1 min
+          - figure [ref=e92]:
+            - img "Cientistas descobrem novas propriedades de material quântico" [ref=e93]
+          - article [ref=e94]:
+            - paragraph [ref=e95]: PGgyPkF2YW7Dp28gbmEgZsOtc2ljYSBxdcOibnRpY2E8L2gyPjxwPlBlc3F1aXNhZG9yZXMgZGEgdW5pdmVyc2lkYWRlIGRlIFN0YW5mb3JkIGRlc2NvYnJpcmFtIG5vdmFzIHByb3ByaWVkYWRlcyBlbSB1bSBtYXRlcmlhbCBxdcOibnRpY28gcXVlIHByb21ldGUgcmV2b2x1Y2lvbmFyIGEgY29tcHV0YcOnw6NvLi4uPC9wPg==
+          - generic [ref=e96]:
+            - generic [ref=e98]: Ciência
+            - button "Compartilhar artigo" [ref=e100]:
+              - img [ref=e101]
+        - complementary [ref=e107]:
+          - generic [ref=e108]:
+            - paragraph [ref=e109]: Newsletter
+            - paragraph [ref=e110]: Receba as notícias no seu e-mail.
+            - generic [ref=e111]:
+              - textbox "Seu e-mail" [ref=e112]
+              - button "Assinar" [disabled] [ref=e113]
+          - generic [ref=e114]:
+            - heading "Mais Lidos" [level=3] [ref=e115]
+            - generic [ref=e116]:
+              - link "Meta anuncia novos avanços em realidade aumentada Notícias • 12/05/2026" [ref=e117] [cursor=pointer]:
+                - /url: /article/meta-anuncia-novos-avancos-em-realidade-aumentada
+                - generic [ref=e118]:
+                  - heading "Meta anuncia novos avanços em realidade aumentada" [level=4] [ref=e119]
+                  - generic [ref=e120]: Notícias • 12/05/2026
+              - link "Eleições municipais marcadas para o próximo ano Notícias • 12/05/2026" [ref=e121] [cursor=pointer]:
+                - /url: /article/eleicoes-municipais-2025
+                - generic [ref=e122]:
+                  - heading "Eleições municipais marcadas para o próximo ano" [level=4] [ref=e123]
+                  - generic [ref=e124]: Notícias • 12/05/2026
+              - link "Economia global enfrenta desafios em 2024 Notícias • 12/05/2026" [ref=e125] [cursor=pointer]:
+                - /url: /article/economia-global-desafios
+                - generic [ref=e126]:
+                  - heading "Economia global enfrenta desafios em 2024" [level=4] [ref=e127]
+                  - generic [ref=e128]: Notícias • 12/05/2026
+  - contentinfo [ref=e30]:
+    - generic [ref=e31]:
+      - generic [ref=e32]: Boa Tarde MT
+      - generic [ref=e33]:
+        - link "Política de Privacidade" [ref=e34] [cursor=pointer]:
+          - /url: /article/cientistas-descobrem-novas-propriedades-de-material-quantico
+        - generic [ref=e35]: "|"
+        - link "Termos de Serviço" [ref=e36] [cursor=pointer]:
+          - /url: /article/cientistas-descobrem-novas-propriedades-de-material-quantico
+        - generic [ref=e37]: "|"
+        - link "Fale Conosco" [ref=e38] [cursor=pointer]:
+          - /url: /article/cientistas-descobrem-novas-propriedades-de-material-quantico
+        - generic [ref=e39]: "|"
+        - link "Conselho Editorial" [ref=e40] [cursor=pointer]:
+          - /url: /article/cientistas-descobrem-novas-propriedades-de-material-quantico
+      - generic [ref=e41]:
+        - generic [ref=e42]: © 2026 Boa Tarde MT. Todos os direitos reservados.
+        - link "Área do Administrador" [ref=e43] [cursor=pointer]:
+          - /url: /admin

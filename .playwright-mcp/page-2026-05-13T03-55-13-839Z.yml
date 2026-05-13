@@ -1,0 +1,54 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]:
+        - link "BOA TARDE MT" [ref=e7] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e8]:
+            - generic [ref=e9]: BOA TARDE
+            - generic [ref=e10]: MT
+        - navigation [ref=e11]:
+          - link "Início" [ref=e12] [cursor=pointer]:
+            - /url: /
+          - link "Todas as Notícias" [ref=e13] [cursor=pointer]:
+            - /url: /all
+          - link "Recentes" [ref=e14] [cursor=pointer]:
+            - /url: /latest
+          - link "Sobre" [ref=e15] [cursor=pointer]:
+            - /url: /about
+      - generic [ref=e17]:
+        - textbox "Buscar..." [ref=e18]
+        - img [ref=e19]
+  - main [ref=e23]:
+    - generic [ref=e42]:
+      - generic [ref=e43]:
+        - img [ref=e45]
+        - heading "Área do Administrador" [level=1] [ref=e48]
+        - paragraph [ref=e49]: Faça login para acessar o painel
+      - generic [ref=e50]:
+        - generic [ref=e51]:
+          - generic [ref=e52]: Email
+          - textbox "admin@boatardemt.com.br" [ref=e53]
+        - generic [ref=e54]:
+          - generic [ref=e55]: Senha
+          - textbox "••••••••" [ref=e56]
+        - button "Entrar" [ref=e57]
+  - contentinfo [ref=e26]:
+    - generic [ref=e27]:
+      - generic [ref=e28]: Boa Tarde MT
+      - generic [ref=e29]:
+        - link "Política de Privacidade" [ref=e30] [cursor=pointer]:
+          - /url: /admin
+        - generic [ref=e31]: "|"
+        - link "Termos de Serviço" [ref=e32] [cursor=pointer]:
+          - /url: /admin
+        - generic [ref=e33]: "|"
+        - link "Fale Conosco" [ref=e34] [cursor=pointer]:
+          - /url: /admin
+        - generic [ref=e35]: "|"
+        - link "Conselho Editorial" [ref=e36] [cursor=pointer]:
+          - /url: /admin
+      - generic [ref=e37]:
+        - generic [ref=e38]: © 2026 Boa Tarde MT. Todos os direitos reservados.
+        - link "Área do Administrador" [ref=e39] [cursor=pointer]:
+          - /url: /admin

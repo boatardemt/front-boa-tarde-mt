@@ -17,7 +17,7 @@ export default function AboutPage() {
         <p className="mb-6 text-lg text-secondary">
           Tem alguma dica ou pergunta para a nossa equipe? Entre em contato conosco:
           <br />
-          Email: redacao@boatardemt.com.br
+          Email: redacao@boatardemt.com
           <br />
           Telefone: (65) 9999-9999
         </p>

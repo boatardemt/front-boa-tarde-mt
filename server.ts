@@ -23,7 +23,7 @@ async function startServer() {
   }
   console.log('Using API target:', targetHost);
 
-  const SITE_URL = 'https://portal.boatardemt.com.br';
+  const SITE_URL = 'https://www.boatardemt.com';
 
   // Helper: fetch JSON from internal Go API
   function fetchJSON(url: string): Promise<any> {

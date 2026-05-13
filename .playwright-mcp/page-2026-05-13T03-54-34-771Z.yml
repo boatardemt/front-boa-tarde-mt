@@ -1,0 +1,144 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]:
+        - link "BOA TARDE MT" [ref=e7] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e8]:
+            - generic [ref=e9]: BOA TARDE
+            - generic [ref=e10]: MT
+        - navigation [ref=e11]:
+          - link "Início" [ref=e12] [cursor=pointer]:
+            - /url: /
+          - link "Todas as Notícias" [ref=e13] [cursor=pointer]:
+            - /url: /all
+          - link "Recentes" [ref=e14] [cursor=pointer]:
+            - /url: /latest
+          - link "Sobre" [ref=e15] [cursor=pointer]:
+            - /url: /about
+      - generic [ref=e17]:
+        - textbox "Buscar..." [ref=e18]
+        - img [ref=e19]
+  - generic [ref=e56]:
+    - generic [ref=e58]: AO VIVO
+    - generic [ref=e59]: Transmissão ao vivo
+    - button "▶ Assistir" [ref=e60]
+  - generic [ref=e22]:
+    - complementary [ref=e23]:
+      - generic [ref=e24]:
+        - heading "Conteúdos" [level=2] [ref=e25]
+        - paragraph [ref=e26]: Explorar categorias
+      - navigation [ref=e61]:
+        - link "Ciência" [ref=e62] [cursor=pointer]:
+          - /url: /category/ciencia
+          - img [ref=e63]
+          - generic [ref=e68]: Ciência
+      - generic [ref=e69]:
+        - paragraph [ref=e70]: Ao Vivo
+        - link "Live" [ref=e72] [cursor=pointer]:
+          - /url: https://www.youtube.com/watch?v=6bIGtZLgj7M
+          - img "Live" [ref=e73]
+          - img [ref=e76]
+    - main [ref=e27]:
+      - generic [ref=e79]:
+        - generic [ref=e80]:
+          - generic [ref=e82]:
+            - generic [ref=e83]:
+              - link "Cientistas descobrem novas propriedades de material quântico Ciência Cientistas descobrem novas propriedades de material quântico" [ref=e150] [cursor=pointer]:
+                - /url: /article/cientistas-descobrem-novas-propriedades-de-material-quantico
+                - img "Cientistas descobrem novas propriedades de material quântico" [ref=e151]
+                - generic [ref=e88]: Ciência
+                - heading "Cientistas descobrem novas propriedades de material quântico" [level=2] [ref=e152]
+              - button "Anterior" [ref=e90]:
+                - img [ref=e91]
+              - button "Próximo" [ref=e93]:
+                - img [ref=e94]
+              - generic [ref=e96]:
+                - button "Slide 1" [ref=e97]
+                - button "Slide 2" [ref=e98]
+                - button "Slide 3" [ref=e99]
+                - button "Slide 4" [ref=e100]
+                - button "Slide 5" [ref=e101]
+            - generic [ref=e102]:
+              - paragraph [ref=e103]: Pesquisadores de Stanford descobriram novas propriedades em um material quântico que promete revolucionar a computação.
+              - generic [ref=e104]:
+                - generic [ref=e105]:
+                  - img "Luiz" [ref=e106]
+                  - generic [ref=e107]: Por Luiz
+                - generic [ref=e108]: "|"
+                - generic [ref=e109]:
+                  - img [ref=e110]
+                  - generic [ref=e112]: 12/05/2026
+          - generic [ref=e113]:
+            - heading "Por Categoria" [level=2] [ref=e116]
+            - link "Cientistas descobrem novas propriedades de material quântico Ciência Cientistas descobrem novas propriedades de material quântico 12/05/2026" [ref=e118] [cursor=pointer]:
+              - /url: /article/cientistas-descobrem-novas-propriedades-de-material-quantico
+              - img "Cientistas descobrem novas propriedades de material quântico" [ref=e120]
+              - generic [ref=e121]:
+                - generic [ref=e122]: Ciência
+                - heading "Cientistas descobrem novas propriedades de material quântico" [level=4] [ref=e123]
+                - generic [ref=e124]: 12/05/2026
+        - generic [ref=e153]:
+          - heading "Último Podcast" [level=2] [ref=e156]
+          - generic [ref=e159]:
+            - img [ref=e160]
+            - paragraph [ref=e163]: Não foi possível carregar o último episódio.
+            - link "Ver canal no YouTube" [ref=e164] [cursor=pointer]:
+              - /url: https://www.youtube.com/channel/UCSirjy1V1tHWr6YZayskbAA
+              - text: Ver canal no YouTube
+              - img [ref=e165]
+    - complementary [ref=e30]:
+      - generic [ref=e31]:
+        - paragraph [ref=e125]: Clima · Cuiabá
+        - generic [ref=e33]:
+          - generic [ref=e126]: ☁️
+          - generic [ref=e127]: 20°C
+        - paragraph [ref=e128]: Nublado · 77% 💧
+      - generic [ref=e129]:
+        - paragraph [ref=e130]: 🔥 Mais Lidas
+        - generic [ref=e131]:
+          - link "1 Google apresenta novo modelo de IA multimodal" [ref=e132] [cursor=pointer]:
+            - /url: /article/google-apresenta-novo-modelo-de-ia-multimodal
+            - generic [ref=e133]: "1"
+            - generic [ref=e134]: Google apresenta novo modelo de IA multimodal
+          - link "2 Empresa de tecnologia enfrenta investigação antitruste" [ref=e135] [cursor=pointer]:
+            - /url: /article/empresa-de-tecnologia-enfrenta-investigacao-antitruste
+            - generic [ref=e136]: "2"
+            - generic [ref=e137]: Empresa de tecnologia enfrenta investigação antitruste
+          - link "3 Crença em democracia atinge piso histórico em pesquisa" [ref=e138] [cursor=pointer]:
+            - /url: /article/crenca-em-democracia-atinge-piso-historico-em-pesquisa
+            - generic [ref=e139]: "3"
+            - generic [ref=e140]: Crença em democracia atinge piso histórico em pesquisa
+          - link "4 Copa do Mundo qualificatórias começam em agosto" [ref=e141] [cursor=pointer]:
+            - /url: /article/copa-mundo-qualificacoes
+            - generic [ref=e142]: "4"
+            - generic [ref=e143]: Copa do Mundo qualificatórias começam em agosto
+          - link "5 Startups de IA recebem recorde de investimento" [ref=e144] [cursor=pointer]:
+            - /url: /article/startups-de-ia-recebem-recorde-de-investimento
+            - generic [ref=e145]: "5"
+            - generic [ref=e146]: Startups de IA recebem recorde de investimento
+      - generic [ref=e35]:
+        - paragraph [ref=e36]: Newsletter
+        - paragraph [ref=e37]: Receba as principais notícias no seu e-mail.
+        - generic [ref=e38]:
+          - textbox "Seu e-mail" [ref=e39]
+          - button "Assinar" [disabled] [ref=e40]
+  - contentinfo [ref=e41]:
+    - generic [ref=e42]:
+      - generic [ref=e43]: Boa Tarde MT
+      - generic [ref=e44]:
+        - link "Política de Privacidade" [ref=e45] [cursor=pointer]:
+          - /url: /
+        - generic [ref=e46]: "|"
+        - link "Termos de Serviço" [ref=e47] [cursor=pointer]:
+          - /url: /
+        - generic [ref=e48]: "|"
+        - link "Fale Conosco" [ref=e49] [cursor=pointer]:
+          - /url: /
+        - generic [ref=e50]: "|"
+        - link "Conselho Editorial" [ref=e51] [cursor=pointer]:
+          - /url: /
+      - generic [ref=e52]:
+        - generic [ref=e53]: © 2026 Boa Tarde MT. Todos os direitos reservados.
+        - link "Área do Administrador" [ref=e54] [cursor=pointer]:
+          - /url: /admin

@@ -1,0 +1,160 @@
+<h2>Quais widgets entram na coluna direita?</h2>
+<p class="subtitle">Selecione todos que quiser — podem ser combinados</p>
+
+<style>
+  .widget-preview {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px;
+    background: #f8fafc;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+  .widget-title {
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #6d28d9;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .w-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 1px solid #e9ecef;
+  }
+  .w-row:last-child { border: none; }
+  .w-num {
+    width: 18px;
+    height: 18px;
+    background: #6d28d9;
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .w-text { color: #374151; line-height: 1.3; }
+  .w-tag {
+    display: inline-block;
+    background: #ede9fe;
+    color: #5b21b6;
+    border-radius: 12px;
+    padding: 2px 8px;
+    font-size: 11px;
+    margin: 2px;
+  }
+  .w-input {
+    width: 100%;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: #9ca3af;
+    margin-bottom: 6px;
+  }
+  .w-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #6d28d9, #ec4899);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 6px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .w-thumb {
+    width: 36px;
+    height: 28px;
+    background: #cbd5e1;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+</style>
+
+<div class="options" data-multiselect>
+
+  <div class="option" data-choice="mais-lidas" onclick="toggleSelect(this)">
+    <div class="letter">1</div>
+    <div class="content">
+      <h3>📈 Mais Lidas</h3>
+      <div class="widget-preview">
+        <div class="widget-title">🔥 Mais Lidas</div>
+        <div class="w-row"><div class="w-num">1</div><div class="w-text">Título da notícia mais lida da semana</div></div>
+        <div class="w-row"><div class="w-num">2</div><div class="w-text">Segunda notícia em destaque</div></div>
+        <div class="w-row"><div class="w-num">3</div><div class="w-text">Terceira mais acessada</div></div>
+      </div>
+      <p>Top 5 artigos mais acessados. Dados vêm de <code>viewCount</code> já disponível no backend.</p>
+    </div>
+  </div>
+
+  <div class="option" data-choice="ultimas" onclick="toggleSelect(this)">
+    <div class="letter">2</div>
+    <div class="content">
+      <h3>⚡ Últimas Notícias</h3>
+      <div class="widget-preview">
+        <div class="widget-title">⚡ Agora</div>
+        <div class="w-row"><div class="w-thumb"></div><div class="w-text">Título curto da última notícia · 2min</div></div>
+        <div class="w-row"><div class="w-thumb"></div><div class="w-text">Outra notícia recente · 15min</div></div>
+        <div class="w-row"><div class="w-thumb"></div><div class="w-text">Terceira · 1h</div></div>
+      </div>
+      <p>Feed em tempo real dos artigos mais recentes com thumbnail + tempo relativo. Atualiza via SSE.</p>
+    </div>
+  </div>
+
+  <div class="option" data-choice="newsletter" onclick="toggleSelect(this)">
+    <div class="letter">3</div>
+    <div class="content">
+      <h3>📧 Newsletter</h3>
+      <div class="widget-preview">
+        <div class="widget-title">📬 Receba no seu e-mail</div>
+        <div style="font-size:11px; color:#6b7280; margin-bottom: 8px;">Fique por dentro das notícias de MT</div>
+        <input class="w-input" placeholder="seu@email.com" />
+        <button class="w-btn">Quero receber →</button>
+      </div>
+      <p>CTA de newsletter. Simples, sem backend necessário — pode só abrir mailto ou conectar futuramente.</p>
+    </div>
+  </div>
+
+  <div class="option" data-choice="tags" onclick="toggleSelect(this)">
+    <div class="letter">4</div>
+    <div class="content">
+      <h3>🏷️ Tags Populares</h3>
+      <div class="widget-preview">
+        <div class="widget-title">🏷️ Assuntos do momento</div>
+        <div>
+          <span class="w-tag">Eleições</span>
+          <span class="w-tag">Agronegócio</span>
+          <span class="w-tag">Cuiabá</span>
+          <span class="w-tag">Saúde</span>
+          <span class="w-tag">Segurança</span>
+          <span class="w-tag">MT</span>
+        </div>
+      </div>
+      <p>Cloud de tags clicáveis levando para busca. Derivadas das categorias/tags dos artigos mais recentes.</p>
+    </div>
+  </div>
+
+  <div class="option" data-choice="sobre" onclick="toggleSelect(this)">
+    <div class="letter">5</div>
+    <div class="content">
+      <h3>🗞️ Sobre o Portal</h3>
+      <div class="widget-preview">
+        <div class="widget-title">🗞️ BOA TARDE MT</div>
+        <div style="font-size:11px; color:#6b7280; line-height: 1.5;">Jornalismo independente de Mato Grosso. Cobertura local com qualidade e agilidade.</div>
+      </div>
+      <p>Mini "sobre nós" institucional com logo e tagline. Credibilidade e identidade do veículo.</p>
+    </div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top: 12px;">Selecione quantos quiser e me diga no terminal quando terminar.</p>
