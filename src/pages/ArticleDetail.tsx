@@ -118,18 +118,26 @@ export default function ArticleDetail() {
     }
   };
 
+  const articleUrl = `https://portal.boatardemt.com.br/article/${article.slug}`;
   const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
+    mainEntityOfPage: { '@type': 'WebPage', '@id': articleUrl },
     headline: article.title,
-    image: [article.image],
+    description: article.excerpt,
+    image: article.image ? [article.image] : [],
     datePublished: toISO(article.publishedAt),
-    author: [
-      {
-        '@type': 'Person',
-        name: article.author.name,
-      },
-    ],
+    dateModified: toISO(article.publishedAt),
+    author: [{ '@type': 'Person', name: article.author.name }],
+    publisher: {
+      '@type': 'Organization',
+      name: 'BoaTardeMT',
+      logo: { '@type': 'ImageObject', url: 'https://portal.boatardemt.com.br/logo.png' },
+    },
+    url: articleUrl,
+    keywords: article.categories.map(c => c.name).join(', '),
+    articleSection: article.primaryCategory.name,
+    inLanguage: 'pt-BR',
   };
 
   return (

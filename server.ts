@@ -4,6 +4,7 @@ import { createProxyMiddleware } from "http-proxy-middleware";
 import path from "path";
 import dotenv from "dotenv";
 import https from "https";
+import http from "http";
 
 dotenv.config({ path: '.env' });
 dotenv.config({ path: '.env.local', override: true });
@@ -21,6 +22,63 @@ async function startServer() {
     targetHost = targetHost.slice(0, -4);
   }
   console.log('Using API target:', targetHost);
+
+  const SITE_URL = 'https://portal.boatardemt.com.br';
+
+  // Helper: fetch JSON from internal Go API
+  function fetchJSON(url: string): Promise<any> {
+    return new Promise((resolve, reject) => {
+      const lib = url.startsWith('https') ? https : http;
+      lib.get(url, { headers: { 'ngrok-skip-browser-warning': 'true' } }, (res) => {
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', chunk => { body += chunk; });
+        res.on('end', () => {
+          try { resolve(JSON.parse(body)); } catch { reject(new Error('JSON parse error')); }
+        });
+      }).on('error', reject);
+    });
+  }
+
+  // Dynamic sitemap.xml
+  app.get('/sitemap.xml', async (_req, res) => {
+    try {
+      const data = await fetchJSON(`${targetHost}/api/articles?limit=1000`);
+      const articles: any[] = Array.isArray(data) ? data : (data?.data || []);
+
+      const staticUrls = [
+        { loc: `${SITE_URL}/`, priority: '1.0', changefreq: 'hourly' },
+        { loc: `${SITE_URL}/all`, priority: '0.8', changefreq: 'daily' },
+        { loc: `${SITE_URL}/latest`, priority: '0.8', changefreq: 'daily' },
+        { loc: `${SITE_URL}/about`, priority: '0.5', changefreq: 'monthly' },
+      ];
+
+      const articleUrls = articles.map((a: any) => ({
+        loc: `${SITE_URL}/article/${a.slug || a.id}`,
+        lastmod: (a.updatedAt || a.createdAt || '').split('T')[0] || new Date().toISOString().split('T')[0],
+        priority: '0.9',
+        changefreq: 'weekly',
+      }));
+
+      const allUrls = [...staticUrls, ...articleUrls];
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${allUrls.map(u => `  <url>
+    <loc>${u.loc}</loc>
+    ${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}
+    <changefreq>${u.changefreq}</changefreq>
+    <priority>${u.priority}</priority>
+  </url>`).join('\n')}
+</urlset>`;
+
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.send(xml);
+    } catch (err) {
+      res.status(500).send('Sitemap generation failed');
+    }
+  });
 
   // Podcast latest — fetch YouTube RSS directly (bypasses Go backend)
   app.get('/api/podcast/latest', (req, res) => {
