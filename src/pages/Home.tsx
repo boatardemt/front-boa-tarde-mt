@@ -559,7 +559,8 @@ export default function Home() {
 
   if (!feed) return null;
 
-  const { heroArticle, breakingNews, carousels = {} } = feed ?? {};
+  const { heroArticle, breakingNews, carousels } = feed ?? {};
+  const safeCarousels = (carousels ?? {}) as Record<string, any[]>;
 
   const formatArticle = (a: any) => ({
     id: a.id,
@@ -741,24 +742,24 @@ export default function Home() {
         ))
       ) : (
         <>
-          {carousels.mundoPolitica?.length > 0 && (
+          {safeCarousels.mundoPolitica?.length > 0 && (
             <NewsCarousel
               title="Mundo & Política"
-              articles={carousels.mundoPolitica.map(formatArticle)}
+              articles={safeCarousels.mundoPolitica.map(formatArticle)}
               viewAllLink="/category/mundo"
             />
           )}
-          {carousels.cienciaCultura?.length > 0 && (
+          {safeCarousels.cienciaCultura?.length > 0 && (
             <NewsCarousel
               title="Ciência & Cultura"
-              articles={carousels.cienciaCultura.map(formatArticle)}
+              articles={safeCarousels.cienciaCultura.map(formatArticle)}
               viewAllLink="/category/ciencia"
             />
           )}
-          {carousels.tecnologiaNegocios?.length > 0 && (
+          {safeCarousels.tecnologiaNegocios?.length > 0 && (
             <NewsCarousel
               title="Tecnologia & Negócios"
-              articles={carousels.tecnologiaNegocios.map(formatArticle)}
+              articles={safeCarousels.tecnologiaNegocios.map(formatArticle)}
               viewAllLink="/category/tecnologia"
             />
           )}
