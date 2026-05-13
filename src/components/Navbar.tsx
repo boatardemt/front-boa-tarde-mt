@@ -30,7 +30,7 @@ export default function Navbar() {
         <div className="container mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-6">
           <div className="flex items-center gap-8">
             <Link to="/" className="flex items-center" onClick={(e) => { handleLinkClick(e, '/'); setIsMobileMenuOpen(false); }}>
-              <img src="/logo.png" alt="Boa Tarde MT" className="h-10 w-auto object-contain" />
+              <img src="/logo.png" alt="Boa Tarde MT" className="h-14 w-auto object-contain" />
             </Link>
             <nav className="hidden h-16 items-center gap-6 md:flex">
               <Link to="/" onClick={(e) => handleLinkClick(e, '/')} className={`flex h-full items-center text-sm font-medium transition-colors hover:text-primary ${location.pathname === '/' ? 'text-primary border-b-2 border-primary' : 'text-secondary'}`}>

@@ -4,7 +4,9 @@ export default function Footer() {
   return (
     <footer className="w-full border-t border-border bg-surface py-8">
       <div className="container mx-auto flex max-w-5xl flex-col items-center justify-between gap-6 px-4 md:flex-row md:px-6 text-sm">
-        <div className="text-lg font-bold">Boa Tarde MT</div>
+        <Link to="/">
+          <img src="/logo.png" alt="Boa Tarde MT" className="h-14 w-auto object-contain" />
+        </Link>
         <div className="flex flex-wrap items-center justify-center gap-4 text-secondary">
           <Link to="#" className="hover:text-primary hover:underline transition-colors">Política de Privacidade</Link>
           <span className="hidden md:block">|</span>
