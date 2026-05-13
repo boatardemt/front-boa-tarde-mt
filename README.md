@@ -1,20 +1,100 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Boa Tarde MT — Frontend
 
-# Run and deploy your AI Studio app
+Portal de notícias de Mato Grosso. React 19 + TypeScript + Vite + Tailwind CSS 4.
 
-This contains everything you need to run your app locally.
+---
 
-View your app in AI Studio: https://ai.studio/apps/92867063-7e2c-4b5e-9a36-e7299d9a1a7d
+## Stack
 
-## Run Locally
+| Camada | Tecnologia |
+|--------|-----------|
+| UI | React 19 + TypeScript |
+| Estilo | Tailwind CSS 4 (`@theme` CSS vars) |
+| Roteamento | React Router v7 |
+| Data fetching | TanStack React Query v5 |
+| HTTP | Axios |
+| Animações | Motion (Framer) |
+| SEO | react-helmet-async |
+| Analytics | Vercel Analytics + Google Analytics 4 |
+| Deploy | Vercel |
 
-**Prerequisites:**  Node.js
+---
 
+## Pré-requisitos
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+- Node.js 20+
+- Backend Go rodando (ver repositório do servidor)
+
+---
+
+## Instalação local
+
+```bash
+npm install
+cp .env.example .env.local
+# edite .env.local com seus valores
+npm run dev
+```
+
+---
+
+## Variáveis de ambiente
+
+Copie `.env.example` e preencha:
+
+| Variável | Descrição |
+|----------|-----------|
+| `VITE_API_URL` | URL base do backend Go (ex: `http://localhost:8080`) |
+| `VITE_SITE_URL` | URL pública do site (ex: `https://www.boatardemt.com`) |
+| `VITE_SITE_NAME` | Nome do site exibido em títulos |
+| `VITE_CONTACT_EMAIL` | E-mail de contato exibido nas páginas legais |
+| `VITE_CONTACT_WHATSAPP` | WhatsApp de contato (somente dígitos) |
+| `VITE_GA_ID` | Google Analytics 4 Measurement ID (ex: `G-XXXXXXXXXX`) |
+
+---
+
+## Scripts
+
+```bash
+npm run dev      # servidor de desenvolvimento
+npm run build    # build de produção (dist/)
+npm run preview  # preview do build local
+npm run lint     # type-check TypeScript
+```
+
+---
+
+## Deploy (Vercel)
+
+1. Conecte o repositório na Vercel
+2. Configure as variáveis de ambiente no painel (Settings → Environment Variables)
+3. O `vercel.json` já configura o rewrite para SPA routing
+
+O backend Go precisa ter CORS liberado para o domínio Vercel.
+
+---
+
+## Estrutura principal
+
+```
+src/
+  components/     # Navbar, Footer, NewsCard, NewsCarousel, widgets...
+  pages/          # Home, ArticleDetail, CategoryPage, Admin*, páginas legais
+  services/       # API calls (articles, listings, auth, feed...)
+  lib/            # store (React Query hooks), AuthContext, queryClient
+  hooks/          # useFeed, useContentVersion (SSE)
+  types.ts        # interfaces globais (Article, Listing, Category...)
+```
+
+---
+
+## Funcionalidades
+
+- Home configurável via painel admin (seções, ordem, categorias)
+- Hero carousel com artigos em destaque
+- Seção de anúncios/classifieds com página pública por anúncio
+- Painel admin: artigos, categorias, anúncios, layout da home
+- SSE para atualização automática de conteúdo em tempo real
+- SEO completo: Open Graph, Twitter Card, JSON-LD (NewsArticle, Product)
+- Google Shopping schema nos anúncios de venda
+- Páginas LGPD: Privacidade, Termos, Contato, Conselho Editorial
