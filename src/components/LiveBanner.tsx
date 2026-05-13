@@ -1,10 +1,17 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 
 interface LiveConfig {
   isLive: boolean;
   url: string;
   title: string;
+}
+
+async function fetchLive(): Promise<LiveConfig> {
+  const res = await fetch('/api/live');
+  if (!res.ok) return { isLive: false, url: '', title: '' };
+  return res.json();
 }
 
 function extractYouTubeId(url: string): string | null {
@@ -19,20 +26,14 @@ function extractYouTubeId(url: string): string | null {
 }
 
 export default function LiveBanner() {
-  const [config, setConfig] = useState<LiveConfig | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
-  useEffect(() => {
-    function load() {
-      try {
-        const raw = localStorage.getItem('btmt_live_config');
-        if (raw) setConfig(JSON.parse(raw));
-      } catch {}
-    }
-    load();
-    window.addEventListener('btmt_live_changed', load);
-    return () => window.removeEventListener('btmt_live_changed', load);
-  }, []);
+  const { data: config } = useQuery<LiveConfig>({
+    queryKey: ['live-status'],
+    queryFn: fetchLive,
+    refetchInterval: 20000,
+    staleTime: 15000,
+  });
 
   if (!config?.isLive || !config.url) return null;
 

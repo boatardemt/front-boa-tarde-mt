@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCategories } from '../lib/store';
 import { Save, Settings, Plus, Trash2, Radio, GripVertical, Eye, EyeOff, Youtube, Instagram } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -150,20 +151,63 @@ function PodcastPanel() {
   );
 }
 
+async function liveApi(action: 'activate' | 'deactivate', body?: { url: string; title: string }) {
+  const token = localStorage.getItem('token');
+  const res = await fetch(`/api/live/${action}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) throw new Error(await res.text());
+}
+
 function LivePanel() {
-  const [config, setConfig] = useState<LiveConfig>({ isLive: false, url: '', title: '' });
+  const queryClient = useQueryClient();
+  const [url, setUrl] = useState('');
+  const [title, setTitle] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const { data: live } = useQuery<LiveConfig>({
+    queryKey: ['live-status'],
+    queryFn: async () => {
+      const res = await fetch('/api/live');
+      if (!res.ok) return { isLive: false, url: '', title: '' };
+      return res.json();
+    },
+    staleTime: 10000,
+  });
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem('btmt_live_config');
-      if (raw) setConfig(JSON.parse(raw));
-    } catch {}
-  }, []);
+    if (live) {
+      setUrl(live.url || '');
+      setTitle(live.title || '');
+    }
+  }, [live]);
 
-  const save = () => {
-    localStorage.setItem('btmt_live_config', JSON.stringify(config));
-    window.dispatchEvent(new Event('btmt_live_changed'));
-    toast.success(config.isLive ? 'Live ativada!' : 'Live desativada.');
+  const activate = async () => {
+    if (!url) { toast.error('Informe a URL do YouTube.'); return; }
+    setLoading(true);
+    try {
+      await liveApi('activate', { url, title });
+      queryClient.invalidateQueries({ queryKey: ['live-status'] });
+      toast.success('Live ativada para todos os usuários!');
+    } catch (e: any) {
+      toast.error('Erro ao ativar: ' + e.message);
+    } finally { setLoading(false); }
+  };
+
+  const deactivate = async () => {
+    setLoading(true);
+    try {
+      await liveApi('deactivate');
+      queryClient.invalidateQueries({ queryKey: ['live-status'] });
+      toast.success('Live encerrada.');
+    } catch (e: any) {
+      toast.error('Erro ao encerrar: ' + e.message);
+    } finally { setLoading(false); }
   };
 
   return (
@@ -172,15 +216,21 @@ function LivePanel() {
         <Radio className="w-5 h-5 text-red-600" />
         Transmissão ao Vivo
       </h2>
-      <p className="text-secondary text-sm mb-6">Configure o banner de live que aparece no topo do site.</p>
+      <p className="text-secondary text-sm mb-1">Configure o banner de live que aparece no topo do site para todos os usuários.</p>
+      {live?.isLive && (
+        <div className="mb-4 flex items-center gap-2 rounded-md bg-red-50 border border-red-200 px-3 py-2">
+          <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
+          <span className="text-sm font-bold text-red-700">Live ativa agora</span>
+        </div>
+      )}
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 mt-4">
         <div className="flex flex-col gap-2">
           <label className="text-sm font-bold text-[#313131]">URL do YouTube</label>
           <input
             type="url"
-            value={config.url}
-            onChange={e => setConfig(p => ({ ...p, url: e.target.value }))}
+            value={url}
+            onChange={e => setUrl(e.target.value)}
             placeholder="https://www.youtube.com/watch?v=... ou youtu.be/..."
             className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
           />
@@ -190,8 +240,8 @@ function LivePanel() {
           <label className="text-sm font-bold text-[#313131]">Título da transmissão</label>
           <input
             type="text"
-            value={config.title}
-            onChange={e => setConfig(p => ({ ...p, title: e.target.value }))}
+            value={title}
+            onChange={e => setTitle(e.target.value)}
             placeholder="Ex: Cobertura ao vivo das eleições"
             className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
           />
@@ -199,28 +249,19 @@ function LivePanel() {
 
         <div className="flex flex-col sm:flex-row gap-3 mt-2">
           <button
-            onClick={() => { setConfig(p => ({ ...p, isLive: true })); }}
-            className={`flex-1 flex items-center justify-center gap-2 rounded-md py-3 px-4 font-bold text-sm transition-all ${
-              config.isLive ? 'bg-red-600 text-white' : 'border border-border text-secondary hover:border-red-400 hover:text-red-600'
-            }`}
+            onClick={activate}
+            disabled={loading}
+            className="flex-1 flex items-center justify-center gap-2 rounded-md py-3 px-4 font-bold text-sm transition-all bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
           >
-            <span className="w-2 h-2 rounded-full bg-current animate-pulse" />
-            Ativar Live
+            <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+            {loading ? 'Aguarde...' : 'Ativar Live'}
           </button>
           <button
-            onClick={() => { setConfig(p => ({ ...p, isLive: false })); }}
-            className={`flex-1 flex items-center justify-center gap-2 rounded-md py-3 px-4 font-bold text-sm transition-all ${
-              !config.isLive ? 'bg-[#313131] text-white' : 'border border-border text-secondary hover:border-[#313131] hover:text-[#313131]'
-            }`}
+            onClick={deactivate}
+            disabled={loading || !live?.isLive}
+            className="flex-1 flex items-center justify-center gap-2 rounded-md py-3 px-4 font-bold text-sm transition-all bg-[#313131] text-white hover:bg-black disabled:opacity-40"
           >
             Encerrar Live
-          </button>
-          <button
-            onClick={save}
-            className="flex items-center justify-center gap-2 rounded-md bg-primary py-3 px-6 font-bold text-sm text-white hover:bg-primary-light transition-all"
-          >
-            <Save className="w-4 h-4" />
-            Salvar
           </button>
         </div>
       </div>
