@@ -35,27 +35,44 @@ const DEFAULT_WIDGETS: WidgetConfig[] = [
   { id: 'newsletter', enabled: true, label: 'Newsletter' },
 ];
 
+const EMPTY_PODCAST: PodcastConfig = {
+  channelId: '',
+  instagramPostUrl: '',
+  instagramImageUrl: '',
+  instagramCaption: '',
+  instagramUsername: '',
+  instagramProfileImage: '',
+};
+
 function PodcastPanel() {
-  const [config, setConfig] = useState<PodcastConfig>({
-    channelId: '',
-    instagramPostUrl: '',
-    instagramImageUrl: '',
-    instagramCaption: '',
-    instagramUsername: '',
-    instagramProfileImage: '',
-  });
+  const queryClient = useQueryClient();
+  const [config, setConfig] = useState<PodcastConfig>(EMPTY_PODCAST);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem('btmt_podcast_config');
-      if (raw) setConfig(JSON.parse(raw));
-    } catch {}
+    fetch('/api/config')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (data) setConfig({ ...EMPTY_PODCAST, ...(data.data ?? data) }); })
+      .catch(() => {});
   }, []);
 
-  const save = () => {
-    localStorage.setItem('btmt_podcast_config', JSON.stringify(config));
-    window.dispatchEvent(new Event('btmt_podcast_changed'));
-    toast.success('Podcast/Instagram salvos!');
+  const save = async () => {
+    setSaving(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/admin/config', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(config),
+      });
+      if (!res.ok) throw new Error('save failed');
+      queryClient.invalidateQueries({ queryKey: ['site-config'] });
+      toast.success('Podcast/Instagram salvos!');
+    } catch {
+      toast.error('Erro ao salvar. Tente novamente.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -132,7 +149,7 @@ function PodcastPanel() {
                   <button onClick={() => setConfig(p => ({ ...p, instagramProfileImage: '' }))} className="text-xs text-secondary hover:text-red-500 transition-colors">Remover</button>
                 )}
               </div>
-              <p className="text-[11px] text-secondary">Imagem armazenada localmente no navegador</p>
+              <p className="text-[11px] text-secondary">Salva no servidor junto com o restante da configuração</p>
             </div>
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold text-[#313131]">URL do post</label>
@@ -170,10 +187,11 @@ function PodcastPanel() {
 
         <button
           onClick={save}
-          className="flex items-center gap-2 rounded-md bg-primary py-3 px-6 font-bold text-sm text-white hover:bg-primary-light transition-all w-fit"
+          disabled={saving}
+          className="flex items-center gap-2 rounded-md bg-primary py-3 px-6 font-bold text-sm text-white hover:bg-primary-light transition-all w-fit disabled:opacity-60"
         >
           <Save className="w-4 h-4" />
-          Salvar
+          {saving ? 'Salvando...' : 'Salvar'}
         </button>
       </div>
     </div>

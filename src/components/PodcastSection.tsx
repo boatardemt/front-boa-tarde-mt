@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Instagram, Youtube } from 'lucide-react';
 
@@ -17,29 +16,19 @@ async function fetchLatestPodcast(channelId: string) {
   return res.json() as Promise<{ videoId: string; title: string; publishedAt: string }>;
 }
 
-function loadConfig(): PodcastConfig | null {
-  try {
-    const raw = localStorage.getItem('btmt_podcast_config');
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+async function fetchSiteConfig(): Promise<PodcastConfig> {
+  const res = await fetch('/api/config');
+  if (!res.ok) throw new Error('config fetch failed');
+  const data = await res.json();
+  return data.data ?? data;
 }
 
 export default function PodcastSection() {
-  const [config, setConfig] = useState<PodcastConfig | null>(loadConfig);
-
-  useEffect(() => {
-    function onStorage(e: StorageEvent) {
-      if (e.key === 'btmt_podcast_config') setConfig(loadConfig());
-    }
-    window.addEventListener('storage', onStorage);
-    window.addEventListener('btmt_podcast_changed', () => setConfig(loadConfig()));
-    return () => {
-      window.removeEventListener('storage', onStorage);
-      window.removeEventListener('btmt_podcast_changed', () => setConfig(loadConfig()));
-    };
-  }, []);
+  const { data: config } = useQuery<PodcastConfig>({
+    queryKey: ['site-config'],
+    queryFn: fetchSiteConfig,
+    staleTime: 5 * 60 * 1000,
+  });
 
   const { data: podcast, isLoading: loadingPodcast } = useQuery({
     queryKey: ['podcast-latest', config?.channelId],
