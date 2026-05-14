@@ -288,15 +288,17 @@ export default function ArticleDetail() {
 
         {article.image && (
           <figure className="mb-8">
-            <img
-              src={imgSrc(article.image, 900)}
-              srcSet={imgSrcSet(article.image, [480, 900, 1400])}
-              sizes="(max-width: 896px) 100vw, 896px"
-              alt={article.title}
-              loading="eager"
-              fetchPriority="high"
-              className="w-full rounded-lg shadow-md"
-            />
+            <div className="aspect-[16/9] w-full overflow-hidden rounded-lg shadow-md bg-[#e8e8e8]">
+              <img
+                src={imgSrc(article.image, 900)}
+                srcSet={imgSrcSet(article.image, [480, 900, 1400])}
+                sizes="(max-width: 896px) 100vw, 896px"
+                alt={article.title}
+                loading="eager"
+                fetchPriority="high"
+                className="w-full h-full object-cover"
+              />
+            </div>
             {article.imageCaption && (
               <figcaption className="mt-2 text-right text-xs text-secondary">
                 {article.imageCaption}

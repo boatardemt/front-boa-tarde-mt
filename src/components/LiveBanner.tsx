@@ -35,6 +35,7 @@ export default function LiveBanner() {
     queryFn: fetchLive,
     refetchInterval: 20000,
     staleTime: 15000,
+    placeholderData: { isLive: false, url: '', title: '' },
   });
 
   if (!config?.isLive || !config.url) return null;

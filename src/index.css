@@ -96,6 +96,8 @@
 
 .article-content img {
   @apply rounded-lg my-6 max-w-full h-auto;
+  background-color: #e8e8e8;
+  min-height: 60px;
 }
 
 .article-content .yt-embed {

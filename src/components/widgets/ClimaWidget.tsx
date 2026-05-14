@@ -28,7 +28,18 @@ export default function ClimaWidget() {
     staleTime: 10 * 60 * 1000,
   });
 
-  if (isLoading || !data?.current) return null;
+  if (isLoading || !data?.current) return (
+    <div className="border-t-2 border-primary pt-3">
+      <div className="h-2.5 w-16 bg-[#e8e8e8] rounded animate-pulse mb-3" />
+      <div className="flex justify-between items-center">
+        <div className="flex flex-col gap-1.5">
+          <div className="h-7 w-14 bg-[#e8e8e8] rounded animate-pulse" />
+          <div className="h-2 w-20 bg-[#e8e8e8] rounded animate-pulse" />
+        </div>
+        <div className="w-12 h-12 bg-[#e8e8e8] rounded-full animate-pulse" />
+      </div>
+    </div>
+  );
 
   const { temperature_2m, weathercode, relativehumidity_2m } = data.current;
   const temp = Math.round(temperature_2m);

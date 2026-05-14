@@ -130,9 +130,10 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
               {pos}
             </span>
             <div className="flex items-center gap-1.5 min-w-0">
-              {entry.team.logos?.[0]?.href && (
-                <img src={entry.team.logos[0].href} alt="" className="w-4 h-4 object-contain shrink-0" loading="lazy" />
-              )}
+              <span
+                className="inline-block w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: posColor ?? '#d1d5db' }}
+              />
               <span className="text-[11px] font-semibold text-[#313131] truncate">{entry.team.displayName}</span>
             </div>
             <span className="text-[10px] text-secondary text-center">{gp}</span>
