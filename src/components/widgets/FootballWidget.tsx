@@ -86,7 +86,7 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
   }
 
   return (
-    <div className="rounded-lg border border-border bg-surface overflow-hidden">
+    <div className="w-full min-w-0 rounded-lg border border-border bg-surface overflow-hidden">
       {/* Header */}
       <div className="flex items-center gap-2 px-3 py-2 border-b border-border bg-[#fafafa]">
         <div className="flex items-center justify-center w-5 h-5 rounded bg-green-600 shrink-0">
@@ -100,9 +100,9 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
 
       {/* Column headers */}
       <div className="grid items-center px-2 py-1 text-[9px] font-black uppercase tracking-wider text-secondary border-b border-border bg-[#f5f5f5]"
-        style={{ gridTemplateColumns: '18px 1fr 20px 20px 22px' }}>
+        style={{ gridTemplateColumns: '16px 1fr 22px 24px 24px' }}>
         <span>#</span>
-        <span>Time</span>
+        <span className="truncate">Time</span>
         <span className="text-center">PJ</span>
         <span className="text-center">SG</span>
         <span className="text-center">Pts</span>
@@ -124,21 +124,21 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
           <div
             key={idx}
             className="grid items-center px-2 py-1.5 border-b border-border last:border-0 hover:bg-[#f5f5f5] transition-colors"
-            style={{ gridTemplateColumns: '18px 1fr 20px 20px 22px' }}
+            style={{ gridTemplateColumns: '16px 1fr 22px 24px 24px' }}
           >
             <span className="text-[10px] font-bold" style={{ color: posColor ?? '#6b7280' }}>
               {pos}
             </span>
-            <div className="flex items-center gap-1.5 min-w-0">
+            <div className="flex items-center gap-1 min-w-0">
               <span
                 className="inline-block w-2 h-2 rounded-full shrink-0"
                 style={{ backgroundColor: posColor ?? '#d1d5db' }}
               />
               <span className="text-[11px] font-semibold text-[#313131] truncate">{entry.team.displayName}</span>
             </div>
-            <span className="text-[10px] text-secondary text-center">{gp}</span>
-            <span className="text-[10px] text-secondary text-center">{gd}</span>
-            <span className="text-[10px] font-black text-[#313131] text-center">{pts}</span>
+            <span className="text-[10px] text-secondary text-center tabular-nums">{gp}</span>
+            <span className="text-[10px] text-secondary text-center tabular-nums">{gd}</span>
+            <span className="text-[10px] font-black text-[#313131] text-center tabular-nums">{pts}</span>
           </div>
         );
       })}

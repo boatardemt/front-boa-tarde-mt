@@ -32,7 +32,7 @@ export default function RightSidebar() {
   const active = widgets.filter(w => w.enabled);
 
   return (
-    <aside className="sticky top-24 hidden w-56 shrink-0 xl:flex flex-col gap-6 pl-4 max-h-[calc(100vh-7rem)] overflow-y-auto [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb]:bg-border hover:[&::-webkit-scrollbar-thumb]:bg-secondary/40">
+    <aside className="sticky top-24 hidden w-56 shrink-0 xl:flex flex-col gap-6 pl-4 h-fit">
       {active.map(w => {
         if (w.id === 'clima') return <ClimaWidget key={w.id} />;
         if (w.id === 'mais-lidas') return <MaisLidasWidget key={w.id} />;
