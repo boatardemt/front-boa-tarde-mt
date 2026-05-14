@@ -449,14 +449,14 @@ export default function AdminDashboard() {
             const match = url.match(
               /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|v\/|shorts\/))([a-zA-Z0-9_-]{11})/
             );
-            const embedUrl = match
-              ? `https://www.youtube.com/embed/${match[1]}`
-              : url;
+            if (!match) { toast.error('URL do YouTube inválida'); return; }
+            const watchUrl = `https://www.youtube.com/watch?v=${match[1]}`;
             const quill = quillRef.current?.getEditor();
-            if (quill) {
-              const range = quill.getSelection(true);
-              quill.insertEmbed(range ? range.index : 0, 'video', embedUrl, 'user');
-            }
+            if (!quill) return;
+            const range = quill.getSelection(true);
+            const idx = range ? range.index : 0;
+            // Insert as a link — backend won't strip links, processContent embeds on render
+            quill.insertText(idx, watchUrl, { link: watchUrl }, 'user');
           },
           image: () => {
             const input = document.createElement('input');

@@ -107,6 +107,12 @@
   border-radius: 8px;
 }
 
+.article-content .twitter-tweet {
+  margin: 1.5rem auto !important;
+  min-width: 250px;
+  max-width: 550px;
+}
+
 /* ── Quill editor overrides ── */
 .ql-editor {
   min-height: 340px;

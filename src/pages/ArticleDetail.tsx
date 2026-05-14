@@ -20,6 +20,8 @@ import toast from 'react-hot-toast';
 function processContent(html: string): string {
   const toEmbed = (_: string, id: string) =>
     `<div class="yt-embed"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy"></iframe></div>`;
+  const toTweet = (url: string) =>
+    `<blockquote class="twitter-tweet" data-dnt="true"><a href="${url}"></a></blockquote>`;
 
   // Convert anchor tags wrapping YouTube URLs
   let out = html.replace(
@@ -40,6 +42,20 @@ function processContent(html: string): string {
     /<iframe([^>]*)\ssrc="https?:\/\/(?:www\.)?youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})[^"]*"([^>]*)>/gi,
     (_: string, before: string, id: string, after: string) =>
       `<iframe${before} src="https://www.youtube.com/embed/${id}"${after}>`
+  );
+  // Convert anchor tags wrapping Twitter/X tweet URLs
+  out = out.replace(
+    /<a[^>]+href="(https?:\/\/(?:www\.)?(?:twitter\.com|x\.com)\/\w+\/status\/\d+[^"]*)"[^>]*>.*?<\/a>/gi,
+    (_, url) => toTweet(url)
+  );
+  // Convert bare Twitter/X tweet URLs
+  out = out.replace(
+    /https?:\/\/(?:www\.)?(?:twitter\.com|x\.com)\/\w+\/status\/\d+[^\s<"']*/gi,
+    (match, offset, str) => {
+      const before = str.slice(Math.max(0, offset - 2), offset);
+      if (before.endsWith('="') || before.endsWith("='")) return match;
+      return toTweet(match);
+    }
   );
   return out;
 }
@@ -113,6 +129,19 @@ export default function ArticleDetail() {
     const base = apiUrl.startsWith('http') ? `${apiUrl}/api` : '/api';
     fetch(`${base}/articles/${id}/view`, { method: 'POST' }).catch(() => {});
   }, [id]);
+
+  useEffect(() => {
+    const content = article?.content || '';
+    if (!content.includes('twitter.com') && !content.includes('x.com')) return;
+    const w = window as any;
+    if (w.twttr?.widgets) { w.twttr.widgets.load(); return; }
+    if (document.querySelector('script[src*="platform.twitter.com/widgets.js"]')) return;
+    const s = document.createElement('script');
+    s.src = 'https://platform.twitter.com/widgets.js';
+    s.async = true;
+    s.charset = 'utf-8';
+    document.body.appendChild(s);
+  }, [article?.content]);
 
   if (isLoading && !article) {
     return (
