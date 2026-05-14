@@ -486,7 +486,7 @@ function HeroCarousel({ items, renderAuthor, isMobile }: {
               <button
                 key={i}
                 onClick={e => { e.preventDefault(); setCurrent(i); }}
-                className="h-5 w-5 flex items-center justify-center"
+                className="h-8 w-8 flex items-center justify-center"
                 aria-label={`Slide ${i + 1}`}
               >
                 <span className={`block rounded-full transition-all ${i === current ? 'h-1.5 w-5 bg-white' : 'h-1.5 w-1.5 bg-white/50'}`} />

@@ -60,9 +60,9 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
     return (
       <Link to={`/article/${article.slug || article.id}`} className="group flex items-start gap-4 border-b border-border py-4 transition-colors last:border-0 hover:bg-[#e8e8e8]/50 px-2 rounded-lg">
         <div>
-          <h4 className="line-clamp-2 text-base font-semibold transition-colors group-hover:text-primary">
+          <h3 className="line-clamp-2 text-base font-semibold transition-colors group-hover:text-primary">
             {article.title}
-          </h4>
+          </h3>
           <span className="mt-1 text-[11px] text-secondary">
             {article.category} • {article.date}
           </span>
