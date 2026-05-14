@@ -448,7 +448,7 @@ function HeroCarousel({ items, renderAuthor, isMobile }: {
                 sizes="(max-width: 1024px) 100vw, 66vw"
                 alt={article.title}
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                {...(current === 0 ? { fetchPriority: 'high' } : { loading: 'lazy' })}
+                fetchPriority={current === 0 ? 'high' : 'auto'}
               />
             ) : (
               <div className="h-full w-full flex items-center justify-center text-secondary font-medium">{article.category}</div>
@@ -677,7 +677,7 @@ export default function Home() {
     return (
       <div className="flex items-center gap-2">
         {authorImg ? (
-          <img src={authorImg} alt={authorName} className="w-5 h-5 rounded-full object-cover border border-border" />
+          <img src={imgSrc(authorImg, 40)} alt={authorName} className="w-5 h-5 rounded-full object-cover border border-border" />
         ) : (
           <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center text-[10px] text-primary font-bold">
             {authorName?.[0]?.toUpperCase()}

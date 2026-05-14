@@ -188,7 +188,7 @@ export default function ArticleDetail() {
             <div className="flex items-center gap-4">
               {article.author.avatar ? (
                 <img
-                  src={article.author.avatar}
+                  src={imgSrc(article.author.avatar, 80)}
                   alt={article.author.name}
                   className="h-10 w-10 rounded-full object-cover"
                 />
