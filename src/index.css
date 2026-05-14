@@ -31,6 +31,12 @@
 }
 
 @layer base {
+  html {
+    hyphens: none;
+    -webkit-hyphens: none;
+    -ms-hyphens: none;
+  }
+
   body {
     @apply bg-background text-[#313131] font-sans;
   }
@@ -42,15 +48,17 @@
 
 .article-content {
   word-break: normal !important;
-  overflow-wrap: break-word;
+  overflow-wrap: break-word !important;
   hyphens: none !important;
   -webkit-hyphens: none !important;
+  -ms-hyphens: none !important;
 }
 .article-content * {
   word-break: normal !important;
-  overflow-wrap: break-word;
+  overflow-wrap: break-word !important;
   hyphens: none !important;
   -webkit-hyphens: none !important;
+  -ms-hyphens: none !important;
   max-width: 100%;
 }
 
