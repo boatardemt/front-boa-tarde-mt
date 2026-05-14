@@ -1048,11 +1048,11 @@ export default function AdminDashboard() {
 
       {/* Modal Importar via IA */}
       {isAiImportOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-surface w-full max-w-2xl rounded-xl shadow-2xl flex flex-col max-h-[90vh]">
-            <div className="flex items-center justify-between p-5 border-b border-border">
-              <h3 className="font-bold text-lg flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-primary" />
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 backdrop-blur-sm p-4 pt-[5vh] overflow-y-auto">
+          <div className="bg-surface w-full max-w-xl rounded-xl shadow-2xl flex flex-col my-auto">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+              <h3 className="font-bold text-base flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-primary" />
                 Importar notícia via IA
               </h3>
               <button
@@ -1060,15 +1060,15 @@ export default function AdminDashboard() {
                 onClick={() => { setIsAiImportOpen(false); setAiJsonInput(''); setAiJsonError(''); }}
                 className="p-1.5 hover:bg-surface-container rounded-md transition-colors text-secondary"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="overflow-y-auto flex-1 p-5 flex flex-col gap-5">
+            <div className="p-4 flex flex-col gap-4">
               <div>
                 <p className="text-xs font-black uppercase tracking-widest text-secondary mb-2">Passo 1 — Copie este prompt para sua IA</p>
                 <pre
-                  className="text-[11px] font-mono bg-zinc-50 border border-border rounded-lg p-3 whitespace-pre-wrap leading-relaxed cursor-text select-all text-[#313131] overflow-auto max-h-48"
+                  className="text-[11px] font-mono bg-zinc-50 border border-border rounded-lg p-3 whitespace-pre-wrap leading-relaxed cursor-text select-all text-[#313131] overflow-auto max-h-28"
                   onClick={e => { const sel = window.getSelection(); const range = document.createRange(); range.selectNodeContents(e.currentTarget); sel?.removeAllRanges(); sel?.addRange(range); }}
                 >
                   {AI_PROMPT_TEMPLATE}
@@ -1087,7 +1087,7 @@ export default function AdminDashboard() {
                 <textarea
                   value={aiJsonInput}
                   onChange={e => { setAiJsonInput(e.target.value); setAiJsonError(''); }}
-                  rows={8}
+                  rows={5}
                   placeholder={'{\n  "title": "...",\n  "excerpt": "...",\n  "content": "<p>...</p>",\n  "category": "..."\n}'}
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono focus:border-primary focus:outline-none resize-none"
                 />
@@ -1097,7 +1097,7 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 p-5 border-t border-border">
+            <div className="flex justify-end gap-3 px-4 py-3 border-t border-border">
               <button
                 type="button"
                 onClick={() => { setIsAiImportOpen(false); setAiJsonInput(''); setAiJsonError(''); }}
