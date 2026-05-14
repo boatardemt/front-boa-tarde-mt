@@ -45,7 +45,7 @@ export default function ClimaWidget() {
           <p className="text-[11px] text-secondary mt-0.5 leading-tight">
             {WMO_LABEL[weathercode] ?? '—'}
           </p>
-          <p className="text-[10px] text-secondary/70 mt-0.5">
+          <p className="text-[10px] text-secondary mt-0.5">
             Cuiabá · {relativehumidity_2m}% umid.
           </p>
         </div>

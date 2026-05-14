@@ -110,18 +110,18 @@ export default function PodcastSection() {
               </>
             )}
             {!loadingPodcast && !videoId && (
-              <div className="aspect-video w-full rounded-xl border border-dashed border-border bg-[#fafafa] flex flex-col items-center justify-center gap-3">
+              <a
+                href={`https://www.youtube.com/channel/${config?.channelId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="aspect-video w-full rounded-xl border border-dashed border-border bg-[#fafafa] flex flex-col items-center justify-center gap-3 hover:border-primary/50 transition-colors"
+              >
                 <Youtube className="w-12 h-12 text-red-500" />
                 <p className="text-sm text-secondary">Não foi possível carregar o último episódio.</p>
-                <a
-                  href={`https://www.youtube.com/channel/${config?.channelId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
-                >
+                <span className="flex items-center gap-1.5 text-xs font-bold text-primary">
                   Ver canal no YouTube <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
+                </span>
+              </a>
             )}
           </div>
         )}

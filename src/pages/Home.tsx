@@ -169,7 +169,7 @@ function CrimeSectionBlock({
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600" />
           </span>
-          <span className="text-[11px] font-black uppercase tracking-[0.2em] text-red-600">{title}</span>
+          <span className="text-[11px] font-black uppercase tracking-[0.2em] text-red-700">{title}</span>
         </div>
         <Link
           to={`/category/${categorySlug}`}
@@ -223,9 +223,9 @@ function CrimeSectionBlock({
                 </div>
               )}
               <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
-                <h4 className="text-[13px] font-bold leading-snug text-zinc-800 line-clamp-2 group-hover:text-red-600 transition-colors">
+                <h3 className="text-[13px] font-bold leading-snug text-zinc-800 line-clamp-2 group-hover:text-red-600 transition-colors">
                   {article.title}
-                </h4>
+                </h3>
                 <span className="text-[10px] text-zinc-600">{article.date}</span>
               </div>
               <span className="shrink-0 self-center text-zinc-400 text-xs">›</span>
@@ -748,9 +748,9 @@ export default function Home() {
                 )}
                 <div className="p-2.5 flex flex-col gap-0.5">
                   <span className="text-[9px] font-black uppercase tracking-widest text-primary">{article.category}</span>
-                  <h4 className="text-xs font-bold text-[#313131] line-clamp-2 leading-snug group-hover:text-primary transition-colors">
+                  <h3 className="text-xs font-bold text-[#313131] line-clamp-2 leading-snug group-hover:text-primary transition-colors">
                     {article.title}
-                  </h4>
+                  </h3>
                   <span className="text-[10px] text-secondary mt-0.5">{article.date}</span>
                 </div>
               </Link>

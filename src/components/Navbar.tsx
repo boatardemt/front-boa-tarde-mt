@@ -57,7 +57,7 @@ export default function Navbar() {
         <div className="container mx-auto flex h-14 md:h-20 max-w-6xl items-center justify-between px-4 md:px-6">
           <div className="flex items-center gap-6 md:gap-8">
             <Link to="/" className="flex items-center gap-3" onClick={(e) => { handleLinkClick(e, '/'); setIsMobileMenuOpen(false); }}>
-              <img src="https://image-storage-production-74d9.up.railway.app/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp" alt="Boa Tarde MT" width={56} height={56} className="h-9 md:h-14 aspect-square object-contain" />
+              <img src="https://image-storage-production-74d9.up.railway.app/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp" alt="Boa Tarde MT" width={56} height={56} className="w-9 h-9 md:w-14 md:h-14 object-contain" />
               <div className="hidden sm:flex flex-col leading-tight">
                 <span className="text-base font-black text-foreground tracking-tight">Boa Tarde</span>
                 <span className="text-base font-black text-primary tracking-tight -mt-0.5">Mato Grosso</span>
