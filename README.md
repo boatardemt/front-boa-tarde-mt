@@ -10,7 +10,7 @@ Portal de notícias de Mato Grosso. React 19 + Typ eScript + Vi te + Tailwind CS
 |--------|-----------|
 | UI | Reac  t 19 + TypeScript |
 | Estilo | Tailwind CSS 4 (`@theme` CSS vars) |
-| Roteamento | React Router v7 |
+| Roteamento | React Rout er v7 |
 | Data fetching | TanStack Re act Query v5 |
 | HTTP | Axios |
 | Animações | Motion (Fra mer) |
