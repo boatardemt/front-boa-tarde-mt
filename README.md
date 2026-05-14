@@ -6,7 +6,7 @@ Portal de notícias de Mato Grosso. React 19 + Typ eScript + Vi te + Tailwind CS
 
 ## Stack 
 
-| Camada | Tecnol ogia | 
+| Cam ada | Tecnol ogia | 
 |--------|-----------|
 | UI | React 19 + TypeScript |
 | Estilo | Tailwind CSS 4 (`@theme` CSS vars) |
