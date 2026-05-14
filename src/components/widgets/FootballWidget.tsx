@@ -109,6 +109,7 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
       </div>
 
       {/* Rows */}
+      <div className="max-h-[220px] overflow-y-auto [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb]:bg-border hover:[&::-webkit-scrollbar-thumb]:bg-secondary/50">
       {top10.map((entry, idx) => {
         const pos = Number(getStat(entry.stats, 'rank')) || idx + 1;
         const gp  = getStat(entry.stats, 'gamesPlayed');
@@ -142,6 +143,7 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
           </div>
         );
       })}
+      </div>
 
       {/* Legend + link */}
       <div className="px-3 py-1.5 flex items-center gap-2.5 text-[9px] text-secondary border-t border-border bg-[#fafafa]">
