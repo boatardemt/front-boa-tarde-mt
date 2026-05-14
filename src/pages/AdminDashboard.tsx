@@ -103,13 +103,13 @@ export default function AdminDashboard() {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-  const [profileData, setProfileData] = useState<{name: string, avatarBase64: string}>({ name: '', avatarBase64: '' });
+  const [profileData, setProfileData] = useState<{name: string, avatar: string}>({ name: '', avatar: '' });
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   const handleOpenProfileModal = () => {
     setProfileData({
       name: user?.name || '',
-      avatarBase64: user?.avatar || ''
+      avatar: user?.avatar || ''
     });
     setIsProfileModalOpen(true);
   };
@@ -123,7 +123,7 @@ export default function AdminDashboard() {
       }
       try {
         const url = await uploadImage(file);
-        setProfileData(prev => ({ ...prev, avatarBase64: url }));
+        setProfileData(prev => ({ ...prev, avatar: url }));
       } catch (err) {
         toast.error("Erro ao fazer upload da imagem");
       }
@@ -136,7 +136,7 @@ export default function AdminDashboard() {
       setIsSavingProfile(true);
       const updatedUser = await updateMe({
         name: profileData.name,
-        avatar: profileData.avatarBase64 || undefined,
+        avatar: profileData.avatar || undefined,
       });
       updateUser(updatedUser);
       toast.success("Perfil atualizado com sucesso!");
@@ -1112,8 +1112,8 @@ export default function AdminDashboard() {
             <form onSubmit={handleSaveProfile} className="flex flex-col gap-5">
               <div className="flex flex-col items-center gap-4">
                 <div className="relative group">
-                  {profileData.avatarBase64 ? (
-                    <img src={profileData.avatarBase64} alt="Avatar Preview" className="w-24 h-24 rounded-full object-cover border-4 border-background shadow-md" />
+                  {profileData.avatar ? (
+                    <img src={profileData.avatar} alt="Avatar Preview" className="w-24 h-24 rounded-full object-cover border-4 border-background shadow-md" />
                   ) : (
                     <div className="w-24 h-24 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-3xl border-4 border-background shadow-md">
                       {profileData.name?.[0]?.toUpperCase() || 'A'}

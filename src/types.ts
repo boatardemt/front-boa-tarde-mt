@@ -4,7 +4,6 @@ export interface User {
   id: number;
   name: string;
   email?: string;           // Apenas em endpoints autenticados
-  avatarBase64?: string;
   avatar?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -14,7 +13,6 @@ export interface User {
 export interface PublicUser {
   id: number;
   name: string;
-  avatarBase64?: string;
   avatar?: string;
 }
 
@@ -41,7 +39,6 @@ export interface Article {
   slug: string;
   content: string;
   excerpt: string;
-  coverImageBase64?: string;
   coverImage?: string;
   imageCaption?: string;
   status: 'published' | 'draft' | 'archived' | 'private';

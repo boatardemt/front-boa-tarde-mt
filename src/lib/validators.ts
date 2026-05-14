@@ -21,11 +21,3 @@ export function isImageSizeValid(file: File, maxMB: number = 2): boolean {
   return file.size <= maxMB * 1024 * 1024;
 }
 
-export async function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
