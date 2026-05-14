@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { imgSrc, imgSrcSet } from '../lib/imgUtils';
 
 const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
 const SITE_NAME = import.meta.env.VITE_SITE_NAME || 'BoaTardeMT';
@@ -217,9 +218,12 @@ export default function ArticleDetail() {
         {article.image && (
           <figure className="mb-8">
             <img
-              src={article.image}
+              src={imgSrc(article.image, 900)}
+              srcSet={imgSrcSet(article.image, [480, 900, 1400])}
+              sizes="(max-width: 896px) 100vw, 896px"
               alt={article.title}
               loading="eager"
+              fetchPriority="high"
               className="w-full rounded-lg shadow-md"
             />
             {article.imageCaption && (

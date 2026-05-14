@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Instagram, Youtube } from 'lucide-react';
+import { imgSrc, imgSrcSet } from '../lib/imgUtils';
 
 export interface PodcastConfig {
   channelId: string;
@@ -156,9 +157,12 @@ export default function PodcastSection() {
               <div className="w-full overflow-hidden bg-gradient-to-br from-pink-100 to-purple-100 h-56 sm:h-64 lg:h-auto lg:aspect-square">
                 {config!.instagramImageUrl ? (
                   <img
-                    src={config!.instagramImageUrl}
+                    src={imgSrc(config!.instagramImageUrl, 600)}
+                    srcSet={imgSrcSet(config!.instagramImageUrl, [300, 600])}
+                    sizes="(max-width: 1024px) 100vw, 25vw"
                     alt="Post do Instagram"
                     referrerPolicy="no-referrer"
+                    loading="lazy"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 ) : (

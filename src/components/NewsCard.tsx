@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { imgSrc, imgSrcSet } from '../lib/imgUtils';
 
 export interface NewsCardArticle {
   id: number | string;
@@ -28,7 +29,9 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
         <div className="aspect-[16/10] w-full overflow-hidden bg-[#e8e8e8]">
           {article.image ? (
             <img
-              src={article.image}
+              src={imgSrc(article.image, 1200)}
+              srcSet={imgSrcSet(article.image, [600, 1200, 1800])}
+              sizes="(max-width: 1024px) 100vw, 66vw"
               alt={article.title}
               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
@@ -76,7 +79,9 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
       <div className="aspect-[16/9] w-full overflow-hidden border-b border-border bg-[#e8e8e8]">
         {article.image ? (
           <img
-            src={article.image}
+            src={imgSrc(article.image, 640)}
+            srcSet={imgSrcSet(article.image, [320, 640, 960])}
+            sizes="(max-width: 640px) 100vw, 320px"
             alt={article.title}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"

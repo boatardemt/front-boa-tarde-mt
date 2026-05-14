@@ -1,6 +1,7 @@
 import { useFeed } from '../hooks/useFeed';
 import { useCategories, useArticles, useListings } from '../lib/store';
 import NewsCard from '../components/NewsCard';
+import { imgSrc, imgSrcSet } from '../lib/imgUtils';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
 import NewsCarousel from '../components/NewsCarousel';
@@ -189,8 +190,11 @@ function CrimeSectionBlock({
           <div className="aspect-[16/10] w-full overflow-hidden bg-zinc-300">
             {featured.image ? (
               <img
-                src={featured.image}
+                src={imgSrc(featured.image, 800)}
+                srcSet={imgSrcSet(featured.image, [400, 800, 1200])}
+                sizes="(max-width: 768px) 100vw, 50vw"
                 alt={featured.title}
+                loading="lazy"
                 className="h-full w-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
               />
             ) : (
@@ -219,7 +223,7 @@ function CrimeSectionBlock({
             >
               {article.image && (
                 <div className="shrink-0 w-16 h-14 rounded overflow-hidden bg-zinc-300">
-                  <img src={article.image} alt={article.title} className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
+                  <img src={imgSrc(article.image, 128)} alt={article.title} loading="lazy" className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
                 </div>
               )}
               <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
@@ -439,7 +443,9 @@ function HeroCarousel({ items, renderAuthor, isMobile }: {
           <div className="aspect-[16/9] sm:aspect-[16/9] lg:aspect-[16/10] w-full overflow-hidden bg-[#e8e8e8]">
             {article.image ? (
               <img
-                src={article.image}
+                src={imgSrc(article.image, 1200)}
+                srcSet={imgSrcSet(article.image, [640, 1200, 1800])}
+                sizes="(max-width: 1024px) 100vw, 66vw"
                 alt={article.title}
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                 {...(current === 0 ? { fetchPriority: 'high' } : { loading: 'lazy' })}
@@ -706,7 +712,7 @@ export default function Home() {
             </div>
             {latestArticle.image && (
               <div className="w-full overflow-hidden bg-[#e8e8e8] flex-1 min-h-0">
-                <img src={latestArticle.image} alt={latestArticle.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <img src={imgSrc(latestArticle.image, 600)} srcSet={imgSrcSet(latestArticle.image, [300, 600, 900])} sizes="33vw" alt={latestArticle.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
               </div>
             )}
             <div className="px-4 py-4 shrink-0">
@@ -739,7 +745,7 @@ export default function Home() {
               >
                 {article.image ? (
                   <div className="aspect-[4/3] overflow-hidden bg-[#e8e8e8]">
-                    <img src={article.image} alt={article.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                    <img src={imgSrc(article.image, 320)} srcSet={imgSrcSet(article.image, [160, 320, 480])} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw" alt={article.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                   </div>
                 ) : (
                   <div className="aspect-[4/3] bg-primary/5 flex items-center justify-center">
