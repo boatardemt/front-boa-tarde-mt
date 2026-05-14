@@ -24,12 +24,19 @@ function getStat(stats: Stat[], name: string): string {
 
 function parseEntries(data: any): StandingEntry[] {
   if (!data) return [];
-  // Copa do Mundo / group competitions → children[0].standings[0].entries
-  if (Array.isArray(data.children) && data.children.length > 0) {
-    return data.children[0]?.standings?.[0]?.entries ?? [];
+  // ESPN structure: data.children[0].standings (dict, not array) → .entries
+  const child = Array.isArray(data.children) ? data.children[0] : null;
+  if (child) {
+    const standings = child.standings;
+    // standings can be a dict { entries: [...] } or an array [{ entries: [...] }]
+    if (Array.isArray(standings)) return standings[0]?.entries ?? [];
+    if (standings?.entries) return standings.entries;
   }
-  // Standard standings
-  return data.standings?.[0]?.entries ?? [];
+  // Fallback: top-level standings
+  const top = data.standings;
+  if (Array.isArray(top)) return top[0]?.entries ?? [];
+  if (top?.entries) return top.entries;
+  return [];
 }
 
 export default function FootballWidget({ competitionCode = 'bra.1' }: { competitionCode?: string }) {
@@ -98,7 +105,7 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
 
       {/* Rows */}
       {top10.map((entry, idx) => {
-        const pos = idx + 1;
+        const pos = Number(getStat(entry.stats, 'rank')) || idx + 1;
         const gp  = getStat(entry.stats, 'gamesPlayed');
         const gd  = getStat(entry.stats, 'pointDifferential');
         const pts = getStat(entry.stats, 'points');
@@ -114,7 +121,7 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
             className="grid items-center px-2 py-1.5 border-b border-border last:border-0 hover:bg-[#f5f5f5] transition-colors"
             style={{ gridTemplateColumns: '18px 1fr 20px 20px 22px' }}
           >
-            <span className="text-[10px] font-bold" style={{ color: posColor ?? '#9ca3af' }}>
+            <span className="text-[10px] font-bold" style={{ color: posColor ?? '#6b7280' }}>
               {pos}
             </span>
             <div className="flex items-center gap-1.5 min-w-0">
