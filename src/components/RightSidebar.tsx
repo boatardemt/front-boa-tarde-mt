@@ -1,8 +1,7 @@
-import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import ClimaWidget from './widgets/ClimaWidget';
 import MaisLidasWidget from './widgets/MaisLidasWidget';
 import NewsletterWidget from './widgets/NewsletterWidget';
+import { useConfig } from '../lib/configService';
 
 interface WidgetConfig {
   id: 'clima' | 'mais-lidas' | 'newsletter';
@@ -22,22 +21,17 @@ const WIDGET_MAP = {
 };
 
 export default function RightSidebar() {
-  const { data: widgets = DEFAULT_WIDGETS } = useQuery<WidgetConfig[]>({
-    queryKey: ['widgets-config'],
-    queryFn: async () => {
-      const res = await fetch('/api/config');
-      if (!res.ok) return DEFAULT_WIDGETS;
-      const data = await res.json();
-      const raw = data?.widgetsConfig ?? data?.data?.widgetsConfig;
-      if (!raw) return DEFAULT_WIDGETS;
-      try {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      } catch {}
-      return DEFAULT_WIDGETS;
-    },
-    staleTime: 5 * 60 * 1000,
-  });
+  const { data: rawConfig } = useConfig();
+
+  const widgets: WidgetConfig[] = (() => {
+    const raw = rawConfig?.widgetsConfig;
+    if (!raw) return DEFAULT_WIDGETS;
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    } catch {}
+    return DEFAULT_WIDGETS;
+  })();
 
   const active = widgets.filter(w => w.enabled);
   if (active.length === 0) return null;

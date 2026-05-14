@@ -7,7 +7,6 @@ import Sidebar from './components/Sidebar';
 import RightSidebar from './components/RightSidebar';
 import LiveBanner from './components/LiveBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { motion, AnimatePresence } from 'motion/react';
 import { AuthProvider, useAuth } from './lib/AuthContext';
 import { Toaster } from 'react-hot-toast';
 
@@ -44,16 +43,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 function PageWrapper({ children }: { children: React.ReactNode }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      transition={{ duration: 0.3 }}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className="page-enter">{children}</div>;
 }
 
 function ScrollToTop() {
@@ -83,31 +73,29 @@ function AppContent() {
         <main className={`flex-1 min-w-0 ${!isAdmin ? '' : 'w-full max-w-none'}`}>
           <ErrorBoundary>
             <Suspense fallback={<FullPageSpinner />}>
-              <AnimatePresence mode="wait">
-                <Routes location={location} key={location.pathname}>
-                  <Route path="/" element={<PageWrapper><Home /></PageWrapper>} />
-                  <Route path="/about" element={<PageWrapper><AboutPage /></PageWrapper>} />
-                  <Route path="/latest" element={<PageWrapper><LatestPage /></PageWrapper>} />
-                  <Route path="/all" element={<PageWrapper><AllNewsPage /></PageWrapper>} />
-                  <Route path="/admin" element={<PageWrapper><AdminLogin /></PageWrapper>} />
-                  <Route
-                    path="/admin/dashboard"
-                    element={
-                      <ProtectedRoute>
-                        <PageWrapper><AdminDashboard /></PageWrapper>
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route path="/article/:id" element={<PageWrapper><ArticleDetail /></PageWrapper>} />
-                  <Route path="/category/:slug" element={<PageWrapper><CategoryPage /></PageWrapper>} />
-                  <Route path="/search" element={<PageWrapper><SearchPage /></PageWrapper>} />
-                  <Route path="/listing/:id" element={<PageWrapper><ListingPage /></PageWrapper>} />
-                  <Route path="/privacidade" element={<PageWrapper><PrivacyPage /></PageWrapper>} />
-                  <Route path="/termos" element={<PageWrapper><TermsPage /></PageWrapper>} />
-                  <Route path="/contato" element={<PageWrapper><ContactPage /></PageWrapper>} />
-                  <Route path="/conselho-editorial" element={<PageWrapper><EditorialPage /></PageWrapper>} />
-                </Routes>
-              </AnimatePresence>
+              <Routes location={location} key={location.pathname}>
+                <Route path="/" element={<PageWrapper><Home /></PageWrapper>} />
+                <Route path="/about" element={<PageWrapper><AboutPage /></PageWrapper>} />
+                <Route path="/latest" element={<PageWrapper><LatestPage /></PageWrapper>} />
+                <Route path="/all" element={<PageWrapper><AllNewsPage /></PageWrapper>} />
+                <Route path="/admin" element={<PageWrapper><AdminLogin /></PageWrapper>} />
+                <Route
+                  path="/admin/dashboard"
+                  element={
+                    <ProtectedRoute>
+                      <PageWrapper><AdminDashboard /></PageWrapper>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route path="/article/:id" element={<PageWrapper><ArticleDetail /></PageWrapper>} />
+                <Route path="/category/:slug" element={<PageWrapper><CategoryPage /></PageWrapper>} />
+                <Route path="/search" element={<PageWrapper><SearchPage /></PageWrapper>} />
+                <Route path="/listing/:id" element={<PageWrapper><ListingPage /></PageWrapper>} />
+                <Route path="/privacidade" element={<PageWrapper><PrivacyPage /></PageWrapper>} />
+                <Route path="/termos" element={<PageWrapper><TermsPage /></PageWrapper>} />
+                <Route path="/contato" element={<PageWrapper><ContactPage /></PageWrapper>} />
+                <Route path="/conselho-editorial" element={<PageWrapper><EditorialPage /></PageWrapper>} />
+              </Routes>
             </Suspense>
           </ErrorBoundary>
         </main>

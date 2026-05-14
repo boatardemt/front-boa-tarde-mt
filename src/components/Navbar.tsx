@@ -2,7 +2,6 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Search, Menu, X } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useCategories } from '../lib/store';
-import { AnimatePresence, motion } from 'motion/react';
 
 export default function Navbar() {
   const [searchValue, setSearchValue] = useState('');
@@ -100,13 +99,9 @@ export default function Navbar() {
         </div>
       </header>
 
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="md:hidden sticky top-14 z-40 w-full border-b border-border bg-surface shadow-lg"
+      {isMobileMenuOpen && (
+          <div
+            className="md:hidden sticky top-14 z-40 w-full border-b border-border bg-surface shadow-lg menu-enter"
             style={{ maxHeight: 'calc(100dvh - 56px)', overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
           >
             <div className="flex flex-col p-4 gap-4">
@@ -162,9 +157,8 @@ export default function Navbar() {
                 </Link>
               </div>
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
     </>
   );
 }

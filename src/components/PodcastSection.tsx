@@ -1,23 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Instagram, Youtube } from 'lucide-react';
 import { imgSrc, imgSrcSet } from '../lib/imgUtils';
+import { useConfig } from '../lib/configService';
 
-export interface PodcastConfig {
-  channelId: string;
-  instagramPostUrl: string;
-  instagramImageUrl: string;
-  instagramCaption: string;
-  instagramUsername: string;
-  instagramProfileImage?: string;
-}
-
-const EMPTY: PodcastConfig = {
-  channelId: '',
-  instagramPostUrl: '',
-  instagramImageUrl: '',
-  instagramCaption: '',
-  instagramUsername: '',
-  instagramProfileImage: '',
+const EMPTY = {
+  channelId: '', instagramPostUrl: '', instagramImageUrl: '',
+  instagramCaption: '', instagramUsername: '', instagramProfileImage: '',
 };
 
 async function fetchLatestPodcast(channelId: string) {
@@ -26,22 +14,9 @@ async function fetchLatestPodcast(channelId: string) {
   return res.json() as Promise<{ videoId: string; title: string; publishedAt: string }>;
 }
 
-async function fetchSiteConfig(): Promise<PodcastConfig> {
-  const res = await fetch('/api/config');
-  if (!res.ok) throw new Error('config fetch failed');
-  const raw = await res.json();
-  // backend may wrap in { data: {...} } or return flat
-  const data = raw?.data ?? raw;
-  return { ...EMPTY, ...data };
-}
-
 export default function PodcastSection() {
-  const { data: config, isLoading: loadingConfig } = useQuery<PodcastConfig>({
-    queryKey: ['site-config'],
-    queryFn: fetchSiteConfig,
-    staleTime: 5 * 60 * 1000,
-    retry: 2,
-  });
+  const { data: rawConfig, isLoading: loadingConfig } = useConfig();
+  const config = rawConfig ? { ...EMPTY, ...rawConfig } : null;
 
   const hasYoutube = !!config?.channelId;
   const hasInstagram = !!config?.instagramPostUrl;

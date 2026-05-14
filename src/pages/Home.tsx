@@ -8,6 +8,7 @@ import NewsCarousel from '../components/NewsCarousel';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useConfig } from '../lib/configService';
 import { listArticles } from '../services/articleService';
 import PodcastSection from '../components/PodcastSection';
 import { useIsMobile } from '../hooks/useMediaQuery';
@@ -534,23 +535,15 @@ export default function Home() {
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: homeConfig } = useQuery<HomeLayoutConfig | null>({
-    queryKey: ['home-layout-config'],
-    queryFn: async () => {
-      const res = await fetch('/api/config');
-      if (!res.ok) return null;
-      const data = await res.json();
-      const raw = data?.homeLayout ?? data?.data?.homeLayout;
-      if (!raw) return null;
-      try {
-        const parsed = JSON.parse(raw);
-        return parsed.sections ? parsed : null;
-      } catch {
-        return null;
-      }
-    },
-    staleTime: 5 * 60 * 1000,
-  });
+  const { data: rawConfig } = useConfig();
+  const homeConfig: HomeLayoutConfig | null = (() => {
+    const raw = rawConfig?.homeLayout;
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed.sections ? parsed : null;
+    } catch { return null; }
+  })();
 
   if (loading && !feed) {
     return (

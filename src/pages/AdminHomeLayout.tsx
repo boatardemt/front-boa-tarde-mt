@@ -4,7 +4,15 @@ import { useCategories } from '../lib/store';
 import { Save, Settings, Plus, Trash2, Radio, GripVertical, Eye, EyeOff, Youtube, Instagram } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { uploadImage } from '../lib/uploadImage';
-import { PodcastConfig } from '../components/PodcastSection';
+
+interface PodcastConfig {
+  channelId: string;
+  instagramPostUrl: string;
+  instagramImageUrl: string;
+  instagramCaption: string;
+  instagramUsername: string;
+  instagramProfileImage: string;
+}
 
 export interface HomeSectionConfig {
   id: string;
