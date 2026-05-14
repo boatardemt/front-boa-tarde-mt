@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 
-const COMPETITIONS: Record<string, { name: string; url: string; clSpots: number; elSpots: number; relSpots: number }> = {
-  'bra.1':          { name: 'Série A',          url: 'https://www.espn.com.br/futebol/classificacao/_/campeonato/bra.1',          clSpots: 6, elSpots: 2, relSpots: 4 },
-  'fifa.world':     { name: 'Copa do Mundo',     url: 'https://www.fifa.com/fifaplus/pt/tournaments/mens/worldcup',               clSpots: 2, elSpots: 0, relSpots: 0 },
-  'eng.1':          { name: 'Premier League',    url: 'https://www.espn.com.br/futebol/classificacao/_/campeonato/eng.1',          clSpots: 4, elSpots: 2, relSpots: 3 },
-  'uefa.champions': { name: 'Champions League',  url: 'https://www.espn.com.br/futebol/classificacao/_/campeonato/uefa.champions', clSpots: 8, elSpots: 8, relSpots: 8 },
-  'esp.1':          { name: 'La Liga',           url: 'https://www.espn.com.br/futebol/classificacao/_/campeonato/esp.1',          clSpots: 4, elSpots: 2, relSpots: 3 },
-  'ger.1':          { name: 'Bundesliga',        url: 'https://www.espn.com.br/futebol/classificacao/_/campeonato/ger.1',          clSpots: 4, elSpots: 2, relSpots: 3 },
-  'ita.1':          { name: 'Serie A',           url: 'https://www.espn.com.br/futebol/classificacao/_/campeonato/ita.1',          clSpots: 4, elSpots: 2, relSpots: 3 },
+const COMPETITIONS: Record<string, { name: string; flag: string; clSpots: number; elSpots: number; relSpots: number }> = {
+  'bra.1':          { name: 'Série A',         flag: '🇧🇷', clSpots: 6, elSpots: 2, relSpots: 4 },
+  'fifa.world':     { name: 'Copa do Mundo',   flag: '🌍', clSpots: 2, elSpots: 0, relSpots: 0 },
+  'eng.1':          { name: 'Premier League',  flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', clSpots: 4, elSpots: 2, relSpots: 3 },
+  'uefa.champions': { name: 'Champions Lg.',   flag: '⭐', clSpots: 8, elSpots: 8, relSpots: 8 },
+  'esp.1':          { name: 'La Liga',         flag: '🇪🇸', clSpots: 4, elSpots: 2, relSpots: 3 },
+  'ger.1':          { name: 'Bundesliga',      flag: '🇩🇪', clSpots: 4, elSpots: 2, relSpots: 3 },
+  'ita.1':          { name: 'Serie A (ITA)',   flag: '🇮🇹', clSpots: 4, elSpots: 2, relSpots: 3 },
 };
 
 interface Stat { name: string; value: number; displayValue?: string }
@@ -89,8 +89,13 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
     <div className="rounded-lg border border-border bg-surface overflow-hidden">
       {/* Header */}
       <div className="flex items-center gap-2 px-3 py-2 border-b border-border bg-[#fafafa]">
-        <span className="text-sm">⚽</span>
-        <span className="text-[11px] font-black uppercase tracking-wider text-[#313131]">{comp.name}</span>
+        <div className="flex items-center justify-center w-5 h-5 rounded bg-green-600 shrink-0">
+          <span className="text-[10px] leading-none">⚽</span>
+        </div>
+        <div className="flex items-center gap-1 min-w-0">
+          <span className="shrink-0 text-sm leading-none">{comp.flag}</span>
+          <span className="text-[11px] font-black text-[#313131] truncate leading-tight">{comp.name}</span>
+        </div>
       </div>
 
       {/* Column headers */}
@@ -143,14 +148,6 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
         {comp.elSpots > 0 && <><span className="w-2 h-2 rounded-full bg-orange-400 shrink-0 ml-1" />EL/Sul-Am</>}
         {comp.relSpots > 0 && <><span className="w-2 h-2 rounded-full bg-red-500 shrink-0 ml-1" />Rebaixamento</>}
       </div>
-      <a
-        href={comp.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="block text-center text-[10px] font-bold text-primary py-2 border-t border-border hover:bg-primary/5 transition-colors"
-      >
-        Ver tabela completa →
-      </a>
     </div>
   );
 }

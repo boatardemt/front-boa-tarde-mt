@@ -43,10 +43,14 @@
 .article-content {
   word-break: normal !important;
   overflow-wrap: break-word;
+  hyphens: none !important;
+  -webkit-hyphens: none !important;
 }
 .article-content * {
   word-break: normal !important;
   overflow-wrap: break-word;
+  hyphens: none !important;
+  -webkit-hyphens: none !important;
   max-width: 100%;
 }
 
