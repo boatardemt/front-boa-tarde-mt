@@ -174,8 +174,9 @@ function CrimeSectionBlock({
         <Link
           to={`/category/${categorySlug}`}
           className="text-[10px] font-semibold text-zinc-600 hover:text-zinc-900 transition-colors uppercase tracking-wider"
+          aria-label={`Ver tudo em ${title}`}
         >
-          Ver tudo →
+          Ver tudo em {title} →
         </Link>
       </div>
 
@@ -403,6 +404,7 @@ function SectionCarousel({
       title={title}
       articles={allItems.map(formatArticle)}
       viewAllLink={!links ? `/category/${section.category1}` : undefined}
+      viewAllText={`Ver tudo em ${title} →`}
       viewAllLinks={links}
     />
   );
@@ -781,6 +783,7 @@ export default function Home() {
               title="Mundo & Política"
               articles={safeCarousels.mundoPolitica.map(formatArticle)}
               viewAllLink="/category/mundo"
+              viewAllText="Ver tudo em Mundo & Política →"
             />
           )}
           {safeCarousels.cienciaCultura?.length > 0 && (
@@ -788,6 +791,7 @@ export default function Home() {
               title="Ciência & Cultura"
               articles={safeCarousels.cienciaCultura.map(formatArticle)}
               viewAllLink="/category/ciencia"
+              viewAllText="Ver tudo em Ciência & Cultura →"
             />
           )}
           {safeCarousels.tecnologiaNegocios?.length > 0 && (
@@ -795,6 +799,7 @@ export default function Home() {
               title="Tecnologia & Negócios"
               articles={safeCarousels.tecnologiaNegocios.map(formatArticle)}
               viewAllLink="/category/tecnologia"
+              viewAllText="Ver tudo em Tecnologia & Negócios →"
             />
           )}
         </>
