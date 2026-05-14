@@ -30,13 +30,13 @@ const MOBILE_API_BASE = (() => {
 })();
 
 function MobileWidgetsStrip() {
-  const { data: clima } = useQuery({
+  const { data: clima, isPending: climaPending } = useQuery({
     queryKey: ['clima'],
     queryFn: fetchClimaHome,
     staleTime: 10 * 60 * 1000,
   });
 
-  const { data: top3 = [] } = useQuery<any[]>({
+  const { data: top3 = [], isPending: top3Pending } = useQuery<any[]>({
     queryKey: ['articles-popular'],
     queryFn: async () => {
       const res = await fetch(`${MOBILE_API_BASE}/articles/popular?limit=3`);
@@ -47,8 +47,27 @@ function MobileWidgetsStrip() {
     retry: 1,
   });
 
+  const isLoading = climaPending || top3Pending;
   const hasMaisLidas = top3.length > 0;
   const hasClima = !!clima?.current;
+
+  if (isLoading) {
+    return (
+      <div className="xl:hidden flex flex-col sm:flex-row gap-3 border border-border rounded-xl bg-surface p-3 sm:p-4 min-h-[80px] animate-pulse">
+        <div className="flex items-center gap-3 sm:border-r sm:border-border sm:pr-3 shrink-0">
+          <div className="w-8 h-8 rounded-full bg-[#e8e8e8]" />
+          <div className="flex flex-col gap-1">
+            <div className="h-5 w-16 rounded bg-[#e8e8e8]" />
+            <div className="h-3 w-24 rounded bg-[#e8e8e8]" />
+          </div>
+        </div>
+        <div className="flex-1 flex flex-col gap-2">
+          <div className="h-3 w-20 rounded bg-[#e8e8e8]" />
+          {[1,2,3].map(i => <div key={i} className="h-3 w-full rounded bg-[#e8e8e8]" />)}
+        </div>
+      </div>
+    );
+  }
 
   if (!hasClima && !hasMaisLidas) return null;
 
@@ -154,7 +173,7 @@ function CrimeSectionBlock({
         </div>
         <Link
           to={`/category/${categorySlug}`}
-          className="text-[10px] font-semibold text-zinc-500 hover:text-zinc-800 transition-colors uppercase tracking-wider"
+          className="text-[10px] font-semibold text-zinc-600 hover:text-zinc-900 transition-colors uppercase tracking-wider"
         >
           Ver tudo →
         </Link>
@@ -206,7 +225,7 @@ function CrimeSectionBlock({
                 <h4 className="text-[13px] font-bold leading-snug text-zinc-800 line-clamp-2 group-hover:text-red-600 transition-colors">
                   {article.title}
                 </h4>
-                <span className="text-[10px] text-zinc-500">{article.date}</span>
+                <span className="text-[10px] text-zinc-600">{article.date}</span>
               </div>
               <span className="shrink-0 self-center text-zinc-400 text-xs">›</span>
             </Link>
@@ -421,6 +440,7 @@ function HeroCarousel({ items, renderAuthor, isMobile }: {
                 src={article.image}
                 alt={article.title}
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                {...(current === 0 ? { fetchPriority: 'high' } : { loading: 'lazy' })}
               />
             ) : (
               <div className="h-full w-full flex items-center justify-center text-secondary font-medium">{article.category}</div>
@@ -461,14 +481,16 @@ function HeroCarousel({ items, renderAuthor, isMobile }: {
 
         {/* Dots */}
         {items.length > 1 && (
-          <div className="absolute bottom-3 right-3 flex gap-1">
+          <div className="absolute bottom-3 right-3 flex gap-1.5 items-center">
             {items.map((_, i) => (
               <button
                 key={i}
                 onClick={e => { e.preventDefault(); setCurrent(i); }}
-                className={`h-1.5 rounded-full transition-all ${i === current ? 'w-5 bg-white' : 'w-1.5 bg-white/50'}`}
+                className="h-5 w-5 flex items-center justify-center"
                 aria-label={`Slide ${i + 1}`}
-              />
+              >
+                <span className={`block rounded-full transition-all ${i === current ? 'h-1.5 w-5 bg-white' : 'h-1.5 w-1.5 bg-white/50'}`} />
+              </button>
             ))}
           </div>
         )}
