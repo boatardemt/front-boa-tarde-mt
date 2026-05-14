@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { Article, User } from '../types';
-import { createArticle, updateArticle, deleteArticle } from '../services/articleService';
+import { createArticle, updateArticle, deleteArticle, getAdminArticle } from '../services/articleService';
 import { getUsers, updateMe } from '../services/authService';
 import { useAdminArticles, useCategories, useInvalidateData } from '../lib/store';
 import { isValidSlug, generateSlug } from '../lib/validators';
@@ -204,23 +204,32 @@ export default function AdminDashboard() {
     });
   }, [articles, sortOrder]);
 
-  const handleEdit = (article: Article) => {
+  const handleEdit = async (article: Article) => {
     setEditingId(article.id);
-    const anyArticle = article as any;
-    setFormData({
-      title: article.title || '',
-      excerpt: article.excerpt || '',
-      content: article.content || INITIAL_CONTENT_TEMPLATE,
-      author: article.author || '',
-      authorRole: anyArticle.authorRole || '',
-      authorImage: anyArticle.authorImage || '',
-      date: toDatetimeLocal(article.publishedAt || article.createdAt),
-      category: article.categories?.[0]?.name || 'Mundo',
-      image: article.coverImage || '',
-      imageCaption: article.imageCaption || '',
-      status: (article.status === 'private' || article.status === 'draft' ? article.status : 'published') as AdminArticleFormData['status'],
-    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Clear editor while fetching to avoid stale content flash
+    if (quillRef.current) {
+      quillRef.current.getEditor().setText('');
+    }
+    let full = article as any;
+    try {
+      full = await getAdminArticle(article.id);
+    } catch {
+      // fallback to list data
+    }
+    setFormData({
+      title: full.title || '',
+      excerpt: full.excerpt || '',
+      content: full.content || INITIAL_CONTENT_TEMPLATE,
+      author: full.author || '',
+      authorRole: full.authorRole || '',
+      authorImage: full.authorImage || '',
+      date: toDatetimeLocal(full.publishedAt || full.createdAt),
+      category: full.categories?.[0]?.name || 'Mundo',
+      image: full.coverImage || '',
+      imageCaption: full.imageCaption || '',
+      status: (full.status === 'private' || full.status === 'draft' ? full.status : 'published') as AdminArticleFormData['status'],
+    });
   };
 
   const handleDelete = async (id: string | number) => {
