@@ -9,6 +9,8 @@ import LiveBanner from './components/LiveBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider, useAuth } from './lib/AuthContext';
 import { Toaster } from 'react-hot-toast';
+import { useQueryClient } from '@tanstack/react-query';
+import { fetchConfig, CONFIG_QUERY_KEY } from './lib/configService';
 
 import { useContentVersion } from './hooks/useContentVersion';
 
@@ -54,7 +56,16 @@ function ScrollToTop() {
 
 function AppContent() {
   useContentVersion();
+  const queryClient = useQueryClient();
   const location = useLocation();
+
+  useEffect(() => {
+    queryClient.prefetchQuery({
+      queryKey: CONFIG_QUERY_KEY,
+      queryFn: fetchConfig,
+      staleTime: 5 * 60 * 1000,
+    });
+  }, [queryClient]);
   const isAdmin = location.pathname.startsWith('/admin');
   // ArticleDetail has its own aside — avoid 4-column layout
   const isArticle = location.pathname.startsWith('/article/');
