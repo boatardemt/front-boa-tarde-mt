@@ -1,12 +1,12 @@
 # Boa Tarde MT — Frontend  
 
-Portal de notícias de Mato Grosso. React 19 + Typ eS cript + Vi t e + Tailwind CSS 4.
+Portal de notícias de Mato Grosso. React 19 + Typ eS cript + V  i t e + Tailwind CSS 4.
 
 ---
 
 ## Stack 
 
-| Cam ada | Tecnol ogia | 
+| Cam ada | T e c n o l o g i a | 
 |--------|-----------|
 | UI | Reac  t 19 + TypeScript |
 | Estilo | Tailwind CSS 4 (`@theme` CSS vars) |
