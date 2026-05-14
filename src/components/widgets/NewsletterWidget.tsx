@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { subscribeToNewsletter } from '../../services/newsletterService';
 import { isValidEmail } from '../../lib/validators';
 import toast from 'react-hot-toast';
@@ -30,7 +31,7 @@ export default function NewsletterWidget() {
       {done ? (
         <div className="py-3">
           <p className="text-sm font-bold text-foreground">Tudo certo!</p>
-          <p className="text-[11px] text-secondary mt-0.5">Você receberá as próximas edições por e-mail.</p>
+          <p className="text-[11px] text-secondary mt-0.5">Você receberá as próximas edições por e-mail. Para cancelar, clique no link de descadastro no rodapé de qualquer e-mail.</p>
         </div>
       ) : (
         <>
@@ -55,6 +56,11 @@ export default function NewsletterWidget() {
               {loading ? 'Aguarde...' : 'Assinar grátis'}
             </button>
           </form>
+          <p className="text-[10px] text-secondary/70 mt-2 leading-snug">
+            Serviço para maiores de 18 anos. Ao assinar, você concorda com nossa{' '}
+            <Link to="/privacidade" className="underline hover:text-secondary">Política de Privacidade</Link>.
+            Cancele pelo link no rodapé de qualquer e-mail.
+          </p>
         </>
       )}
     </div>

@@ -1,6 +1,9 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
+import CookieBanner from './components/CookieBanner';
+import { useCookieConsent } from './lib/cookieConsent';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Sidebar from './components/Sidebar';
@@ -117,6 +120,31 @@ function AppContent() {
   );
 }
 
+function ConditionalAnalytics() {
+  const { isAccepted } = useCookieConsent();
+
+  useEffect(() => {
+    if (!isAccepted) return;
+    const gaId = import.meta.env.VITE_GA_ID;
+    if (!gaId || document.querySelector('script[src*="googletagmanager"]')) return;
+    const s1 = document.createElement('script');
+    s1.src = `https://www.googletagmanager.com/gtag/js?id=${gaId}`;
+    s1.async = true;
+    document.head.appendChild(s1);
+    const s2 = document.createElement('script');
+    s2.text = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}');`;
+    document.head.appendChild(s2);
+  }, [isAccepted]);
+
+  if (!isAccepted) return null;
+  return (
+    <>
+      <Analytics />
+      <SpeedInsights />
+    </>
+  );
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -124,8 +152,9 @@ export default function App() {
       <Router>
         <ScrollToTop />
         <AppContent />
+        <CookieBanner />
+        <ConditionalAnalytics />
       </Router>
-      <Analytics />
     </AuthProvider>
   );
 }
