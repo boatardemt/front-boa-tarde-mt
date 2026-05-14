@@ -41,8 +41,13 @@
 }
 
 .article-content {
-  word-break: normal;
+  word-break: normal !important;
   overflow-wrap: break-word;
+}
+.article-content * {
+  word-break: normal !important;
+  overflow-wrap: break-word;
+  max-width: 100%;
 }
 
 .article-content p {

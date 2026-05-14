@@ -443,6 +443,21 @@ export default function AdminDashboard() {
           ['clean'],
         ],
         handlers: {
+          video: () => {
+            const url = prompt('URL do vídeo YouTube (ex: https://www.youtube.com/watch?v=...):');
+            if (!url) return;
+            const match = url.match(
+              /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|v\/|shorts\/))([a-zA-Z0-9_-]{11})/
+            );
+            const embedUrl = match
+              ? `https://www.youtube.com/embed/${match[1]}`
+              : url;
+            const quill = quillRef.current?.getEditor();
+            if (quill) {
+              const range = quill.getSelection(true);
+              quill.insertEmbed(range ? range.index : 0, 'video', embedUrl, 'user');
+            }
+          },
           image: () => {
             const input = document.createElement('input');
             input.setAttribute('type', 'file');

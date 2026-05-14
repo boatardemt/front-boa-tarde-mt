@@ -33,15 +33,27 @@ interface LiveConfig {
 }
 
 interface WidgetConfig {
-  id: 'clima' | 'mais-lidas' | 'newsletter';
+  id: 'clima' | 'mais-lidas' | 'newsletter' | 'futebol';
   enabled: boolean;
   label: string;
+  competitionCode?: string;
 }
 
 const DEFAULT_WIDGETS: WidgetConfig[] = [
   { id: 'clima', enabled: true, label: 'Clima · Cuiabá' },
   { id: 'mais-lidas', enabled: true, label: '🔥 Mais Lidas' },
   { id: 'newsletter', enabled: true, label: 'Newsletter' },
+  { id: 'futebol', enabled: false, label: '⚽ Futebol', competitionCode: 'bra.1' },
+];
+
+const FOOTBALL_COMPETITIONS = [
+  { code: 'bra.1', label: '🇧🇷 Campeonato Brasileiro Série A' },
+  { code: 'fifa.world', label: '🌍 Copa do Mundo FIFA' },
+  { code: 'eng.1', label: '🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League' },
+  { code: 'uefa.champions', label: '⭐ Champions League' },
+  { code: 'esp.1', label: '🇪🇸 La Liga' },
+  { code: 'ger.1', label: '🇩🇪 Bundesliga' },
+  { code: 'ita.1', label: '🇮🇹 Serie A (Italiana)' },
 ];
 
 const EMPTY_PODCAST: PodcastConfig = {
@@ -343,10 +355,17 @@ function WidgetsPanel() {
           try {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed) && parsed.length > 0) {
-              setWidgets(parsed.map((s: any) => ({
-                ...s,
-                label: DEFAULT_WIDGETS.find(d => d.id === s.id)?.label || s.id,
-              })));
+              const merged = DEFAULT_WIDGETS.map(def => {
+                const saved = parsed.find((s: any) => s.id === def.id);
+                return saved ? { ...def, ...saved } : def;
+              });
+              // Add any saved widgets not in DEFAULT (unlikely but safe)
+              parsed.forEach((s: any) => {
+                if (!merged.find(m => m.id === s.id)) {
+                  merged.push({ ...s, label: s.label || s.id });
+                }
+              });
+              setWidgets(merged);
             }
           } catch {}
         }
@@ -357,7 +376,9 @@ function WidgetsPanel() {
   const save = async () => {
     setSaving(true);
     try {
-      const toSave = widgets.map(({ id, enabled }) => ({ id, enabled }));
+      const toSave = widgets.map(({ id, enabled, competitionCode }) => ({
+        id, enabled, ...(competitionCode ? { competitionCode } : {}),
+      }));
       const token = localStorage.getItem('token');
       const res = await fetch('/api/admin/config', {
         method: 'PATCH',
@@ -365,7 +386,7 @@ function WidgetsPanel() {
         body: JSON.stringify({ widgetsConfig: JSON.stringify(toSave) }),
       });
       if (!res.ok) throw new Error('save failed');
-      queryClient.invalidateQueries({ queryKey: ['widgets-config'] });
+      queryClient.invalidateQueries({ queryKey: ['config'] });
       toast.success('Widgets salvos!');
     } catch {
       toast.error('Erro ao salvar. Tente novamente.');
@@ -376,6 +397,10 @@ function WidgetsPanel() {
 
   const toggle = (id: string) => {
     setWidgets(prev => prev.map(w => w.id === id ? { ...w, enabled: !w.enabled } : w));
+  };
+
+  const setCompetition = (id: string, code: string) => {
+    setWidgets(prev => prev.map(w => w.id === id ? { ...w, competitionCode: code } : w));
   };
 
   const onDragStart = (i: number) => setDragging(i);
@@ -408,23 +433,36 @@ function WidgetsPanel() {
             onDragStart={() => onDragStart(i)}
             onDragOver={e => onDragOver(e, i)}
             onDragEnd={onDragEnd}
-            className={`flex items-center gap-3 rounded-lg border p-3 cursor-grab transition-all ${
+            className={`flex flex-col gap-2 rounded-lg border p-3 cursor-grab transition-all ${
               dragging === i ? 'opacity-50 border-primary' : 'border-border bg-background hover:border-border/80'
             }`}
           >
-            <GripVertical className="w-4 h-4 text-secondary shrink-0" />
-            <span className="flex-1 text-sm font-semibold text-[#313131]">{w.label}</span>
-            <button
-              onClick={() => toggle(w.id)}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition-all ${
-                w.enabled
-                  ? 'bg-primary/10 text-primary hover:bg-primary/20'
-                  : 'bg-[#f0f0f0] text-secondary hover:bg-[#e8e8e8]'
-              }`}
-            >
-              {w.enabled ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-              {w.enabled ? 'Visível' : 'Oculto'}
-            </button>
+            <div className="flex items-center gap-3">
+              <GripVertical className="w-4 h-4 text-secondary shrink-0" />
+              <span className="flex-1 text-sm font-semibold text-[#313131]">{w.label}</span>
+              <button
+                onClick={() => toggle(w.id)}
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition-all ${
+                  w.enabled
+                    ? 'bg-primary/10 text-primary hover:bg-primary/20'
+                    : 'bg-[#f0f0f0] text-secondary hover:bg-[#e8e8e8]'
+                }`}
+              >
+                {w.enabled ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                {w.enabled ? 'Visível' : 'Oculto'}
+              </button>
+            </div>
+            {w.id === 'futebol' && w.enabled && (
+              <select
+                value={w.competitionCode || 'bra.1'}
+                onChange={e => setCompetition(w.id, e.target.value)}
+                className="ml-7 text-xs rounded-md border border-border bg-background px-2 py-1.5 focus:border-primary focus:outline-none"
+              >
+                {FOOTBALL_COMPETITIONS.map(c => (
+                  <option key={c.code} value={c.code}>{c.label}</option>
+                ))}
+              </select>
+            )}
           </div>
         ))}
       </div>

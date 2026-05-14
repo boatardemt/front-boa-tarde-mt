@@ -61,12 +61,22 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
 
   if (variant === 'compact') {
     return (
-      <Link to={`/article/${article.slug || article.id}`} className="group flex items-start gap-4 border-b border-border py-4 transition-colors last:border-0 hover:bg-[#e8e8e8]/50 px-2 rounded-lg">
-        <div>
-          <h3 className="line-clamp-2 text-base font-semibold transition-colors group-hover:text-primary">
+      <Link to={`/article/${article.slug || article.id}`} className="group flex items-start gap-3 border-b border-border py-3 transition-colors last:border-0 hover:bg-[#e8e8e8]/50 px-2 rounded-lg">
+        {article.image && (
+          <div className="w-16 h-16 shrink-0 rounded-md overflow-hidden bg-[#e8e8e8]">
+            <img
+              src={imgSrc(article.image, 120)}
+              alt={article.title}
+              loading="lazy"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+          </div>
+        )}
+        <div className="flex-1 min-w-0">
+          <h3 className="line-clamp-2 text-sm font-semibold transition-colors group-hover:text-primary leading-snug">
             {article.title}
           </h3>
-          <span className="mt-1 text-[11px] text-secondary">
+          <span className="mt-1 text-[11px] text-secondary block">
             {article.category} • {article.date}
           </span>
         </div>

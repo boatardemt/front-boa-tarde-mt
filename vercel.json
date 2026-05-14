@@ -18,6 +18,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/football/:path*",
+      "destination": "https://site.api.espn.com/apis/v2/sports/soccer/:path*"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://back-boa-tarde-mt-production.up.railway.app/api/:path*"
     },

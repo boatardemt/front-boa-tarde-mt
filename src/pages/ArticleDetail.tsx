@@ -35,6 +35,12 @@ function processContent(html: string): string {
       return toEmbed(match, id);
     }
   );
+  // Fix existing iframes with non-embed YouTube URL (e.g. Quill saved watch?v= in src)
+  out = out.replace(
+    /<iframe([^>]*)\ssrc="https?:\/\/(?:www\.)?youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})[^"]*"([^>]*)>/gi,
+    (_: string, before: string, id: string, after: string) =>
+      `<iframe${before} src="https://www.youtube.com/embed/${id}"${after}>`
+  );
   return out;
 }
 
