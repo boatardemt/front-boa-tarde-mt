@@ -17,6 +17,27 @@ import { isValidEmail } from '../lib/validators';
 import { toISO } from '../lib/dateUtils';
 import toast from 'react-hot-toast';
 
+function processContent(html: string): string {
+  const toEmbed = (_: string, id: string) =>
+    `<div class="yt-embed"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy"></iframe></div>`;
+
+  // Convert anchor tags wrapping YouTube URLs
+  let out = html.replace(
+    /<a[^>]+href="https?:\/\/(?:www\.)?(?:youtu\.be\/|youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})[^"]*"[^>]*>.*?<\/a>/gi,
+    toEmbed
+  );
+  // Convert bare YouTube URLs in text (skip URLs already inside attribute values)
+  out = out.replace(
+    /https?:\/\/(?:www\.)?(?:youtu\.be\/|youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})[^\s<"']*/gi,
+    (match, id, offset, str) => {
+      const before = str.slice(Math.max(0, offset - 2), offset);
+      if (before.endsWith('="') || before.endsWith("='")) return match;
+      return toEmbed(match, id);
+    }
+  );
+  return out;
+}
+
 export default function ArticleDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -49,10 +70,30 @@ export default function ArticleDetail() {
 
   const article = articleFromAPI || (articleFromFeed ? normalizeArticle(articleFromFeed) : null);
 
-  const relatedArticles = feed?.breakingNews
-    ?.filter((a: any) => a.id.toString() !== id && a.slug !== id)
-    ?.slice(0, 3)
-    ?.map(normalizeArticle) || [];
+  const currentCat = (articleFromAPI || (articleFromFeed as any))?.categories?.[0]?.slug;
+
+  const relatedPool = [
+    ...(feed?.breakingNews || []),
+    ...(feed?.carousels ? (Object.values(feed.carousels) as any[][]).flat() : []),
+    ...(articles || []),
+  ].filter(Boolean);
+
+  const seenIds = new Set<number>();
+  const dedupedPool = relatedPool.filter((a: any) => {
+    if (seenIds.has(a.id)) return false;
+    seenIds.add(a.id);
+    return true;
+  });
+
+  const relatedArticles = dedupedPool
+    .filter((a: any) => a.id.toString() !== id && a.slug !== id)
+    .sort((a: any, b: any) => {
+      const aMatch = a.categories?.some((c: any) => c.slug === currentCat) ? 0 : 1;
+      const bMatch = b.categories?.some((c: any) => c.slug === currentCat) ? 0 : 1;
+      return aMatch - bMatch;
+    })
+    .slice(0, 6)
+    .map(normalizeArticle);
 
   useEffect(() => {
     if (error && !articleFromFeed) {
@@ -110,17 +151,12 @@ export default function ArticleDetail() {
   };
 
   const handleShare = () => {
+    const url = `${SITE_URL}/article/${article.slug}`;
     if (navigator.share) {
-      navigator.share({
-        title: article.title,
-        text: article.excerpt,
-        url: window.location.href,
-      }).catch(() => {
-        navigator.clipboard.writeText(window.location.href);
-        toast.success('Link copiado!');
-      });
+      navigator.share({ title: article.title, text: article.excerpt, url })
+        .catch(() => { navigator.clipboard.writeText(url); toast.success('Link copiado!'); });
     } else {
-      navigator.clipboard.writeText(window.location.href);
+      navigator.clipboard.writeText(url);
       toast.success('Link copiado para a área de transferência!');
     }
   };
@@ -235,9 +271,9 @@ export default function ArticleDetail() {
         )}
 
         <article
-          className="article-content max-w-none break-words"
+          className="article-content max-w-none"
           dangerouslySetInnerHTML={{
-            __html: article.content || '<p>Conteúdo não disponível.</p>',
+            __html: processContent(article.content || '<p>Conteúdo não disponível.</p>'),
           }}
         />
 
@@ -286,6 +322,35 @@ export default function ArticleDetail() {
             </button>
           </div>
         </footer>
+
+        {relatedArticles.length > 0 && (
+          <section className="mt-12 border-t border-border pt-8">
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-black uppercase tracking-widest">
+              <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+              Leia também
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {relatedArticles.map((related) => (
+                <NewsCard
+                  key={related.id}
+                  article={{
+                    id: related.id,
+                    title: related.title,
+                    slug: related.slug,
+                    excerpt: related.excerpt,
+                    content: related.content,
+                    image: related.image,
+                    category: related.primaryCategory.name,
+                    date: related.formattedDate,
+                    author: related.author,
+                    categories: related.categories,
+                  }}
+                  variant="compact"
+                />
+              ))}
+            </div>
+          </section>
+        )}
       </main>
 
       <aside className="sticky top-24 h-fit shrink-0 xl:w-56 hidden xl:flex flex-col gap-6">

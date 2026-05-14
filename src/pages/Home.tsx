@@ -770,7 +770,7 @@ export default function Home() {
           <SectionCarousel
             key={section.id}
             section={section}
-            pool={poolArticles}
+            pool={sortedPool}
             formatArticle={formatArticle}
             getSectionTitle={getSectionTitle}
           />

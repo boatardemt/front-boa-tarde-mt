@@ -10,12 +10,18 @@ import toast from 'react-hot-toast';
 export default function SearchPage() {
   const { categories } = useCategories();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [query, setQuery] = useState(() => searchParams.get('q') || '');
-  const [debouncedQuery, setDebouncedQuery] = useState(() => searchParams.get('q') || '');
+  const urlQ = searchParams.get('q') || '';
+  const [query, setQuery] = useState(() => urlQ);
+  const [debouncedQuery, setDebouncedQuery] = useState(() => urlQ);
   const [results, setResults] = useState<NormalizedArticle[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [period, setPeriod] = useState('Qualquer período');
+
+  // Sync from URL when Navbar navigates to /search while page is already mounted
+  useEffect(() => {
+    if (urlQ !== query) setQuery(urlQ);
+  }, [urlQ]);
 
   // Sync query to URL
   useEffect(() => {

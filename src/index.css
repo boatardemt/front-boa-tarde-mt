@@ -40,6 +40,11 @@
   }
 }
 
+.article-content {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
 .article-content p {
   @apply mb-6 leading-relaxed text-lg;
 }
@@ -82,6 +87,19 @@
 
 .article-content img {
   @apply rounded-lg my-6 max-w-full h-auto;
+}
+
+.article-content .yt-embed {
+  @apply my-6;
+}
+
+.article-content .yt-embed iframe,
+.article-content iframe,
+.ql-video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: none;
+  border-radius: 8px;
 }
 
 /* ── Quill editor overrides ── */

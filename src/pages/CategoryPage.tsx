@@ -38,13 +38,15 @@ export default function CategoryPage() {
   const normalize = (s: string) =>
     s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
-  const categoryArticles = normalizeArticles(rawArticles).filter(a =>
-    a.categories.some(
-      c =>
-        c.slug === decodedSlug ||
-        normalize(c.name) === normalize(decodedSlug)
+  const categoryArticles = normalizeArticles(rawArticles)
+    .filter(a =>
+      a.categories.some(
+        c =>
+          c.slug === decodedSlug ||
+          normalize(c.name) === normalize(decodedSlug)
+      )
     )
-  );
+    .sort((a, b) => new Date(b.publishedAt || 0).getTime() - new Date(a.publishedAt || 0).getTime());
 
   const isLoading = loadingArticles;
 
