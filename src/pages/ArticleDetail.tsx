@@ -13,6 +13,7 @@ import { getArticleBySlug } from '../services/articleService';
 import { subscribeToNewsletter } from '../services/newsletterService';
 import { useFeed } from '../hooks/useFeed';
 import { useArticles } from '../lib/store';
+import { useConfig } from '../lib/configService';
 import { normalizeArticle, normalizeArticles } from '../lib/articleAdapter';
 import { isValidEmail } from '../lib/validators';
 import { toISO } from '../lib/dateUtils';
@@ -71,6 +72,19 @@ export default function ArticleDetail() {
   const navigate = useNavigate();
   const { feed } = useFeed();
   const { articles } = useArticles();
+  const { data: rawConfig } = useConfig();
+  const newsletterEnabled: boolean = (() => {
+    const raw = rawConfig?.widgetsConfig;
+    if (!raw) return true;
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const w = parsed.find((x: any) => x.id === 'newsletter');
+        return w ? w.enabled !== false : true;
+      }
+    } catch {}
+    return true;
+  })();
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [subscribing, setSubscribing] = useState(false);
 
@@ -335,7 +349,7 @@ export default function ArticleDetail() {
         </div>
 
         {/* Newsletter mobile — aparece apenas abaixo de xl onde o aside fica oculto */}
-        <div className="xl:hidden mt-10 rounded-xl border border-border bg-surface p-5">
+        {newsletterEnabled && <div className="xl:hidden mt-10 rounded-xl border border-border bg-surface p-5">
           <p className="text-xs font-black uppercase tracking-widest text-primary mb-1">Newsletter</p>
           <p className="text-xs text-secondary mb-3">Receba as principais notícias no seu e-mail.</p>
           <form onSubmit={handleNewsletterSubmit} className="flex gap-2">
@@ -361,7 +375,7 @@ export default function ArticleDetail() {
             <a href="/privacidade" className="underline hover:text-secondary">Política de Privacidade</a>.
             Cancele pelo link no rodapé de qualquer e-mail.
           </p>
-        </div>
+        </div>}
 
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-6 border-t border-border pt-8">
           <div className="flex gap-2 flex-wrap">
@@ -414,33 +428,35 @@ export default function ArticleDetail() {
       </main>
 
       <aside className="sticky top-24 h-fit shrink-0 xl:w-56 hidden xl:flex flex-col gap-6">
-        <section className="rounded-lg border border-border bg-surface p-4">
-          <p className="text-[9px] font-black uppercase tracking-widest text-primary mb-1">Newsletter</p>
-          <p className="mb-3 text-xs text-secondary leading-relaxed">Receba as notícias no seu e-mail.</p>
-          <form onSubmit={handleNewsletterSubmit} className="flex flex-col gap-2">
-            <input
-              type="email"
-              value={newsletterEmail}
-              onChange={(e) => setNewsletterEmail(e.target.value)}
-              placeholder="Seu e-mail"
-              required
-              disabled={subscribing}
-              className="h-9 rounded-md border border-border bg-background px-3 text-xs focus:border-primary focus:outline-none transition-all disabled:opacity-50"
-            />
-            <button
-              type="submit"
-              disabled={subscribing || !newsletterEmail}
-              className="h-9 rounded-md bg-primary text-xs font-bold text-white transition-all hover:bg-primary-light disabled:opacity-50"
-            >
-              {subscribing ? 'Inscrevendo...' : 'Assinar'}
-            </button>
-          </form>
-          <p className="text-[10px] text-secondary/70 mt-2 leading-snug">
-            Serviço para maiores de 18 anos. Ao assinar, você concorda com nossa{' '}
-            <a href="/privacidade" className="underline hover:text-secondary">Política de Privacidade</a>.
-            Cancele pelo link no rodapé de qualquer e-mail.
-          </p>
-        </section>
+        {newsletterEnabled && (
+          <section className="rounded-lg border border-border bg-surface p-4">
+            <p className="text-[9px] font-black uppercase tracking-widest text-primary mb-1">Newsletter</p>
+            <p className="mb-3 text-xs text-secondary leading-relaxed">Receba as notícias no seu e-mail.</p>
+            <form onSubmit={handleNewsletterSubmit} className="flex flex-col gap-2">
+              <input
+                type="email"
+                value={newsletterEmail}
+                onChange={(e) => setNewsletterEmail(e.target.value)}
+                placeholder="Seu e-mail"
+                required
+                disabled={subscribing}
+                className="h-9 rounded-md border border-border bg-background px-3 text-xs focus:border-primary focus:outline-none transition-all disabled:opacity-50"
+              />
+              <button
+                type="submit"
+                disabled={subscribing || !newsletterEmail}
+                className="h-9 rounded-md bg-primary text-xs font-bold text-white transition-all hover:bg-primary-light disabled:opacity-50"
+              >
+                {subscribing ? 'Inscrevendo...' : 'Assinar'}
+              </button>
+            </form>
+            <p className="text-[10px] text-secondary/70 mt-2 leading-snug">
+              Serviço para maiores de 18 anos. Ao assinar, você concorda com nossa{' '}
+              <a href="/privacidade" className="underline hover:text-secondary">Política de Privacidade</a>.
+              Cancele pelo link no rodapé de qualquer e-mail.
+            </p>
+          </section>
+        )}
 
         {relatedArticles.length > 0 && (
           <section>
