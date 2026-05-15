@@ -112,6 +112,18 @@
   min-height: 60px;
 }
 
+/* Paragraph that is only an italic caption (image source) inserted by editor */
+.article-content p:has(> em:only-child[style*="color"]) {
+  margin-top: -1.25rem;
+  margin-bottom: 1.5rem;
+  line-height: 1.4;
+}
+.article-content p:has(> em:only-child[style*="color"]) em {
+  font-size: 0.75rem !important;
+  color: #9ca3af !important;
+  font-style: italic;
+}
+
 .article-content .yt-embed {
   @apply my-6;
 }

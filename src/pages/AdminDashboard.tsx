@@ -491,7 +491,12 @@ export default function AdminDashboard() {
                   if (quill) {
                     const range = quill.getSelection(true);
                     const position = range ? range.index : 0;
-                    quill.insertEmbed(position, 'image', webpDataUrl);
+                    quill.insertEmbed(position, 'image', webpDataUrl, 'user');
+                    const source = window.prompt('Fonte da imagem (opcional):');
+                    if (source && source.trim()) {
+                      const caption = 'Fonte: ' + source.trim();
+                      quill.insertText(position + 1, '\n' + caption, { italic: true, color: '#9ca3af' }, 'user');
+                    }
                   }
                 };
               };
