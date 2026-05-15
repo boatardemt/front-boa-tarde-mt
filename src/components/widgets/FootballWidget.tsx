@@ -100,7 +100,7 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
 
       {/* Column headers */}
       <div className="grid items-center px-2 py-1 text-[9px] font-black uppercase tracking-wider text-secondary border-b border-border bg-[#f5f5f5]"
-        style={{ gridTemplateColumns: '16px 1fr 22px 24px 24px' }}>
+        style={{ gridTemplateColumns: '14px 1fr 20px 22px 22px' }}>
         <span>#</span>
         <span className="truncate">Time</span>
         <span className="text-center">PJ</span>
@@ -125,7 +125,7 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
           <div
             key={idx}
             className="grid items-center px-2 py-1.5 border-b border-border last:border-0 hover:bg-[#f5f5f5] transition-colors"
-            style={{ gridTemplateColumns: '16px 1fr 22px 24px 24px' }}
+            style={{ gridTemplateColumns: '14px 1fr 20px 22px 22px' }}
           >
             <span className="text-[10px] font-bold" style={{ color: posColor ?? '#6b7280' }}>
               {pos}

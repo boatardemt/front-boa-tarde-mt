@@ -55,7 +55,7 @@ function MobileWidgetsStrip() {
 
   if (isLoading) {
     return (
-      <div className="xl:hidden flex flex-col sm:flex-row gap-3 border border-border rounded-xl bg-surface p-3 sm:p-4 min-h-[80px] animate-pulse">
+      <div className="lg:hidden flex flex-col sm:flex-row gap-3 border border-border rounded-xl bg-surface p-3 sm:p-4 min-h-[80px] animate-pulse">
         <div className="flex items-center gap-3 sm:border-r sm:border-border sm:pr-3 shrink-0">
           <div className="w-8 h-8 rounded-full bg-[#e8e8e8]" />
           <div className="flex flex-col gap-1">
@@ -74,7 +74,7 @@ function MobileWidgetsStrip() {
   if (!hasClima && !hasMaisLidas) return null;
 
   return (
-    <div className="xl:hidden flex flex-col sm:flex-row gap-3 border border-border rounded-xl bg-surface p-3 sm:p-4">
+    <div className="lg:hidden flex flex-col sm:flex-row gap-3 border border-border rounded-xl bg-surface p-3 sm:p-4">
       {hasClima && (
         <div className="flex items-center gap-2 sm:gap-3 sm:border-r sm:border-border sm:pr-3 shrink-0">
           <span className="text-lg sm:text-2xl">{WMO_EMOJI[clima.current.weathercode] ?? '🌡️'}</span>
