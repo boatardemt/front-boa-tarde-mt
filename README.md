@@ -40,7 +40,7 @@ npm run dev
 
 ## Variáveis de ambiente
 
-Copie `.env.example` e preencha:
+Copie `.env.example` e pree ncha:
 
 | Variável | Descrição |
 |----------|-----------|
