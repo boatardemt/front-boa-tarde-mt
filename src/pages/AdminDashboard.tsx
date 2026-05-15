@@ -683,17 +683,15 @@ export default function AdminDashboard() {
               <ShoppingBag className="w-4 h-4 md:w-5 md:h-5" />
               Anúncios
             </button>
-            {user?.role === 'admin' && (
-              <button
-                onClick={() => setActiveTab('users')}
-                className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
-                  activeTab === 'users' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
-                }`}
-              >
-                <Users className="w-4 h-4 md:w-5 md:h-5" />
-                Usuários
-              </button>
-            )}
+            <button
+              onClick={() => setActiveTab('users')}
+              className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
+                activeTab === 'users' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
+              }`}
+            >
+              <Users className="w-4 h-4 md:w-5 md:h-5" />
+              Usuários
+            </button>
             </div>
           </div>
           <div className="flex items-center gap-2 md:gap-4 shrink-0">
@@ -736,7 +734,7 @@ export default function AdminDashboard() {
         <div className="mt-8 w-full max-w-7xl mx-auto px-4 md:px-6">
           <AdminListings />
         </div>
-      ) : activeTab === 'users' && user?.role === 'admin' ? (
+      ) : activeTab === 'users' ? (
         <UsersPanel />
       ) : (
         <div className="flex flex-col lg:flex-row gap-8 mt-8 pb-8 w-full max-w-7xl mx-auto px-4 md:px-6">
