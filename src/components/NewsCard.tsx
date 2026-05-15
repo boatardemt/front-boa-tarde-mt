@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { imgSrc, imgSrcSet } from '../lib/imgUtils';
+import ShareButton from './ShareButton';
 
 export interface NewsCardArticle {
   id: number | string;
@@ -42,6 +43,13 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
           )}
         </div>
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+        <ShareButton
+          slug={String(article.slug || article.id)}
+          title={article.title}
+          excerpt={article.excerpt}
+          size="md"
+          className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 shadow-lg"
+        />
         <div className="absolute inset-x-0 bottom-0 p-4 md:p-6">
           <span className="mb-2 inline-block rounded bg-primary px-2 py-0.5 text-xs font-bold uppercase text-white shadow-md">
             {article.category}
@@ -86,7 +94,7 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
 
   return (
     <Link to={`/article/${article.slug || article.id}`} className="group flex flex-col h-full overflow-hidden rounded-lg border border-border bg-surface transition-all hover:shadow-md">
-      <div className="aspect-[16/9] w-full overflow-hidden border-b border-border bg-[#e8e8e8]">
+      <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-border bg-[#e8e8e8]">
         {article.image ? (
           <img
             src={imgSrc(article.image, 640)}
@@ -101,6 +109,13 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
             {article.category}
           </div>
         )}
+        <ShareButton
+          slug={String(article.slug || article.id)}
+          title={article.title}
+          excerpt={article.excerpt}
+          size="sm"
+          className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 shadow-md"
+        />
       </div>
       <div className="flex flex-1 flex-col p-4">
         <span className="mb-1 text-xs font-bold uppercase tracking-wider text-primary">

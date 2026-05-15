@@ -5,7 +5,8 @@ const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
 const SITE_NAME = import.meta.env.VITE_SITE_NAME || 'BoaTardeMT';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, BookOpen, Share2 } from 'lucide-react';
+import { Calendar, BookOpen } from 'lucide-react';
+import ShareButton from '../components/ShareButton';
 import NewsCard from '../components/NewsCard';
 import SEO from '../components/SEO';
 import { getArticleBySlug } from '../services/articleService';
@@ -123,6 +124,13 @@ export default function ArticleDetail() {
     }
   }, [error, articleFromFeed]);
 
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 350);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   useEffect(() => {
     if (!id) return;
     const apiUrl = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
@@ -185,17 +193,6 @@ export default function ArticleDetail() {
     }
   };
 
-  const handleShare = () => {
-    const url = `${SITE_URL}/article/${article.slug}`;
-    if (navigator.share) {
-      navigator.share({ title: article.title, text: article.excerpt, url })
-        .catch(() => { navigator.clipboard.writeText(url); toast.success('Link copiado!'); });
-    } else {
-      navigator.clipboard.writeText(url);
-      toast.success('Link copiado para a área de transferência!');
-    }
-  };
-
   const articleUrl = `${SITE_URL}/article/${article.slug}`;
   const structuredData = {
     '@context': 'https://schema.org',
@@ -220,6 +217,15 @@ export default function ArticleDetail() {
 
   return (
     <div className="flex flex-col gap-12 lg:flex-row overflow-x-clip">
+      {scrolled && (
+        <ShareButton
+          url={articleUrl}
+          title={article.title}
+          excerpt={article.excerpt}
+          size="lg"
+          className="fixed bottom-20 right-4 z-50 shadow-xl"
+        />
+      )}
       <SEO
         title={article.title}
         description={article.excerpt}
@@ -273,7 +279,7 @@ export default function ArticleDetail() {
                 <p className="text-xs text-secondary">Jornalista</p>
               </div>
             </div>
-            <div className="flex items-center gap-6 text-xs text-secondary">
+            <div className="flex items-center gap-4 text-xs text-secondary">
               <span className="flex items-center gap-1">
                 <Calendar className="h-4 w-4" />
                 {article.formattedDate}
@@ -282,6 +288,13 @@ export default function ArticleDetail() {
                 <BookOpen className="h-4 w-4" />
                 {article.readTime}
               </span>
+              <ShareButton
+                url={articleUrl}
+                title={article.title}
+                excerpt={article.excerpt}
+                showLabel
+                size="sm"
+              />
             </div>
           </div>
         </header>
@@ -354,15 +367,13 @@ export default function ArticleDetail() {
               </span>
             ))}
           </div>
-          <div className="flex gap-3">
-            <button
-              aria-label="Compartilhar artigo"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-secondary transition-colors hover:border-primary hover:text-primary"
-              onClick={handleShare}
-            >
-              <Share2 className="h-5 w-5" />
-            </button>
-          </div>
+          <ShareButton
+            url={articleUrl}
+            title={article.title}
+            excerpt={article.excerpt}
+            showLabel
+            size="lg"
+          />
         </footer>
 
         {relatedArticles.length > 0 && (
