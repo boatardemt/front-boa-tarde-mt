@@ -145,12 +145,6 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
       })}
       </div>
 
-      {/* Legend + link */}
-      <div className="px-3 py-1.5 flex items-center gap-2.5 text-[9px] text-secondary border-t border-border bg-[#fafafa]">
-        {comp.clSpots > 0 && <><span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />CL/Lib</>}
-        {comp.elSpots > 0 && <><span className="w-2 h-2 rounded-full bg-orange-400 shrink-0 ml-1" />EL/Sul-Am</>}
-        {comp.relSpots > 0 && <><span className="w-2 h-2 rounded-full bg-red-500 shrink-0 ml-1" />Rebaixamento</>}
-      </div>
     </div>
   );
 }
