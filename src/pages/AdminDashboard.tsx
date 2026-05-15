@@ -785,6 +785,13 @@ export default function AdminDashboard() {
                       }}
                     />
                   </label>
+                  <input
+                    type="text"
+                    value={formData.imageCaption || ''}
+                    onChange={e => setFormData(prev => ({ ...prev, imageCaption: e.target.value }))}
+                    placeholder="Fonte / legenda da imagem de capa (opcional)"
+                    className="w-full rounded-md border border-border bg-background px-4 py-2 text-sm focus:border-primary focus:outline-none"
+                  />
                 </div>
               </div>
 
