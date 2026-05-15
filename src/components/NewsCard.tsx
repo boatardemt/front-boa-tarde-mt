@@ -48,7 +48,7 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
           title={article.title}
           excerpt={article.excerpt}
           size="md"
-          className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 shadow-lg"
+          className="absolute top-3 right-3 md:opacity-0 md:group-hover:opacity-100 shadow-lg"
         />
         <div className="absolute inset-x-0 bottom-0 p-4 md:p-6">
           <span className="mb-2 inline-block rounded bg-primary px-2 py-0.5 text-xs font-bold uppercase text-white shadow-md">
@@ -114,7 +114,7 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
           title={article.title}
           excerpt={article.excerpt}
           size="sm"
-          className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 shadow-md"
+          className="absolute top-2 right-2 md:opacity-0 md:group-hover:opacity-100 shadow-md"
         />
       </div>
       <div className="flex flex-1 flex-col p-4">

@@ -740,12 +740,12 @@ export default function Home() {
                 {article.image ? (
                   <div className="relative aspect-[4/3] overflow-hidden bg-[#e8e8e8]">
                     <img src={imgSrc(article.image, 320)} srcSet={imgSrcSet(article.image, [160, 320, 480])} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw" alt={article.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                    <ShareButton slug={String(article.slug || article.id)} title={article.title} excerpt={article.excerpt} size="sm" className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 shadow-md" />
+                    <ShareButton slug={String(article.slug || article.id)} title={article.title} excerpt={article.excerpt} size="sm" className="absolute top-1.5 right-1.5 md:opacity-0 md:group-hover:opacity-100 shadow-md" />
                   </div>
                 ) : (
                   <div className="relative aspect-[4/3] bg-primary/5 flex items-center justify-center">
                     <span className="text-[10px] font-black uppercase tracking-widest text-primary">{article.category}</span>
-                    <ShareButton slug={String(article.slug || article.id)} title={article.title} size="sm" className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 shadow-md" />
+                    <ShareButton slug={String(article.slug || article.id)} title={article.title} size="sm" className="absolute top-1.5 right-1.5 md:opacity-0 md:group-hover:opacity-100 shadow-md" />
                   </div>
                 )}
                 <div className="p-2.5 flex flex-col gap-0.5">
