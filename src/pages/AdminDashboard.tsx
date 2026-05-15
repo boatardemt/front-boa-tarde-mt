@@ -1048,8 +1048,8 @@ export default function AdminDashboard() {
 
       {/* Modal Importar via IA */}
       {isAiImportOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 backdrop-blur-sm p-4 pt-[5vh] overflow-y-auto">
-          <div className="bg-surface w-full max-w-xl rounded-xl shadow-2xl flex flex-col my-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="bg-surface w-full max-w-xl rounded-xl shadow-2xl flex flex-col max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-4 py-3 border-b border-border">
               <h3 className="font-bold text-base flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-primary" />
