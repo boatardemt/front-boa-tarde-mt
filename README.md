@@ -27,7 +27,7 @@ Portal de n o t í c i a s de Mato Grosso. React 19 + Typ eS cript + V  i t e + 
 
 ---
 
-## Instalação local
+## Instalaçã           o local
 
 ```bash
 npm install
