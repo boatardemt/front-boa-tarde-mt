@@ -5,6 +5,7 @@ import { getUsers, updateMe } from '../services/authService';
 import { useAdminArticles, useCategories, useInvalidateData } from '../lib/store';
 import { isValidSlug, generateSlug } from '../lib/validators';
 import { uploadImage } from '../lib/uploadImage';
+import { imgSrc } from '../lib/imgUtils';
 import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
@@ -559,7 +560,7 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-2 md:gap-4 shrink-0">
             <div className="flex items-center gap-2">
               {user?.avatar ? (
-                <img src={user.avatar} alt="Avatar" className="w-8 h-8 rounded-full border border-border object-cover" />
+                <img src={imgSrc(user.avatar, 64)} alt="Avatar" className="w-8 h-8 rounded-full border border-border object-cover" />
               ) : (
                 <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-sm">
                   {user?.name?.[0]?.toUpperCase() || 'A'}
@@ -869,7 +870,7 @@ export default function AdminDashboard() {
                           <div className="flex items-center gap-4">
                             {((typeof formData.author === 'object' && (formData.author as User)?.avatar) || user?.avatar) ? (
                               <img
-                                src={((typeof formData.author === 'object' && (formData.author as User)?.avatar) || user?.avatar) as string}
+                                src={imgSrc(((typeof formData.author === 'object' && (formData.author as User)?.avatar) || user?.avatar) as string, 80)}
                                 alt={(typeof formData.author === 'object' ? (formData.author as User)?.name : formData.author) || 'Autor'}
                                 className="h-10 w-10 rounded-full object-cover"
                               />

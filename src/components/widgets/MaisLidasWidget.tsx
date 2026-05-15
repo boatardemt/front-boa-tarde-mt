@@ -23,8 +23,8 @@ export default function MaisLidasWidget() {
   if (top5.length === 0) return (
     <div className="border-t-2 border-primary pt-3">
       <div className="h-2.5 w-14 bg-[#e8e8e8] rounded animate-pulse mb-3" />
-      {[...Array(4)].map((_, i) => (
-        <div key={i} className="py-2.5 border-b border-border/60 flex gap-3">
+      {[...Array(5)].map((_, i) => (
+        <div key={i} className="py-2.5 border-b border-border/60 last:border-0 flex gap-3">
           <div className="w-5 h-5 bg-[#e8e8e8] rounded animate-pulse shrink-0" />
           <div className="flex-1 h-3 bg-[#e8e8e8] rounded animate-pulse" />
         </div>
