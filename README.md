@@ -29,7 +29,7 @@ Portal de n o t í c i a s de Mato Grosso. React 19 + Typ eS cript + V  i t e + 
 
 ## Instalaçã           o local
 
-```bash
+```bas h
 npm install
 cp .env.example .env.local
 # edite .env.local com seus valores
