@@ -54,7 +54,7 @@ export default function PodcastSection() {
 
   const videoId = podcast?.videoId;
 
-  const sectionTitle = hasYoutube ? 'Último Podcast' : 'Instagram';
+  const sectionTitle = hasYoutube ? 'Youtube' : 'Instagram';
 
   return (
     <section className="flex flex-col gap-4">
