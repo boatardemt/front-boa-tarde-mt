@@ -3,10 +3,9 @@ import { next } from '@vercel/edge';
 const BOT_UA =
   /facebookexternalhit|whatsapp|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|pinterest|snapchat|line\/|vkshare|w3c_validator|baiduspider|googlebot-image|applebot/i;
 
-const API_BASE = 'https://api.boatardemt.com/api';
-const SITE_URL = 'https://www.boatardemt.com';
-const DEFAULT_IMAGE =
-  'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp';
+const API_BASE = process.env.API_BASE_URL ?? 'https://api.boatardemt.com/api';
+const SITE_URL = process.env.VITE_SITE_URL ?? 'https://www.boatardemt.com';
+const DEFAULT_IMAGE = process.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp';
 
 export const config = { matcher: ['/article/:path*'] };
 

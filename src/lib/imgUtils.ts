@@ -1,4 +1,4 @@
-const STORAGE_HOST = 'images.boatardemt.com';
+const STORAGE_HOST = (import.meta.env.VITE_IMAGE_HOST ?? 'https://images.boatardemt.com').replace(/^https?:\/\//, '');
 
 function isStorageUrl(url: string | undefined): boolean {
   return !!url && url.includes(STORAGE_HOST);

@@ -17,7 +17,7 @@ export default function SEO({
   title = `${SITE_NAME} - Portal de Notícias de Mato Grosso`,
   description = DEFAULT_DESCRIPTION,
   type = 'website',
-  image = 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp',
+  image = import.meta.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp',
   url = `${BASE_URL}/`,
   structuredData
 }: SEOProps) {
