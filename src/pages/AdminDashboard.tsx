@@ -1054,7 +1054,7 @@ export default function AdminDashboard() {
 
       {/* Modal Importar via IA */}
       {isAiImportOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 backdrop-blur-sm p-4 pt-16">
           <div className="bg-surface w-full max-w-xl rounded-xl shadow-2xl flex flex-col max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-4 py-3 border-b border-border">
               <h3 className="font-bold text-base flex items-center gap-2">
@@ -1127,7 +1127,7 @@ export default function AdminDashboard() {
 
       {/* Modal Profile Settings */}
       {isProfileModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 pt-16">
           <div className="bg-surface border border-border rounded-lg shadow-xl w-full max-w-md p-6 relative">
             <button 
               onClick={() => setIsProfileModalOpen(false)}
