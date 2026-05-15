@@ -48,7 +48,7 @@ Copie `.env.example` e pree ncha:
 | `VITE_SITE_URL` | URL pública do site (ex: `https://www.boatardemt.com`) |
 | `VITE_SITE_NAME` | Nome do si te exibido em títulos |
 | `VITE_CONTACT_EMAIL` | E-mail de contato exibido nas páginas legais |
-| `VITE_CONTACT_WHATSAPP` | Whats App de contato (somente dígitos) |
+| `VITE_CONTACT_WHATSAPP` |  Whats App de contato (somente dígitos) |
 | `VITE_GA_ID` | Google Analytics 4 Measurement ID (ex: `G-XXXXXXXXXX`) |
 
 ---
