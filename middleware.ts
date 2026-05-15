@@ -3,10 +3,10 @@ import { next } from '@vercel/edge';
 const BOT_UA =
   /facebookexternalhit|whatsapp|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|pinterest|snapchat|line\/|vkshare|w3c_validator|baiduspider|googlebot-image|applebot/i;
 
-const API_BASE = 'https://back-boa-tarde-mt-production.up.railway.app/api';
+const API_BASE = 'https://api.boatardemt.com/api';
 const SITE_URL = 'https://www.boatardemt.com';
 const DEFAULT_IMAGE =
-  'https://image-storage-production-74d9.up.railway.app/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp';
+  'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp';
 
 export const config = { matcher: ['/article/:path*'] };
 

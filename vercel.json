@@ -23,7 +23,7 @@
     },
     {
       "source": "/api/:path*",
-      "destination": "https://back-boa-tarde-mt-production.up.railway.app/api/:path*"
+      "destination": "https://api.boatardemt.com/api/:path*"
     },
     {
       "source": "/(.*)",

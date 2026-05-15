@@ -1,4 +1,4 @@
-const STORAGE_HOST = 'image-storage-production';
+const STORAGE_HOST = 'images.boatardemt.com';
 
 function isStorageUrl(url: string | undefined): boolean {
   return !!url && url.includes(STORAGE_HOST);
