@@ -58,6 +58,8 @@ function processContent(html: string): string {
       return toTweet(match);
     }
   );
+  // Strip soft hyphens (&shy; / ­) — browser uses them to break words
+  out = out.replace(/­/g, '');
   return out;
 }
 

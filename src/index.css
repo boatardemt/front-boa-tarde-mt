@@ -48,18 +48,22 @@
 
 .article-content {
   word-break: normal !important;
-  overflow-wrap: break-word !important;
+  overflow-wrap: normal !important;
   hyphens: none !important;
   -webkit-hyphens: none !important;
   -ms-hyphens: none !important;
 }
 .article-content * {
   word-break: normal !important;
-  overflow-wrap: break-word !important;
+  overflow-wrap: normal !important;
   hyphens: none !important;
   -webkit-hyphens: none !important;
   -ms-hyphens: none !important;
   max-width: 100%;
+}
+.article-content a {
+  overflow-wrap: break-word !important;
+  word-break: break-all !important;
 }
 
 .article-content p {
