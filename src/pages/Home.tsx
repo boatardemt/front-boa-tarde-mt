@@ -14,93 +14,6 @@ import PodcastSection from '../components/PodcastSection';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import ShareButton from '../components/ShareButton';
 
-const WMO_EMOJI: Record<number, string> = {
-  0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',
-  51:'🌦️',53:'🌦️',55:'🌧️',61:'🌧️',63:'🌧️',65:'🌧️',
-  80:'🌦️',81:'🌦️',82:'⛈️',95:'⛈️',96:'⛈️',99:'⛈️',
-};
-
-async function fetchClimaHome() {
-  const res = await fetch(
-    'https://api.open-meteo.com/v1/forecast?latitude=-15.5989&longitude=-56.0949&current=temperature_2m,weathercode,relativehumidity_2m&timezone=America%2FCuiaba'
-  );
-  return res.json();
-}
-
-const MOBILE_API_BASE = (() => {
-  const raw = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
-  return raw.startsWith('http') ? `${raw}/api` : '/api';
-})();
-
-function MobileWidgetsStrip() {
-  const { data: clima, isPending: climaPending } = useQuery({
-    queryKey: ['clima'],
-    queryFn: fetchClimaHome,
-    staleTime: 10 * 60 * 1000,
-  });
-
-  const { data: top3 = [], isPending: top3Pending } = useQuery<any[]>({
-    queryKey: ['articles-popular'],
-    queryFn: async () => {
-      const res = await fetch(`${MOBILE_API_BASE}/articles/popular?limit=3`);
-      if (!res.ok) throw new Error('fetch failed');
-      return res.json();
-    },
-    staleTime: 5 * 60 * 1000,
-    retry: 1,
-  });
-
-  const isLoading = climaPending || top3Pending;
-  const hasMaisLidas = top3.length > 0;
-  const hasClima = !!clima?.current;
-
-  if (isLoading) {
-    return (
-      <div className="lg:hidden flex flex-col sm:flex-row gap-3 border border-border rounded-xl bg-surface p-3 sm:p-4 min-h-[80px] animate-pulse">
-        <div className="flex items-center gap-3 sm:border-r sm:border-border sm:pr-3 shrink-0">
-          <div className="w-8 h-8 rounded-full bg-[#e8e8e8]" />
-          <div className="flex flex-col gap-1">
-            <div className="h-5 w-16 rounded bg-[#e8e8e8]" />
-            <div className="h-3 w-24 rounded bg-[#e8e8e8]" />
-          </div>
-        </div>
-        <div className="flex-1 flex flex-col gap-2">
-          <div className="h-3 w-20 rounded bg-[#e8e8e8]" />
-          {[1,2,3].map(i => <div key={i} className="h-3 w-full rounded bg-[#e8e8e8]" />)}
-        </div>
-      </div>
-    );
-  }
-
-  if (!hasClima && !hasMaisLidas) return null;
-
-  return (
-    <div className="lg:hidden flex flex-col sm:flex-row gap-3 border border-border rounded-xl bg-surface p-3 sm:p-4">
-      {hasClima && (
-        <div className="flex items-center gap-2 sm:gap-3 sm:border-r sm:border-border sm:pr-3 shrink-0">
-          <span className="text-lg sm:text-2xl">{WMO_EMOJI[clima.current.weathercode] ?? '🌡️'}</span>
-          <div>
-            <div className="text-base sm:text-xl font-black text-[#313131]">{Math.round(clima.current.temperature_2m)}°C</div>
-            <div className="text-[9px] sm:text-[10px] text-secondary font-semibold">Cuiabá · {clima.current.relativehumidity_2m}% 💧</div>
-          </div>
-        </div>
-      )}
-      {hasMaisLidas && (
-        <div className="flex-1 min-w-0">
-          <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-primary mb-1.5">🔥 Mais Lidas</p>
-          <div className="flex flex-col gap-1">
-            {top3.map((a: any, i: number) => (
-              <Link key={a.id} to={`/article/${a.slug}`} className="flex gap-1.5 sm:gap-2 group">
-                <span className={`shrink-0 text-xs sm:text-sm font-black ${i < 2 ? 'text-primary' : 'text-[#d9d9d9]'}`}>{i + 1}</span>
-                <span className="text-[11px] sm:text-xs font-semibold text-[#313131] line-clamp-2 group-hover:text-primary transition-colors">{a.title}</span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
 export interface HomeSectionConfig {
   id: string;
@@ -760,9 +673,6 @@ export default function Home() {
           </div>
         </section>
       )}
-
-      {/* Clima + Mais Lidas compacto — só mobile/tablet */}
-      <MobileWidgetsStrip />
 
       {/* Podcast + Instagram */}
       <PodcastSection />

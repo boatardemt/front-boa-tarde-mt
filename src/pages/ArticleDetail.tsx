@@ -218,7 +218,7 @@ export default function ArticleDetail() {
   };
 
   return (
-    <div className="flex flex-col gap-12 lg:flex-row overflow-x-clip">
+    <div className="flex flex-col gap-12 lg:flex-row overflow-hidden">
       {scrolled && (
         <ShareButton
           url={articleUrl}
@@ -322,12 +322,14 @@ export default function ArticleDetail() {
           </figure>
         )}
 
-        <article
-          className="article-content max-w-none"
-          dangerouslySetInnerHTML={{
-            __html: processContent(article.content || '<p>Conteúdo não disponível.</p>'),
-          }}
-        />
+        <div className="w-full max-w-full overflow-hidden">
+          <article
+            className="article-content"
+            dangerouslySetInnerHTML={{
+              __html: processContent(article.content || '<p>Conteúdo não disponível.</p>'),
+            }}
+          />
+        </div>
 
         {/* Newsletter mobile — aparece apenas abaixo de xl onde o aside fica oculto */}
         <div className="xl:hidden mt-10 rounded-xl border border-border bg-surface p-5">

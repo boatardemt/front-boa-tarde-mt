@@ -8,6 +8,9 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Sidebar from './components/Sidebar';
 import RightSidebar from './components/RightSidebar';
+import ClimaWidget from './components/widgets/ClimaWidget';
+import MaisLidasWidget from './components/widgets/MaisLidasWidget';
+import FootballWidget from './components/widgets/FootballWidget';
 import LiveBanner from './components/LiveBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider, useAuth } from './lib/AuthContext';
@@ -115,6 +118,13 @@ function AppContent() {
         </main>
         {showRightSidebar && <RightSidebar />}
       </div>
+      {!isAdmin && (
+        <div className="lg:hidden w-full max-w-[1600px] mx-auto px-4 pb-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <ClimaWidget />
+          <MaisLidasWidget />
+          <FootballWidget />
+        </div>
+      )}
       <Footer />
     </div>
   );
