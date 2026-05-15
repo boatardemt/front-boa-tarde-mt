@@ -34,6 +34,8 @@ const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
 const EditorialPage = lazy(() => import('./pages/EditorialPage'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 
 function FullPageSpinner() {
   return (
@@ -112,6 +114,8 @@ function AppContent() {
                 <Route path="/termos" element={<PageWrapper><TermsPage /></PageWrapper>} />
                 <Route path="/contato" element={<PageWrapper><ContactPage /></PageWrapper>} />
                 <Route path="/conselho-editorial" element={<PageWrapper><EditorialPage /></PageWrapper>} />
+                <Route path="/forgot-password" element={<PageWrapper><ForgotPassword /></PageWrapper>} />
+                <Route path="/reset-password" element={<PageWrapper><ResetPassword /></PageWrapper>} />
               </Routes>
             </Suspense>
           </ErrorBoundary>

@@ -63,5 +63,18 @@ export async function logoutApi(): Promise<void> {
   }
 }
 
+export async function forgotPassword(email: string): Promise<void> {
+  await apiClient.post('/auth/forgot-password', { email });
+}
+
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  await apiClient.post('/auth/reset-password', { token, newPassword });
+}
+
+export async function createUser(data: { name: string; email: string; password: string; role: string }): Promise<User> {
+  const response = await apiClient.post<User | { data: User }>('/admin/users', data);
+  return (response.data as any).data || response.data;
+}
+
 // Alias para retrocompatibilidade
 export const logout = logoutApi;

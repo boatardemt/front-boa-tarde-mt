@@ -1,12 +1,12 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { Article, User } from '../types';
 import { createArticle, updateArticle, deleteArticle, getAdminArticle } from '../services/articleService';
-import { getUsers, updateMe } from '../services/authService';
+import { getUsers, updateMe, createUser } from '../services/authService';
 import { useAdminArticles, useCategories, useInvalidateData } from '../lib/store';
 import { isValidSlug, generateSlug } from '../lib/validators';
 import { uploadImage } from '../lib/uploadImage';
 import { imgSrc } from '../lib/imgUtils';
-import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag } from 'lucide-react';
+import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag, Users } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import AdminCategories from './AdminCategories';
@@ -87,6 +87,134 @@ Regras:
 Notícia:
 [COLE O TEXTO AQUI]`;
 
+const ROLE_LABELS: Record<string, string> = { admin: 'Admin', editor: 'Editor', author: 'Autor' };
+
+function UsersPanel() {
+  const [userList, setUserList] = useState<User[]>([]);
+  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'author' });
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    getUsers().then(setUserList).catch(() => {});
+  }, []);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (form.password.length < 6) { toast.error('Senha mínima: 6 caracteres'); return; }
+    setSaving(true);
+    try {
+      const newUser = await createUser(form);
+      setUserList(prev => [...prev, newUser]);
+      setForm({ name: '', email: '', password: '', role: 'author' });
+      toast.success('Usuário criado!');
+    } catch (err: any) {
+      toast.error(err?.response?.status === 409 ? 'E-mail já em uso' : 'Erro ao criar usuário');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="w-full max-w-4xl mx-auto px-4 md:px-6 pb-8 flex flex-col gap-8 mt-8">
+      {/* Lista de usuários */}
+      <div className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
+        <h2 className="text-xl font-black mb-4 flex items-center gap-2">
+          <Users className="w-5 h-5 text-primary" />
+          Usuários cadastrados
+        </h2>
+        <div className="flex flex-col divide-y divide-border">
+          {userList.length === 0 && (
+            <p className="text-sm text-secondary py-4 text-center">Nenhum usuário encontrado.</p>
+          )}
+          {userList.map(u => (
+            <div key={u.id} className="flex items-center gap-3 py-3">
+              {(u as any).avatar ? (
+                <img src={(u as any).avatar} alt={u.name} className="w-9 h-9 rounded-full object-cover border border-border shrink-0" />
+              ) : (
+                <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-sm shrink-0">
+                  {u.name?.[0]?.toUpperCase() || 'U'}
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-[#313131] truncate">{u.name}</p>
+                <p className="text-xs text-secondary truncate">{u.email}</p>
+              </div>
+              <span className="shrink-0 text-xs font-bold px-2 py-0.5 rounded bg-primary/10 text-primary">
+                {ROLE_LABELS[(u as any).role] || (u as any).role || 'Autor'}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Criar novo usuário */}
+      <div className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
+        <h2 className="text-xl font-black mb-4 flex items-center gap-2">
+          <Plus className="w-5 h-5 text-primary" />
+          Criar novo usuário
+        </h2>
+        <form onSubmit={handleCreate} className="grid gap-4 md:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-bold text-[#313131]">Nome</label>
+            <input
+              type="text"
+              required
+              value={form.name}
+              onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
+              placeholder="João Silva"
+              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-bold text-[#313131]">E-mail</label>
+            <input
+              type="email"
+              required
+              value={form.email}
+              onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
+              placeholder="joao@email.com"
+              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-bold text-[#313131]">Senha</label>
+            <input
+              type="password"
+              required
+              value={form.password}
+              onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
+              placeholder="Mínimo 6 caracteres"
+              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-bold text-[#313131]">Papel</label>
+            <select
+              value={form.role}
+              onChange={e => setForm(p => ({ ...p, role: e.target.value }))}
+              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
+            >
+              <option value="author">Autor</option>
+              <option value="editor">Editor</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div className="md:col-span-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex items-center gap-2 rounded-md bg-primary py-3 px-6 font-bold text-sm text-white hover:bg-primary-light transition-all disabled:opacity-60"
+            >
+              <Plus className="w-4 h-4" />
+              {saving ? 'Criando...' : 'Criar usuário'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminDashboard() {
   const { articles, setArticles, refetch: refetchArticles } = useAdminArticles();
   const { categories, refetch: refetchCategories } = useCategories();
@@ -100,7 +228,7 @@ export default function AdminDashboard() {
     getUsers().then(setUsers).catch(console.error);
   }, []);
   
-  const [activeTab, setActiveTab] = useState<'news' | 'categories' | 'layout' | 'listings'>('news');
+  const [activeTab, setActiveTab] = useState<'news' | 'categories' | 'layout' | 'listings' | 'users'>('news');
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -555,6 +683,15 @@ export default function AdminDashboard() {
               <ShoppingBag className="w-4 h-4 md:w-5 md:h-5" />
               Anúncios
             </button>
+            <button
+              onClick={() => setActiveTab('users')}
+              className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
+                activeTab === 'users' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
+              }`}
+            >
+              <Users className="w-4 h-4 md:w-5 md:h-5" />
+              Usuários
+            </button>
             </div>
           </div>
           <div className="flex items-center gap-2 md:gap-4 shrink-0">
@@ -597,6 +734,8 @@ export default function AdminDashboard() {
         <div className="mt-8 w-full max-w-7xl mx-auto px-4 md:px-6">
           <AdminListings />
         </div>
+      ) : activeTab === 'users' ? (
+        <UsersPanel />
       ) : (
         <div className="flex flex-col lg:flex-row gap-8 mt-8 pb-8 w-full max-w-7xl mx-auto px-4 md:px-6">
           <div className="flex-1 min-w-0 rounded-lg border border-border bg-surface p-6 shadow-lg h-fit">

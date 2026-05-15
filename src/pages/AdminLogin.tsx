@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import { useAuth } from '../lib/AuthContext';
 import toast from 'react-hot-toast';
@@ -76,6 +76,12 @@ export default function AdminLogin() {
           >
             {loading ? 'Entrando...' : 'Entrar'}
           </button>
+          <Link
+            to="/forgot-password"
+            className="text-xs text-secondary hover:text-primary transition-colors text-center mt-1"
+          >
+            Esqueceu a senha?
+          </Link>
         </form>
       </div>
     </div>

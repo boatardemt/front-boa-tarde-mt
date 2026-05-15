@@ -1,0 +1,103 @@
+import { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { KeyRound } from 'lucide-react';
+import { resetPassword } from '../services/authService';
+import toast from 'react-hot-toast';
+
+export default function ResetPassword() {
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get('token') || '';
+  const navigate = useNavigate();
+
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  if (!token) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center py-12">
+        <div className="w-full max-w-md rounded-lg border border-border bg-surface p-8 shadow-lg text-center flex flex-col gap-4">
+          <p className="text-red-600 font-bold">Link inválido ou expirado.</p>
+          <Link to="/forgot-password" className="text-sm font-bold text-primary hover:text-primary-light transition-colors">
+            Solicitar novo link
+          </Link>
+          <Link to="/admin" className="text-xs text-secondary hover:text-primary transition-colors">
+            Voltar ao login
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (password.length < 6) { setError('A senha deve ter no mínimo 6 caracteres.'); return; }
+    if (password !== confirm) { setError('As senhas não coincidem.'); return; }
+    setLoading(true);
+    try {
+      await resetPassword(token, password);
+      toast.success('Senha redefinida com sucesso!');
+      setTimeout(() => navigate('/admin'), 1500);
+    } catch (err: any) {
+      const status = err?.response?.status;
+      setError(status === 400 ? 'Link inválido ou expirado. Solicite um novo.' : 'Erro ao redefinir senha. Tente novamente.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center py-12">
+      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-8 shadow-lg">
+        <div className="mb-8 flex flex-col items-center justify-center text-center">
+          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <KeyRound className="h-8 w-8" />
+          </div>
+          <h1 className="text-2xl font-black">Nova senha</h1>
+          <p className="text-sm text-secondary">Escolha uma senha com no mínimo 6 caracteres</p>
+        </div>
+
+        {error && (
+          <div className="mb-4 rounded bg-red-100 p-3 text-sm text-red-600">{error}</div>
+        )}
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <div>
+            <label className="mb-2 block text-sm font-medium text-[#313131]">Nova senha</label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
+              placeholder="••••••••"
+            />
+          </div>
+          <div>
+            <label className="mb-2 block text-sm font-medium text-[#313131]">Confirmar senha</label>
+            <input
+              type="password"
+              required
+              value={confirm}
+              onChange={e => setConfirm(e.target.value)}
+              className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
+              placeholder="••••••••"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="mt-2 w-full rounded-md bg-primary py-3 font-bold text-white transition-all hover:bg-primary-light active:scale-95 disabled:opacity-50"
+          >
+            {loading ? 'Salvando...' : 'Redefinir senha'}
+          </button>
+          <Link to="/admin" className="text-xs text-secondary hover:text-primary transition-colors text-center">
+            Voltar ao login
+          </Link>
+        </form>
+      </div>
+    </div>
+  );
+}
