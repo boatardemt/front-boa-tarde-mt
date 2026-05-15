@@ -186,15 +186,37 @@ function PodcastPanel() {
               />
             </div>
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold text-[#313131]">URL da imagem do post</label>
-              <input
-                type="url"
-                value={config.instagramImageUrl}
-                onChange={e => setConfig(p => ({ ...p, instagramImageUrl: e.target.value }))}
-                placeholder="https://..."
-                className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
-              />
-              <p className="text-[11px] text-secondary">Abra o post → botão direito na imagem → "Copiar endereço da imagem"</p>
+              <label className="text-sm font-bold text-[#313131]">Imagem do post</label>
+              <div className="flex flex-col gap-2">
+                {config.instagramImageUrl && (
+                  <img src={config.instagramImageUrl} alt="post" className="w-full max-h-48 rounded-lg object-cover border border-border" />
+                )}
+                <div className="flex items-center gap-3">
+                  <label className="cursor-pointer flex items-center gap-2 rounded-md border border-border bg-background px-4 py-2.5 text-sm text-secondary hover:border-primary transition-all">
+                    <Instagram className="w-4 h-4" />
+                    {config.instagramImageUrl ? 'Trocar imagem' : 'Enviar imagem'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async e => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          const url = await uploadImage(file);
+                          setConfig(p => ({ ...p, instagramImageUrl: url }));
+                        } catch {
+                          toast.error('Erro ao fazer upload da imagem');
+                        }
+                      }}
+                    />
+                  </label>
+                  {config.instagramImageUrl && (
+                    <button onClick={() => setConfig(p => ({ ...p, instagramImageUrl: '' }))} className="text-xs text-secondary hover:text-red-500 transition-colors">Remover</button>
+                  )}
+                </div>
+                <p className="text-[11px] text-secondary">Salva no servidor junto com o restante da configuração</p>
+              </div>
             </div>
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold text-[#313131]">Legenda</label>
