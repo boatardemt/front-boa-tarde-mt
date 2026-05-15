@@ -42,7 +42,7 @@ export default function SearchPage() {
 
   // Buscar quando debounced query mudar
   useEffect(() => {
-    if (!debouncedQuery.trim()) {
+    if (debouncedQuery.trim().length < 2) {
       setResults([]);
       return;
     }

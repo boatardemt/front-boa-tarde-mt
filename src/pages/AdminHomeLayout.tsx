@@ -96,7 +96,7 @@ function PodcastPanel() {
         body: JSON.stringify({ ...config, instagramHandle: config.instagramUsername }),
       });
       if (!res.ok) throw new Error('save failed');
-      queryClient.invalidateQueries({ queryKey: ['site-config'] });
+      queryClient.invalidateQueries({ queryKey: ['config'] });
       toast.success('Podcast/Instagram salvos!');
     } catch {
       toast.error('Erro ao salvar. Tente novamente.');
