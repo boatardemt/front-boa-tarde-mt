@@ -60,6 +60,9 @@ function processContent(html: string): string {
   );
   // Strip soft hyphens (&shy; / ­) — browser uses them to break words
   out = out.replace(/­/g, '');
+  // Replace &nbsp; and unicode non-breaking spaces with regular spaces
+  // so the browser can break lines at word boundaries normally
+  out = out.replace(/&nbsp;/g, ' ').replace(/ /g, ' ');
   return out;
 }
 
