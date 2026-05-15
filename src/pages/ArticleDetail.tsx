@@ -20,7 +20,7 @@ import toast from 'react-hot-toast';
 
 function processContent(html: string): string {
   const toEmbed = (_: string, id: string) =>
-    `<div class="yt-embed"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy"></iframe></div>`;
+    `<div class="yt-embed"><iframe src="https://www.youtube-nocookie.com/embed/${id}" allowfullscreen loading="lazy"></iframe></div>`;
   const toTweet = (url: string) =>
     `<blockquote class="twitter-tweet" data-dnt="true"><a href="${url}"></a></blockquote>`;
 
@@ -42,7 +42,7 @@ function processContent(html: string): string {
   out = out.replace(
     /<iframe([^>]*)\ssrc="https?:\/\/(?:www\.)?youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})[^"]*"([^>]*)>/gi,
     (_: string, before: string, id: string, after: string) =>
-      `<iframe${before} src="https://www.youtube.com/embed/${id}"${after}>`
+      `<iframe${before} src="https://www.youtube-nocookie.com/embed/${id}"${after}>`
   );
   // Convert anchor tags wrapping Twitter/X tweet URLs
   out = out.replace(

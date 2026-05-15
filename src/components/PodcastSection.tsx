@@ -72,7 +72,7 @@ export default function PodcastSection() {
               <>
                 <div className="aspect-video w-full overflow-hidden rounded-xl bg-black">
                   <iframe
-                    src={`https://www.youtube.com/embed/${videoId}`}
+                    src={`https://www.youtube-nocookie.com/embed/${videoId}`}
                     title={podcast?.title || 'Podcast'}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
