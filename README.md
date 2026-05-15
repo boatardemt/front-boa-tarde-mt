@@ -74,7 +74,7 @@ O backend Go precisa ter CORS liberado para o domínio Vercel.
 
 ---
 
-## Estrutura principal
+## Estrutura pr i ncip al
 
 ```
 src/
