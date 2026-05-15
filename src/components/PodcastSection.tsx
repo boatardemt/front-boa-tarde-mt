@@ -16,7 +16,11 @@ async function fetchLatestPodcast(channelId: string) {
 
 export default function PodcastSection() {
   const { data: rawConfig, isLoading: loadingConfig } = useConfig();
-  const config = rawConfig ? { ...EMPTY, ...rawConfig } : null;
+  const config = rawConfig ? {
+    ...EMPTY,
+    ...rawConfig,
+    instagramUsername: (rawConfig as any).instagramHandle || (rawConfig as any).instagramUsername || '',
+  } : null;
 
   const hasYoutube = !!config?.channelId;
   const hasInstagram = !!config?.instagramPostUrl;

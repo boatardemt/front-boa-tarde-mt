@@ -73,7 +73,16 @@ function PodcastPanel() {
   useEffect(() => {
     fetch('/api/config')
       .then(r => r.ok ? r.json() : null)
-      .then(data => { if (data) setConfig({ ...EMPTY_PODCAST, ...(data.data ?? data) }); })
+      .then(data => {
+        if (data) {
+          const d = data.data ?? data;
+          setConfig({
+            ...EMPTY_PODCAST,
+            ...d,
+            instagramUsername: d.instagramHandle || d.instagramUsername || '',
+          });
+        }
+      })
       .catch(() => {});
   }, []);
 
@@ -84,7 +93,7 @@ function PodcastPanel() {
       const res = await fetch('/api/admin/config', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(config),
+        body: JSON.stringify({ ...config, instagramHandle: config.instagramUsername }),
       });
       if (!res.ok) throw new Error('save failed');
       queryClient.invalidateQueries({ queryKey: ['site-config'] });
