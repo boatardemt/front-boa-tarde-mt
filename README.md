@@ -1,4 +1,4 @@
-# Boa Tarde M T — Frontend  
+# Boa Ta rde M T — Frontend  
 
 Portal de n o t í c i a s de Mato Grosso. React 19 + Typ eS cript + V  i t e + Tail wind CSS 4.
 
