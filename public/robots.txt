@@ -1,5 +1,11 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /admin/
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /search
+Disallow: /search?*
 
 Sitemap: https://www.boatardemt.com/sitemap.xml
+Sitemap: https://www.boatardemt.com/sitemap-news.xml

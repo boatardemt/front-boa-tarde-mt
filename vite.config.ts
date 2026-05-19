@@ -19,6 +19,8 @@ export default defineConfig(({mode}) => {
       hmr: process.env.DISABLE_HMR !== 'true'
     },
     build: {
+      sourcemap: true,
+      cssCodeSplit: true,
       rollupOptions: {
         output: {
           manualChunks: {

@@ -28,18 +28,18 @@ export default function NewsCarousel({ title, articles, viewAllLink, viewAllText
   return (
     <section className="relative">
       {/* Header */}
-      <div className="mb-6 flex items-end justify-between pb-2 border-b-2 border-primary">
-        <div className="flex items-center gap-2.5 px-1">
+      <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between pb-2 border-b-2 border-primary">
+        <div className="flex items-center gap-2.5 px-1 min-w-0">
           <span className="relative flex h-2.5 w-2.5 shrink-0">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60" />
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary" />
           </span>
-          <h2 className="text-2xl font-black uppercase tracking-tight text-primary">
+          <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-primary truncate">
             {title}
           </h2>
         </div>
         {viewAllLinks && viewAllLinks.length > 0 ? (
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
             {viewAllLinks.map(l => (
               <Link key={l.href} to={l.href}
                 className="text-sm font-bold text-primary hover:opacity-80 transition-opacity">
@@ -49,7 +49,7 @@ export default function NewsCarousel({ title, articles, viewAllLink, viewAllText
           </div>
         ) : viewAllLink ? (
           <Link to={viewAllLink}
-            className="text-sm font-bold text-primary hover:opacity-80 transition-opacity">
+            className="text-sm font-bold text-primary hover:opacity-80 transition-opacity shrink-0 self-start sm:self-auto">
             {viewAllText}
           </Link>
         ) : null}

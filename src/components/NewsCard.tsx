@@ -30,10 +30,15 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
         <div className="aspect-[16/10] w-full overflow-hidden bg-[#e8e8e8]">
           {article.image ? (
             <img
-              src={imgSrc(article.image, 1200)}
-              srcSet={imgSrcSet(article.image, [600, 1200, 1800])}
-              sizes="(max-width: 1024px) 100vw, 66vw"
+              src={imgSrc(article.image, 800)}
+              srcSet={imgSrcSet(article.image, [400, 800, 1200])}
+              sizes="(max-width: 1024px) 100vw, 800px"
               alt={article.title}
+              width={1280}
+              height={800}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
           ) : (
@@ -73,9 +78,12 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
         {article.image && (
           <div className="w-16 h-16 shrink-0 rounded-md overflow-hidden bg-[#e8e8e8]">
             <img
-              src={imgSrc(article.image, 120)}
+              src={imgSrc(article.image, 128)}
               alt={article.title}
+              width={64}
+              height={64}
               loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
           </div>
@@ -97,11 +105,14 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
       <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-border bg-[#e8e8e8]">
         {article.image ? (
           <img
-            src={imgSrc(article.image, 640)}
-            srcSet={imgSrcSet(article.image, [320, 640, 960])}
-            sizes="(max-width: 640px) 100vw, 320px"
+            src={imgSrc(article.image, 400)}
+            srcSet={imgSrcSet(article.image, [200, 320, 480, 640])}
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px"
             alt={article.title}
+            width={400}
+            height={225}
             loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (

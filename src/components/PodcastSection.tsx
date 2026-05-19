@@ -36,12 +36,15 @@ export default function PodcastSection() {
   // Still loading config — show skeleton so the section reserves space
   if (loadingConfig) {
     return (
-      <section className="flex flex-col gap-4">
+      <section
+        className="flex flex-col gap-4"
+        style={{ contentVisibility: 'auto', containIntrinsicSize: '0 420px' }}
+      >
         <div className="flex items-center gap-2 border-b border-border pb-2">
           <div className="w-2 h-2 rounded-full bg-red-600" />
           <div className="h-7 w-48 rounded bg-[#e8e8e8] animate-pulse" />
         </div>
-        <div className="flex flex-col lg:flex-row gap-4">
+        <div className="flex flex-col lg:flex-row gap-4 min-h-[260px] lg:min-h-[360px]">
           <div className="w-full lg:w-3/4 aspect-video rounded-xl bg-[#e8e8e8] animate-pulse" />
           <div className="w-full lg:w-1/4 rounded-xl bg-[#e8e8e8] animate-pulse min-h-[200px]" />
         </div>
@@ -119,7 +122,7 @@ export default function PodcastSection() {
               <div className="flex items-center gap-2.5 p-3 border-b border-border">
                 <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 flex items-center justify-center">
                   {config!.instagramProfileImage
-                    ? <img src={config!.instagramProfileImage} alt={config!.instagramUsername} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                    ? <img src={imgSrc(config!.instagramProfileImage, 64)} alt={config!.instagramUsername} width={32} height={32} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                     : <span className="text-white text-xs font-black">{config!.instagramUsername?.[0]?.toUpperCase() || 'I'}</span>
                   }
                 </div>
@@ -136,12 +139,15 @@ export default function PodcastSection() {
               <div className="w-full overflow-hidden bg-gradient-to-br from-pink-100 to-purple-100 h-56 sm:h-64 lg:h-auto lg:aspect-square">
                 {config!.instagramImageUrl ? (
                   <img
-                    src={imgSrc(config!.instagramImageUrl, 600)}
-                    srcSet={imgSrcSet(config!.instagramImageUrl, [300, 600])}
-                    sizes="(max-width: 1024px) 100vw, 25vw"
+                    src={imgSrc(config!.instagramImageUrl, 400)}
+                    srcSet={imgSrcSet(config!.instagramImageUrl, [200, 300, 400])}
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 230px"
                     alt="Post do Instagram"
+                    width={400}
+                    height={400}
                     referrerPolicy="no-referrer"
                     loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 ) : (

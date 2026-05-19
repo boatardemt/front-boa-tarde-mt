@@ -79,20 +79,20 @@ function CrimeSectionBlock({
   return (
     <div className="rounded-xl overflow-hidden bg-zinc-200 text-zinc-800 shadow-xl">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-300">
-        <div className="flex items-center gap-2">
-          <span className="relative flex h-2.5 w-2.5">
+      <div className="flex flex-col gap-1 px-5 py-3 border-b border-zinc-300 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="relative flex h-2.5 w-2.5 shrink-0">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600" />
           </span>
-          <span className="text-[11px] font-black uppercase tracking-[0.2em] text-red-700">{title}</span>
+          <span className="text-[11px] font-black uppercase tracking-[0.2em] text-red-700 truncate">{title}</span>
         </div>
         <Link
           to={`/category/${categorySlug}`}
-          className="text-[10px] font-semibold text-zinc-600 hover:text-zinc-900 transition-colors uppercase tracking-wider"
+          className="text-[10px] font-semibold text-zinc-600 hover:text-zinc-900 transition-colors uppercase tracking-wider shrink-0"
           aria-label={`Ver tudo em ${title}`}
         >
-          Ver tudo em {title} →
+          Ver tudo →
         </Link>
       </div>
 
@@ -105,11 +105,14 @@ function CrimeSectionBlock({
           <div className="aspect-[16/10] w-full overflow-hidden bg-zinc-300">
             {featured.image ? (
               <img
-                src={imgSrc(featured.image, 800)}
-                srcSet={imgSrcSet(featured.image, [400, 800, 1200])}
-                sizes="(max-width: 768px) 100vw, 50vw"
+                src={imgSrc(featured.image, 600)}
+                srcSet={imgSrcSet(featured.image, [400, 600, 800])}
+                sizes="(max-width: 768px) 100vw, 500px"
                 alt={featured.title}
+                width={800}
+                height={500}
                 loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
               />
             ) : (
@@ -323,7 +326,7 @@ function SectionCarousel({
       title={title}
       articles={allItems.map(formatArticle)}
       viewAllLink={!links ? `/category/${section.category1}` : undefined}
-      viewAllText={`Ver tudo em ${title} →`}
+      viewAllText="Ver tudo →"
       viewAllLinks={links}
     />
   );
@@ -358,12 +361,16 @@ function HeroCarousel({ items, renderAuthor, isMobile }: {
           <div className="aspect-[16/9] sm:aspect-[16/9] lg:aspect-[16/10] w-full overflow-hidden bg-[#e8e8e8]">
             {article.image ? (
               <img
-                src={imgSrc(article.image, 1200)}
-                srcSet={imgSrcSet(article.image, [640, 1200, 1800])}
-                sizes="(max-width: 1024px) 100vw, 66vw"
+                src={imgSrc(article.image, 800)}
+                srcSet={imgSrcSet(article.image, [400, 600, 800, 1200])}
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 800px"
                 alt={article.title}
+                width={1280}
+                height={720}
+                decoding="async"
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                 fetchPriority={current === 0 ? 'high' : 'auto'}
+                loading={current === 0 ? 'eager' : 'lazy'}
               />
             ) : (
               <div className="h-full w-full flex items-center justify-center text-secondary font-medium">{article.category}</div>
@@ -619,7 +626,7 @@ export default function Home() {
             </div>
             {latestArticle.image && (
               <div className="w-full overflow-hidden bg-[#e8e8e8] flex-1 min-h-0">
-                <img src={imgSrc(latestArticle.image, 600)} srcSet={imgSrcSet(latestArticle.image, [300, 600, 900])} sizes="33vw" alt={latestArticle.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <img src={imgSrc(latestArticle.image, 400)} srcSet={imgSrcSet(latestArticle.image, [200, 400, 600])} sizes="(max-width: 1024px) 50vw, 350px" alt={latestArticle.title} width={400} height={300} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
               </div>
             )}
             <div className="px-4 py-4 shrink-0">
@@ -652,7 +659,7 @@ export default function Home() {
               >
                 {article.image ? (
                   <div className="relative aspect-[4/3] overflow-hidden bg-[#e8e8e8]">
-                    <img src={imgSrc(article.image, 320)} srcSet={imgSrcSet(article.image, [160, 320, 480])} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw" alt={article.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                    <img src={imgSrc(article.image, 200)} srcSet={imgSrcSet(article.image, [128, 200, 320])} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 200px" alt={article.title} width={200} height={150} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                     <ShareButton slug={String(article.slug || article.id)} title={article.title} excerpt={article.excerpt} size="sm" className="absolute top-1.5 right-1.5 md:opacity-0 md:group-hover:opacity-100 shadow-md" />
                   </div>
                 ) : (
