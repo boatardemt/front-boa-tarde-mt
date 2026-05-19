@@ -1,12 +1,16 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Article, User } from '../types';
 import { createArticle, updateArticle, deleteArticle, getAdminArticle } from '../services/articleService';
 import { getUsers, updateMe, createUser } from '../services/authService';
+import apiClient from '../services/api';
 import { useAdminArticles, useCategories, useInvalidateData } from '../lib/store';
 import { isValidSlug, generateSlug } from '../lib/validators';
 import { uploadImage } from '../lib/uploadImage';
 import { imgSrc } from '../lib/imgUtils';
-import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag, Users } from 'lucide-react';
+import { useConfig } from '../lib/configService';
+import { parseRolePermissions, canAccess, Feature, DEFAULT_ROLE_PERMISSIONS, FEATURE_LABELS } from '../lib/permissions';
+import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag, Users, Shield } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import AdminCategories from './AdminCategories';
@@ -88,6 +92,114 @@ Notícia:
 [COLE O TEXTO AQUI]`;
 
 const ROLE_LABELS: Record<string, string> = { admin: 'Admin', editor: 'Editor', author: 'Autor' };
+
+const ALL_FEATURES: Feature[] = ['news', 'categories', 'layout', 'listings', 'users'];
+const EDITABLE_ROLES: Array<{ role: 'author' | 'editor'; label: string }> = [
+  { role: 'author', label: 'Autor (Jornalista)' },
+  { role: 'editor', label: 'Editor' },
+];
+
+function PermissionsPanel() {
+  const { data: rawConfig } = useConfig();
+  const queryClient = useQueryClient();
+  const [perms, setPerms] = useState(DEFAULT_ROLE_PERMISSIONS);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setPerms(parseRolePermissions(rawConfig?.rolesConfig));
+  }, [rawConfig?.rolesConfig]);
+
+  const toggle = (role: 'author' | 'editor', feature: Feature) => {
+    setPerms(prev => {
+      const cur = prev[role] ?? [];
+      const next = cur.includes(feature) ? cur.filter(f => f !== feature) : [...cur, feature];
+      return { ...prev, [role]: next };
+    });
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await apiClient.patch('/admin/config', { rolesConfig: JSON.stringify(perms) });
+      queryClient.invalidateQueries({ queryKey: ['config'] });
+      toast.success('Permissões salvas!');
+    } catch {
+      toast.error('Erro ao salvar permissões');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="w-full max-w-4xl mx-auto px-4 md:px-6 pb-8 mt-8">
+      <div className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
+        <h2 className="text-xl font-black mb-1 flex items-center gap-2">
+          <Shield className="w-5 h-5 text-primary" />
+          Permissões por Papel
+        </h2>
+        <p className="text-sm text-secondary mb-6">
+          Admin sempre tem acesso total. Configure abaixo o que Autor e Editor podem acessar.
+        </p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr>
+                <th className="text-left font-bold py-2 pr-6 text-[#313131]">Papel</th>
+                {ALL_FEATURES.map(f => (
+                  <th key={f} className="text-center font-semibold py-2 px-3 text-secondary text-xs leading-tight">
+                    {FEATURE_LABELS[f]}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-t border-border">
+                <td className="py-3 pr-6 font-bold text-primary">Admin</td>
+                {ALL_FEATURES.map(f => (
+                  <td key={f} className="text-center py-3 px-3">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-bold">✓</span>
+                  </td>
+                ))}
+              </tr>
+              {EDITABLE_ROLES.map(({ role, label }) => (
+                <tr key={role} className="border-t border-border">
+                  <td className="py-3 pr-6 font-semibold text-[#313131]">{label}</td>
+                  {ALL_FEATURES.map(f => {
+                    const checked = (perms[role] ?? []).includes(f);
+                    return (
+                      <td key={f} className="text-center py-3 px-3">
+                        <button
+                          type="button"
+                          onClick={() => toggle(role, f)}
+                          className={`w-6 h-6 rounded border-2 transition-colors flex items-center justify-center mx-auto ${
+                            checked ? 'bg-primary border-primary text-white' : 'border-border bg-background'
+                          }`}
+                        >
+                          {checked && <span className="text-xs font-bold leading-none">✓</span>}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="mt-6 flex justify-end">
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="flex items-center gap-2 rounded-md bg-primary py-2.5 px-6 font-bold text-sm text-white hover:bg-primary-light transition-all disabled:opacity-60"
+          >
+            <Save className="w-4 h-4" />
+            {saving ? 'Salvando...' : 'Salvar permissões'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function UsersPanel() {
   const [userList, setUserList] = useState<User[]>([]);
@@ -220,6 +332,11 @@ export default function AdminDashboard() {
   const { categories, refetch: refetchCategories } = useCategories();
   const { invalidateArticles, invalidateFeed } = useInvalidateData();
   const { logout, user, refreshUser, updateUser } = useAuth();
+  const { data: rawConfig } = useConfig();
+
+  const permissions = useMemo(() => parseRolePermissions(rawConfig?.rolesConfig), [rawConfig?.rolesConfig]);
+  const can = (feature: Feature) => canAccess(user?.role, feature, permissions);
+
   const [users, setUsers] = useState<User[]>([]);
   const [editingId, setEditingId] = useState<string | number | null>(null);
 
@@ -228,7 +345,7 @@ export default function AdminDashboard() {
     getUsers().then(setUsers).catch(console.error);
   }, []);
   
-  const [activeTab, setActiveTab] = useState<'news' | 'categories' | 'layout' | 'listings' | 'users'>('news');
+  const [activeTab, setActiveTab] = useState<'news' | 'categories' | 'layout' | 'listings' | 'users' | 'permissions'>('news');
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -644,54 +761,72 @@ export default function AdminDashboard() {
         <div className="w-full max-w-7xl mx-auto px-4 md:px-6 flex justify-between items-center gap-2">
           <div className="overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
             <div className="flex min-w-max md:min-w-0 gap-1 md:gap-4">
-            <button
-              onClick={() => {
-                setActiveTab('news');
-                clearForm();
-              }}
-              className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
-                activeTab === 'news' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
-              }`}
-            >
-              <Newspaper className="w-4 h-4 md:w-5 md:h-5" />
-              <span className="hidden sm:inline">Gerenciar </span>Notícias
-            </button>
-            <button
-              onClick={() => setActiveTab('categories')}
-              className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
-                activeTab === 'categories' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
-              }`}
-            >
-              <LayoutTemplate className="w-4 h-4 md:w-5 md:h-5" />
-              <span className="hidden sm:inline">Gerenciar </span>Categorias
-            </button>
-            <button
-              onClick={() => setActiveTab('layout')}
-              className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
-                activeTab === 'layout' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
-              }`}
-            >
-              <LayoutTemplate className="w-4 h-4 md:w-5 md:h-5" />
-              <span className="hidden sm:inline">Layout da </span>Home
-            </button>
-            <button
-              onClick={() => setActiveTab('listings')}
-              className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
-                activeTab === 'listings' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
-              }`}
-            >
-              <ShoppingBag className="w-4 h-4 md:w-5 md:h-5" />
-              Anúncios
-            </button>
-            <button
-              onClick={() => setActiveTab('users')}
-              className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
-                activeTab === 'users' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
-              }`}
-            >
-              <Users className="w-4 h-4 md:w-5 md:h-5" />
-              Usuários
-            </button>
+            {can('news') && (
+              <button
+                onClick={() => { setActiveTab('news'); clearForm(); }}
+                className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
+                  activeTab === 'news' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
+                }`}
+              >
+                <Newspaper className="w-4 h-4 md:w-5 md:h-5" />
+                <span className="hidden sm:inline">Gerenciar </span>Notícias
+              </button>
+            )}
+            {can('categories') && (
+              <button
+                onClick={() => setActiveTab('categories')}
+                className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
+                  activeTab === 'categories' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
+                }`}
+              >
+                <LayoutTemplate className="w-4 h-4 md:w-5 md:h-5" />
+                <span className="hidden sm:inline">Gerenciar </span>Categorias
+              </button>
+            )}
+            {can('layout') && (
+              <button
+                onClick={() => setActiveTab('layout')}
+                className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
+                  activeTab === 'layout' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
+                }`}
+              >
+                <LayoutTemplate className="w-4 h-4 md:w-5 md:h-5" />
+                <span className="hidden sm:inline">Layout da </span>Home
+              </button>
+            )}
+            {can('listings') && (
+              <button
+                onClick={() => setActiveTab('listings')}
+                className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
+                  activeTab === 'listings' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
+                }`}
+              >
+                <ShoppingBag className="w-4 h-4 md:w-5 md:h-5" />
+                Anúncios
+              </button>
+            )}
+            {can('users') && (
+              <button
+                onClick={() => setActiveTab('users')}
+                className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
+                  activeTab === 'users' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
+                }`}
+              >
+                <Users className="w-4 h-4 md:w-5 md:h-5" />
+                Usuários
+              </button>
+            )}
+            {user?.role === 'admin' && (
+              <button
+                onClick={() => setActiveTab('permissions')}
+                className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
+                  activeTab === 'permissions' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
+                }`}
+              >
+                <Shield className="w-4 h-4 md:w-5 md:h-5" />
+                Permissões
+              </button>
+            )}
             </div>
           </div>
           <div className="flex items-center gap-2 md:gap-4 shrink-0">
@@ -722,7 +857,9 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {activeTab === 'categories' ? (
+      {activeTab === 'permissions' ? (
+        <PermissionsPanel />
+      ) : activeTab === 'categories' ? (
         <div className="mt-8">
           <AdminCategories />
         </div>
