@@ -23,8 +23,22 @@ const AuthContext = createContext<AuthContextType>({
   updateUser: () => {},
 });
 
+function readStoredUser(): User | null {
+  try {
+    const raw = localStorage.getItem('user');
+    if (!raw) return null;
+    const u = JSON.parse(raw);
+    if (u && typeof u.role === 'string') {
+      return { ...u, role: u.role.toLowerCase().trim() };
+    }
+    return u;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(readStoredUser);
   const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
   const [loading, setLoading] = useState(true);
 
