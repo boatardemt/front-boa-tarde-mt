@@ -12,6 +12,7 @@ import ClimaWidget from './components/widgets/ClimaWidget';
 import MaisLidasWidget from './components/widgets/MaisLidasWidget';
 import FootballWidget from './components/widgets/FootballWidget';
 import LiveBanner from './components/LiveBanner';
+import SessionInvalidatedModal from './components/SessionInvalidatedModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider, useAuth } from './lib/AuthContext';
 import { Toaster } from 'react-hot-toast';
@@ -168,6 +169,7 @@ export default function App() {
         <AppContent />
         <CookieBanner />
         <ConditionalAnalytics />
+        <SessionInvalidatedModal />
       </Router>
     </AuthProvider>
   );

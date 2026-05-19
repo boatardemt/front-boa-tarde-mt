@@ -76,7 +76,7 @@ async function startServer() {
     let articles: any[] = [];
     let categories: any[] = [];
     try {
-      const aData = await fetchJSON(`${targetHost}/api/articles?limit=1000&status=published`);
+      const aData = await fetchJSON(`${targetHost}/api/sitemap/articles`);
       articles = Array.isArray(aData) ? aData : (aData?.data || []);
     } catch { /* fallback to static-only */ }
     try {
@@ -115,7 +115,7 @@ ${allUrls.map(renderUrl).join('\n')}
   app.get('/sitemap-news.xml', async (_req, res) => {
     let articles: any[] = [];
     try {
-      const data = await fetchJSON(`${targetHost}/api/articles?limit=1000&status=published`);
+      const data = await fetchJSON(`${targetHost}/api/sitemap/articles`);
       articles = Array.isArray(data) ? data : (data?.data || []);
     } catch { /* return empty news sitemap */ }
 

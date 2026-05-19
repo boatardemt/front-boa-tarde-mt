@@ -1,5 +1,7 @@
 import axios, { AxiosError, AxiosRequestConfig } from 'axios';
 import toast from 'react-hot-toast';
+import { extractApiError, isSessionInvalidatedMessage } from '../lib/apiError';
+import { triggerSessionInvalidated } from '../lib/sessionState';
 
 const rawApiUrl = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
 const API_BASE = rawApiUrl.startsWith('http')
@@ -83,6 +85,29 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
     
+    // === Sessão Invalidada (password change / revoked token) ===
+    if (status === 401) {
+      const msg = extractApiError(error, '');
+      if (isSessionInvalidatedMessage(msg)) {
+        triggerSessionInvalidated();
+        return Promise.reject(error);
+      }
+    }
+
+    // === 403 em rotas admin: papel mudou — resync user ===
+    if (status === 403 && originalRequest.url?.includes('/admin/')) {
+      try {
+        const me = await apiClient.get('/admin/me');
+        const u = (me.data as any)?.data ?? me.data;
+        if (u) {
+          const normalized = { ...u, role: String(u.role ?? '').toLowerCase().trim() };
+          localStorage.setItem('user', JSON.stringify(normalized));
+          window.dispatchEvent(new CustomEvent('auth:user-updated', { detail: normalized }));
+        }
+      } catch { /* keep going */ }
+      toast.error('Suas permissões mudaram. Atualizando…', { id: 'perm-change' });
+    }
+
     // === Token Expirado (401) ===
     if (status === 401 && !originalRequest._retry) {
       // Não tentar refresh em /login ou /admin/auth/refresh

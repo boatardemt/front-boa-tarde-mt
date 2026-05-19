@@ -1,5 +1,9 @@
 export type Feature = 'news' | 'categories' | 'layout' | 'listings' | 'users';
-export type Role = 'author' | 'editor' | 'admin';
+export type Role = string;
+
+export const ALL_FEATURES: Feature[] = ['news', 'categories', 'layout', 'listings', 'users'];
+
+export const KNOWN_ROLES = ['admin', 'author', 'editor'] as const;
 
 export const FEATURE_LABELS: Record<Feature, string> = {
   news:       'Notícias (criar/editar)',
@@ -9,32 +13,48 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   users:      'Usuários',
 };
 
-export const DEFAULT_ROLE_PERMISSIONS: Record<Role, Feature[]> = {
+export const DEFAULT_ROLE_PERMISSIONS: Record<string, Feature[]> = {
   author: ['news'],
   editor: ['news', 'categories'],
   admin:  ['news', 'categories', 'layout', 'listings', 'users'],
 };
 
-export function parseRolePermissions(raw: string | undefined): Record<Role, Feature[]> {
-  if (!raw) return DEFAULT_ROLE_PERMISSIONS;
+export function normalizeRole(role: string | undefined | null): string {
+  return (role ?? '').toLowerCase().trim();
+}
+
+export function parseRolePermissions(raw: string | undefined): Record<string, Feature[]> {
+  if (!raw) return { ...DEFAULT_ROLE_PERMISSIONS };
   try {
-    const parsed = JSON.parse(raw);
-    return {
-      ...DEFAULT_ROLE_PERMISSIONS,
-      ...parsed,
-      admin: DEFAULT_ROLE_PERMISSIONS.admin, // admin always full
-    };
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const out: Record<string, Feature[]> = { ...DEFAULT_ROLE_PERMISSIONS };
+    for (const [k, v] of Object.entries(parsed)) {
+      const role = normalizeRole(k);
+      if (!role || role === 'admin') continue;
+      if (!Array.isArray(v)) continue;
+      out[role] = v.filter((f): f is Feature => ALL_FEATURES.includes(f as Feature));
+    }
+    out.admin = DEFAULT_ROLE_PERMISSIONS.admin;
+    return out;
   } catch {
-    return DEFAULT_ROLE_PERMISSIONS;
+    return { ...DEFAULT_ROLE_PERMISSIONS };
   }
+}
+
+export function featuresFor(role: string | undefined, perms: Record<string, Feature[]>): Feature[] {
+  const r = normalizeRole(role);
+  if (!r) return [];
+  if (r === 'admin') return ALL_FEATURES;
+  return perms[r] ?? [];
 }
 
 export function canAccess(
   role: string | undefined,
   feature: Feature,
-  permissions: Record<Role, Feature[]>,
+  permissions: Record<string, Feature[]>,
 ): boolean {
-  if (!role) return true; // role unknown (backend not returning it yet) → show all
-  if (role === 'admin') return true;
-  return (permissions[role as Role] ?? []).includes(feature);
+  const r = normalizeRole(role);
+  if (!r) return false;
+  if (r === 'admin') return true;
+  return (permissions[r] ?? []).includes(feature);
 }

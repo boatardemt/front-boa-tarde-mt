@@ -55,6 +55,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     init();
   }, [fetchMe]);
 
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail && typeof detail === 'object') {
+        setUser(detail as User);
+      }
+    };
+    window.addEventListener('auth:user-updated', handler);
+    return () => window.removeEventListener('auth:user-updated', handler);
+  }, []);
+
   const login = useCallback(async (credentials: LoginCredentials) => {
     try {
       const data = await apiLogin(credentials);

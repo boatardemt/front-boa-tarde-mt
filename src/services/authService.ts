@@ -1,6 +1,11 @@
 import apiClient from './api';
 import { User } from '../types';
 
+function normalizeUserRole<T extends { role?: string } | null | undefined>(u: T): T {
+  if (!u || typeof (u as any).role !== 'string') return u;
+  return { ...(u as any), role: ((u as any).role as string).toLowerCase().trim() } as T;
+}
+
 export interface LoginCredentials {
   email: string;
   password: string;
@@ -18,12 +23,12 @@ export async function login(credentials: LoginCredentials): Promise<LoginRespons
   // Backend retorna { token, user } ou { accessToken, refreshToken, user }
   const token = response.data?.token || response.data?.accessToken;
   const refreshToken = response.data?.refreshToken;
-  const user = response.data?.user;
-  
+  const user = normalizeUserRole(response.data?.user);
+
   if (!token) {
     throw new Error('Token não retornado pela API');
   }
-  
+
   localStorage.setItem('token', token);
   if (refreshToken) {
     localStorage.setItem('refreshToken', refreshToken);
@@ -31,23 +36,26 @@ export async function login(credentials: LoginCredentials): Promise<LoginRespons
   if (user) {
     localStorage.setItem('user', JSON.stringify(user));
   }
-  
+
   return { token, refreshToken, user };
 }
 
 export async function getMe(): Promise<User> {
   const response = await apiClient.get<User>('/admin/me');
-  return response.data;
+  const u = normalizeUserRole(response.data) as User;
+  localStorage.setItem('user', JSON.stringify(u));
+  return u;
 }
 
 export async function updateMe(data: Partial<User>): Promise<User> {
   const response = await apiClient.put<User>('/admin/me', data);
-  return response.data;
+  return normalizeUserRole(response.data) as User;
 }
 
 export async function getUsers(): Promise<User[]> {
   const response = await apiClient.get<User[]>('/admin/users');
-  return Array.isArray(response.data) ? response.data : [];
+  const arr = Array.isArray(response.data) ? response.data : [];
+  return arr.map(u => normalizeUserRole(u) as User);
 }
 
 export async function logoutApi(): Promise<void> {
@@ -72,13 +80,18 @@ export async function resetPassword(token: string, newPassword: string): Promise
 }
 
 export async function createUser(data: { name: string; email: string; password: string; role: string }): Promise<User> {
-  const response = await apiClient.post<User | { data: User }>('/admin/users', data);
-  return (response.data as any).data || response.data;
+  const payload = { ...data, role: (data.role || 'author').toLowerCase().trim() };
+  const response = await apiClient.post<User | { data: User }>('/admin/users', payload);
+  const u = (response.data as any).data || response.data;
+  return normalizeUserRole(u) as User;
 }
 
 export async function updateUserRole(id: string | number, role: string): Promise<User> {
-  const response = await apiClient.patch<User | { data: User }>(`/admin/users/${id}`, { role });
-  return (response.data as any).data || response.data;
+  const response = await apiClient.patch<User | { data: User }>(`/admin/users/${id}`, {
+    role: role.toLowerCase().trim(),
+  });
+  const u = (response.data as any).data || response.data;
+  return normalizeUserRole(u) as User;
 }
 
 export async function deleteUser(id: string | number): Promise<boolean> {

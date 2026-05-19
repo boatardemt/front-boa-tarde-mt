@@ -9,7 +9,8 @@ import { isValidSlug, generateSlug } from '../lib/validators';
 import { uploadImage } from '../lib/uploadImage';
 import { imgSrc } from '../lib/imgUtils';
 import { useConfig } from '../lib/configService';
-import { parseRolePermissions, canAccess, Feature, DEFAULT_ROLE_PERMISSIONS, FEATURE_LABELS } from '../lib/permissions';
+import { parseRolePermissions, canAccess, Feature, DEFAULT_ROLE_PERMISSIONS, FEATURE_LABELS, ALL_FEATURES, normalizeRole, KNOWN_ROLES } from '../lib/permissions';
+import { extractApiError, getStatus } from '../lib/apiError';
 import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag, Users, Shield } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
@@ -92,24 +93,33 @@ Notícia:
 [COLE O TEXTO AQUI]`;
 
 const ROLE_LABELS: Record<string, string> = { admin: 'Admin', editor: 'Editor', author: 'Autor' };
+const PROTECTED_ROLES = new Set(['author', 'editor']);
 
-const ALL_FEATURES: Feature[] = ['news', 'categories', 'layout', 'listings', 'users'];
-const EDITABLE_ROLES: Array<{ role: 'author' | 'editor'; label: string }> = [
-  { role: 'author', label: 'Autor (Jornalista)' },
-  { role: 'editor', label: 'Editor' },
-];
+function mapPermissionsError(err: unknown): string {
+  const msg = extractApiError(err);
+  const status = getStatus(err);
+  if (msg.includes('rolesConfig excede 10KB')) return 'Matriz de permissões muito grande. Simplifique.';
+  if (msg.includes('role reservada ou vazia')) return 'Nome da função inválido (não pode ser vazio nem "admin").';
+  if (msg.includes('feature desconhecida')) return 'Permissão inválida. Use apenas as features padrão.';
+  if (msg.toLowerCase().includes('rolesconfig')) return 'rolesConfig inválido.';
+  if (status === 403) return 'Sem permissão para alterar a matriz.';
+  return msg || 'Erro ao salvar permissões.';
+}
 
 function PermissionsPanel() {
   const { data: rawConfig } = useConfig();
   const queryClient = useQueryClient();
-  const [perms, setPerms] = useState(DEFAULT_ROLE_PERMISSIONS);
+  const [perms, setPerms] = useState<Record<string, Feature[]>>(DEFAULT_ROLE_PERMISSIONS);
+  const [newRoleName, setNewRoleName] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setPerms(parseRolePermissions(rawConfig?.rolesConfig));
   }, [rawConfig?.rolesConfig]);
 
-  const toggle = (role: 'author' | 'editor', feature: Feature) => {
+  const editableRoles = Object.keys(perms).filter(r => r !== 'admin');
+
+  const toggle = (role: string, feature: Feature) => {
     setPerms(prev => {
       const cur = prev[role] ?? [];
       const next = cur.includes(feature) ? cur.filter(f => f !== feature) : [...cur, feature];
@@ -117,14 +127,49 @@ function PermissionsPanel() {
     });
   };
 
+  const handleAddRole = () => {
+    const name = normalizeRole(newRoleName);
+    if (!name) { toast.error('Nome da função não pode estar vazio.'); return; }
+    if (name === 'admin') { toast.error('"admin" é reservado e não pode ser adicionado.'); return; }
+    if (perms[name]) { toast.error('Função já existe.'); return; }
+    if (!/^[a-z0-9_-]{2,32}$/.test(name)) {
+      toast.error('Use 2–32 caracteres: letras minúsculas, números, _ ou -.');
+      return;
+    }
+    setPerms(prev => ({ ...prev, [name]: [] }));
+    setNewRoleName('');
+  };
+
+  const handleRemoveRole = (role: string) => {
+    if (PROTECTED_ROLES.has(role)) {
+      toast.error('Funções "author" e "editor" não podem ser removidas.');
+      return;
+    }
+    setPerms(prev => {
+      const next = { ...prev };
+      delete next[role];
+      return next;
+    });
+  };
+
   const handleSave = async () => {
+    const toSave: Record<string, Feature[]> = {};
+    for (const [k, v] of Object.entries(perms)) {
+      if (k === 'admin') continue;
+      toSave[k] = v;
+    }
+    const payload = JSON.stringify(toSave);
+    if (payload.length >= 10000) {
+      toast.error('Matriz de permissões muito grande (>10KB). Simplifique.');
+      return;
+    }
     setSaving(true);
     try {
-      await apiClient.patch('/admin/config', { rolesConfig: JSON.stringify(perms) });
+      await apiClient.patch('/admin/config', { rolesConfig: payload });
       queryClient.invalidateQueries({ queryKey: ['config'] });
       toast.success('Permissões salvas!');
-    } catch {
-      toast.error('Erro ao salvar permissões');
+    } catch (err) {
+      toast.error(mapPermissionsError(err));
     } finally {
       setSaving(false);
     }
@@ -138,7 +183,7 @@ function PermissionsPanel() {
           Permissões por Papel
         </h2>
         <p className="text-sm text-secondary mb-6">
-          Admin sempre tem acesso total. Configure abaixo o que Autor e Editor podem acessar.
+          Admin sempre tem acesso total. Configure abaixo o que cada papel pode acessar. Você pode criar papéis customizados (ex.: redator, revisor).
         </p>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -150,6 +195,7 @@ function PermissionsPanel() {
                     {FEATURE_LABELS[f]}
                   </th>
                 ))}
+                <th className="w-8" />
               </tr>
             </thead>
             <tbody>
@@ -160,31 +206,69 @@ function PermissionsPanel() {
                     <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-bold">✓</span>
                   </td>
                 ))}
+                <td />
               </tr>
-              {EDITABLE_ROLES.map(({ role, label }) => (
-                <tr key={role} className="border-t border-border">
-                  <td className="py-3 pr-6 font-semibold text-[#313131]">{label}</td>
-                  {ALL_FEATURES.map(f => {
-                    const checked = (perms[role] ?? []).includes(f);
-                    return (
-                      <td key={f} className="text-center py-3 px-3">
+              {editableRoles.map(role => {
+                const label = ROLE_LABELS[role] || role;
+                const isProtected = PROTECTED_ROLES.has(role);
+                return (
+                  <tr key={role} className="border-t border-border">
+                    <td className="py-3 pr-6 font-semibold text-[#313131]">{label}</td>
+                    {ALL_FEATURES.map(f => {
+                      const checked = (perms[role] ?? []).includes(f);
+                      return (
+                        <td key={f} className="text-center py-3 px-3">
+                          <button
+                            type="button"
+                            onClick={() => toggle(role, f)}
+                            className={`w-6 h-6 rounded border-2 transition-colors flex items-center justify-center mx-auto ${
+                              checked ? 'bg-primary border-primary text-white' : 'border-border bg-background'
+                            }`}
+                            aria-label={`${checked ? 'Remover' : 'Adicionar'} ${FEATURE_LABELS[f]} de ${label}`}
+                          >
+                            {checked && <span className="text-xs font-bold leading-none">✓</span>}
+                          </button>
+                        </td>
+                      );
+                    })}
+                    <td className="py-3 px-1 text-right">
+                      {!isProtected && (
                         <button
                           type="button"
-                          onClick={() => toggle(role, f)}
-                          className={`w-6 h-6 rounded border-2 transition-colors flex items-center justify-center mx-auto ${
-                            checked ? 'bg-primary border-primary text-white' : 'border-border bg-background'
-                          }`}
+                          onClick={() => handleRemoveRole(role)}
+                          className="p-1.5 rounded text-secondary hover:bg-red-50 hover:text-red-600 transition-colors"
+                          title="Remover papel"
                         >
-                          {checked && <span className="text-xs font-bold leading-none">✓</span>}
+                          <Trash2 className="w-4 h-4" />
                         </button>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
+
+        <div className="mt-4 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+          <input
+            type="text"
+            value={newRoleName}
+            onChange={e => setNewRoleName(e.target.value)}
+            placeholder="Nome do novo papel (ex: redator)"
+            className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            maxLength={32}
+          />
+          <button
+            type="button"
+            onClick={handleAddRole}
+            className="flex items-center justify-center gap-1.5 rounded-md border border-primary text-primary py-2 px-4 font-bold text-sm hover:bg-primary hover:text-white transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            Adicionar papel
+          </button>
+        </div>
+
         <div className="mt-6 flex justify-end">
           <button
             type="button"
@@ -201,12 +285,40 @@ function PermissionsPanel() {
   );
 }
 
+function mapUserError(err: unknown, action: 'create' | 'role' | 'delete'): string {
+  const msg = extractApiError(err);
+  const status = getStatus(err);
+  if (msg.toLowerCase().includes('último admin') || msg.toLowerCase().includes('ultimo admin')) {
+    return 'Crie outro administrador antes de remover este.';
+  }
+  if (msg.toLowerCase().includes('própria role') || msg.toLowerCase().includes('propria role')) {
+    return 'Sua função admin só pode ser alterada por outro administrador.';
+  }
+  if (status === 409) return 'Este email já está cadastrado.';
+  if (status === 404) return 'Usuário não encontrado.';
+  if (status === 403) return 'Sem permissão para esta ação.';
+  if (status === 400 && msg) return msg;
+  const map = { create: 'Erro ao criar usuário.', role: 'Erro ao atualizar papel.', delete: 'Erro ao remover usuário.' };
+  return msg || map[action];
+}
+
 function UsersPanel({ currentUserId, currentUserRole }: { currentUserId?: string | number; currentUserRole?: string }) {
   const [userList, setUserList] = useState<User[]>([]);
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'author' });
   const [saving, setSaving] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | number | null>(null);
-  const isAdmin = currentUserRole === 'admin';
+  const isAdmin = normalizeRole(currentUserRole) === 'admin';
+  const { data: rawConfig } = useConfig();
+  const perms = useMemo(() => parseRolePermissions(rawConfig?.rolesConfig), [rawConfig?.rolesConfig]);
+  const availableRoles = useMemo(() => {
+    const custom = Object.keys(perms).filter(r => r !== 'admin' && !KNOWN_ROLES.includes(r as any));
+    return [...KNOWN_ROLES, ...custom];
+  }, [perms]);
+
+  const adminCount = useMemo(
+    () => userList.filter(u => normalizeRole((u as any).role) === 'admin').length,
+    [userList],
+  );
 
   useEffect(() => {
     getUsers().then(setUserList).catch(() => {});
@@ -221,8 +333,8 @@ function UsersPanel({ currentUserId, currentUserRole }: { currentUserId?: string
       setUserList(prev => [...prev, newUser]);
       setForm({ name: '', email: '', password: '', role: 'author' });
       toast.success('Usuário criado!');
-    } catch (err: any) {
-      toast.error(err?.response?.status === 409 ? 'E-mail já em uso' : 'Erro ao criar usuário');
+    } catch (err) {
+      toast.error(mapUserError(err, 'create'));
     } finally {
       setSaving(false);
     }
@@ -235,9 +347,9 @@ function UsersPanel({ currentUserId, currentUserRole }: { currentUserId?: string
     try {
       await updateUserRole(userId, newRole);
       toast.success('Papel atualizado!');
-    } catch (err: any) {
+    } catch (err) {
       setUserList(prevList);
-      toast.error(err?.response?.status === 403 ? 'Sem permissão' : 'Erro ao atualizar papel');
+      toast.error(mapUserError(err, 'role'));
     } finally {
       setUpdatingId(null);
     }
@@ -250,9 +362,9 @@ function UsersPanel({ currentUserId, currentUserRole }: { currentUserId?: string
     try {
       await deleteUser(userId);
       toast.success('Usuário removido');
-    } catch (err: any) {
+    } catch (err) {
       setUserList(prevList);
-      toast.error(err?.response?.status === 403 ? 'Sem permissão' : 'Erro ao remover');
+      toast.error(mapUserError(err, 'delete'));
     }
   };
 
@@ -269,9 +381,17 @@ function UsersPanel({ currentUserId, currentUserRole }: { currentUserId?: string
             <p className="text-sm text-secondary py-4 text-center">Nenhum usuário encontrado.</p>
           )}
           {userList.map(u => {
-            const uRole = (u as any).role || 'author';
+            const uRole = normalizeRole((u as any).role) || 'author';
             const isSelf = currentUserId !== undefined && u.id === currentUserId;
+            const isSelfAdmin = isSelf && uRole === 'admin';
             const canEdit = isAdmin && !isSelf;
+            const isLastAdmin = uRole === 'admin' && adminCount <= 1;
+            const deleteBlocked = isLastAdmin || isSelf;
+            const deleteTooltip = isSelf
+              ? 'Você não pode remover sua própria conta aqui — use Configurar perfil.'
+              : isLastAdmin
+              ? 'Último admin — crie outro antes de remover.'
+              : 'Remover usuário';
             return (
               <div key={u.id} className="flex items-center gap-3 py-3">
                 {(u as any).avatar ? (
@@ -288,14 +408,17 @@ function UsersPanel({ currentUserId, currentUserRole }: { currentUserId?: string
                 {canEdit ? (
                   <select
                     value={uRole}
-                    disabled={updatingId === u.id}
+                    disabled={updatingId === u.id || isSelfAdmin}
                     onChange={e => handleRoleChange(u.id, e.target.value)}
                     className="shrink-0 text-xs font-bold px-2 py-1 rounded border border-border bg-background focus:border-primary focus:outline-none disabled:opacity-60 cursor-pointer"
-                    title="Alterar papel"
+                    title={isSelfAdmin ? 'Sua função admin só pode ser alterada por outro administrador.' : 'Alterar papel'}
                   >
-                    <option value="author">Autor</option>
-                    <option value="editor">Editor</option>
-                    <option value="admin">Admin</option>
+                    {availableRoles.map(r => (
+                      <option key={r} value={r}>{ROLE_LABELS[r] || r}</option>
+                    ))}
+                    {!availableRoles.includes(uRole) && (
+                      <option value={uRole}>{ROLE_LABELS[uRole] || uRole}</option>
+                    )}
                   </select>
                 ) : (
                   <span className="shrink-0 text-xs font-bold px-2 py-0.5 rounded bg-primary/10 text-primary">
@@ -303,12 +426,13 @@ function UsersPanel({ currentUserId, currentUserRole }: { currentUserId?: string
                     {isSelf && <span className="ml-1 text-secondary font-normal">(você)</span>}
                   </span>
                 )}
-                {canEdit && (
+                {isAdmin && (
                   <button
                     type="button"
-                    onClick={() => handleDelete(u.id, u.name)}
-                    className="shrink-0 p-1.5 rounded text-secondary hover:bg-red-50 hover:text-red-600 transition-colors"
-                    title="Remover usuário"
+                    onClick={() => !deleteBlocked && handleDelete(u.id, u.name)}
+                    disabled={deleteBlocked}
+                    className="shrink-0 p-1.5 rounded text-secondary hover:bg-red-50 hover:text-red-600 transition-colors disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-secondary disabled:cursor-not-allowed"
+                    title={deleteTooltip}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -366,9 +490,9 @@ function UsersPanel({ currentUserId, currentUserRole }: { currentUserId?: string
               onChange={e => setForm(p => ({ ...p, role: e.target.value }))}
               className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
             >
-              <option value="author">Autor</option>
-              <option value="editor">Editor</option>
-              <option value="admin">Admin</option>
+              {availableRoles.map(r => (
+                <option key={r} value={r}>{ROLE_LABELS[r] || r}</option>
+              ))}
             </select>
           </div>
           <div className="md:col-span-2">
@@ -406,6 +530,19 @@ export default function AdminDashboard() {
   }, []);
   
   const [activeTab, setActiveTab] = useState<'news' | 'categories' | 'layout' | 'listings' | 'users' | 'permissions'>('news');
+
+  // Auto-switch quando perde permissão da aba atual (admin tira role, refetch /admin/me, etc.)
+  useEffect(() => {
+    if (activeTab === 'permissions') {
+      if (normalizeRole(user?.role) !== 'admin') setActiveTab('news');
+      return;
+    }
+    if (!canAccess(user?.role, activeTab, permissions)) {
+      const order: Feature[] = ['news', 'categories', 'layout', 'listings', 'users'];
+      const fallback = order.find(f => canAccess(user?.role, f, permissions));
+      if (fallback) setActiveTab(fallback);
+    }
+  }, [user?.role, permissions, activeTab]);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
