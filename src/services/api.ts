@@ -56,8 +56,15 @@ async function refreshAccessToken(): Promise<string | null> {
     });
     
     const newToken = response.data?.accessToken || response.data?.token;
+    const newRefresh = response.data?.refreshToken;
     if (newToken) {
       localStorage.setItem('token', newToken);
+      if (newRefresh) localStorage.setItem('refreshToken', newRefresh);
+      const u = response.data?.user;
+      if (u && typeof u === 'object') {
+        const norm = { ...u, role: String(u.role ?? '').toLowerCase().trim() };
+        localStorage.setItem('user', JSON.stringify(norm));
+      }
       return newToken;
     }
     return null;

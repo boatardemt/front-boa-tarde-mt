@@ -41,15 +41,17 @@ export async function login(credentials: LoginCredentials): Promise<LoginRespons
 }
 
 export async function getMe(): Promise<User> {
-  const response = await apiClient.get<User>('/admin/me');
-  const u = normalizeUserRole(response.data) as User;
+  const response = await apiClient.get<any>('/admin/me');
+  const raw = response.data?.data ?? response.data;
+  const u = normalizeUserRole(raw) as User;
   localStorage.setItem('user', JSON.stringify(u));
   return u;
 }
 
 export async function updateMe(data: Partial<User>): Promise<User> {
-  const response = await apiClient.put<User>('/admin/me', data);
-  return normalizeUserRole(response.data) as User;
+  const response = await apiClient.put<any>('/admin/me', data);
+  const raw = response.data?.data ?? response.data;
+  return normalizeUserRole(raw) as User;
 }
 
 export async function getUsers(): Promise<User[]> {

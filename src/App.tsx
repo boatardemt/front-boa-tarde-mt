@@ -75,6 +75,17 @@ function AppContent() {
       staleTime: 5 * 60 * 1000,
     });
   }, [queryClient]);
+
+  // GA4 SPA page_view em mudança de rota
+  useEffect(() => {
+    const gtag = (window as any).gtag;
+    if (typeof gtag !== 'function') return;
+    gtag('event', 'page_view', {
+      page_path: location.pathname + location.search,
+      page_title: document.title,
+      page_location: window.location.href,
+    });
+  }, [location.pathname, location.search]);
   const isAdmin = location.pathname.startsWith('/admin');
   // ArticleDetail has its own aside — avoid 4-column layout
   const isArticle = location.pathname.startsWith('/article/');
