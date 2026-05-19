@@ -76,5 +76,15 @@ export async function createUser(data: { name: string; email: string; password: 
   return (response.data as any).data || response.data;
 }
 
+export async function updateUserRole(id: string | number, role: string): Promise<User> {
+  const response = await apiClient.patch<User | { data: User }>(`/admin/users/${id}`, { role });
+  return (response.data as any).data || response.data;
+}
+
+export async function deleteUser(id: string | number): Promise<boolean> {
+  await apiClient.delete(`/admin/users/${id}`);
+  return true;
+}
+
 // Alias para retrocompatibilidade
 export const logout = logoutApi;

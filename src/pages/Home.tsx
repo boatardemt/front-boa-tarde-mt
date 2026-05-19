@@ -369,8 +369,8 @@ function HeroCarousel({ items, renderAuthor, isMobile }: {
                 height={720}
                 decoding="async"
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                fetchPriority={current === 0 ? 'high' : 'auto'}
-                loading={current === 0 ? 'eager' : 'lazy'}
+                fetchPriority="high"
+                loading="eager"
               />
             ) : (
               <div className="h-full w-full flex items-center justify-center text-secondary font-medium">{article.category}</div>

@@ -36,15 +36,12 @@ export default function PodcastSection() {
   // Still loading config — show skeleton so the section reserves space
   if (loadingConfig) {
     return (
-      <section
-        className="flex flex-col gap-4"
-        style={{ contentVisibility: 'auto', containIntrinsicSize: '0 420px' }}
-      >
+      <section className="flex flex-col gap-4">
         <div className="flex items-center gap-2 border-b border-border pb-2">
           <div className="w-2 h-2 rounded-full bg-red-600" />
           <div className="h-7 w-48 rounded bg-[#e8e8e8] animate-pulse" />
         </div>
-        <div className="flex flex-col lg:flex-row gap-4 min-h-[260px] lg:min-h-[360px]">
+        <div className="flex flex-col lg:flex-row gap-4">
           <div className="w-full lg:w-3/4 aspect-video rounded-xl bg-[#e8e8e8] animate-pulse" />
           <div className="w-full lg:w-1/4 rounded-xl bg-[#e8e8e8] animate-pulse min-h-[200px]" />
         </div>

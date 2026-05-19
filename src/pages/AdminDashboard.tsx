@@ -2,7 +2,7 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Article, User } from '../types';
 import { createArticle, updateArticle, deleteArticle, getAdminArticle } from '../services/articleService';
-import { getUsers, updateMe, createUser } from '../services/authService';
+import { getUsers, updateMe, createUser, updateUserRole, deleteUser } from '../services/authService';
 import apiClient from '../services/api';
 import { useAdminArticles, useCategories, useInvalidateData } from '../lib/store';
 import { isValidSlug, generateSlug } from '../lib/validators';
@@ -201,10 +201,12 @@ function PermissionsPanel() {
   );
 }
 
-function UsersPanel() {
+function UsersPanel({ currentUserId, currentUserRole }: { currentUserId?: string | number; currentUserRole?: string }) {
   const [userList, setUserList] = useState<User[]>([]);
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'author' });
   const [saving, setSaving] = useState(false);
+  const [updatingId, setUpdatingId] = useState<string | number | null>(null);
+  const isAdmin = currentUserRole === 'admin';
 
   useEffect(() => {
     getUsers().then(setUserList).catch(() => {});
@@ -226,6 +228,34 @@ function UsersPanel() {
     }
   };
 
+  const handleRoleChange = async (userId: string | number, newRole: string) => {
+    setUpdatingId(userId);
+    const prevList = userList;
+    setUserList(prev => prev.map(u => (u.id === userId ? { ...u, role: newRole } as User : u)));
+    try {
+      await updateUserRole(userId, newRole);
+      toast.success('Papel atualizado!');
+    } catch (err: any) {
+      setUserList(prevList);
+      toast.error(err?.response?.status === 403 ? 'Sem permissão' : 'Erro ao atualizar papel');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleDelete = async (userId: string | number, name: string) => {
+    if (!confirm(`Remover usuário "${name}"? Essa ação é irreversível.`)) return;
+    const prevList = userList;
+    setUserList(prev => prev.filter(u => u.id !== userId));
+    try {
+      await deleteUser(userId);
+      toast.success('Usuário removido');
+    } catch (err: any) {
+      setUserList(prevList);
+      toast.error(err?.response?.status === 403 ? 'Sem permissão' : 'Erro ao remover');
+    }
+  };
+
   return (
     <div className="w-full max-w-4xl mx-auto px-4 md:px-6 pb-8 flex flex-col gap-8 mt-8">
       {/* Lista de usuários */}
@@ -238,24 +268,54 @@ function UsersPanel() {
           {userList.length === 0 && (
             <p className="text-sm text-secondary py-4 text-center">Nenhum usuário encontrado.</p>
           )}
-          {userList.map(u => (
-            <div key={u.id} className="flex items-center gap-3 py-3">
-              {(u as any).avatar ? (
-                <img src={(u as any).avatar} alt={u.name} className="w-9 h-9 rounded-full object-cover border border-border shrink-0" />
-              ) : (
-                <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-sm shrink-0">
-                  {u.name?.[0]?.toUpperCase() || 'U'}
+          {userList.map(u => {
+            const uRole = (u as any).role || 'author';
+            const isSelf = currentUserId !== undefined && u.id === currentUserId;
+            const canEdit = isAdmin && !isSelf;
+            return (
+              <div key={u.id} className="flex items-center gap-3 py-3">
+                {(u as any).avatar ? (
+                  <img src={(u as any).avatar} alt={u.name} className="w-9 h-9 rounded-full object-cover border border-border shrink-0" />
+                ) : (
+                  <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-sm shrink-0">
+                    {u.name?.[0]?.toUpperCase() || 'U'}
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-[#313131] truncate">{u.name}</p>
+                  <p className="text-xs text-secondary truncate">{u.email}</p>
                 </div>
-              )}
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-[#313131] truncate">{u.name}</p>
-                <p className="text-xs text-secondary truncate">{u.email}</p>
+                {canEdit ? (
+                  <select
+                    value={uRole}
+                    disabled={updatingId === u.id}
+                    onChange={e => handleRoleChange(u.id, e.target.value)}
+                    className="shrink-0 text-xs font-bold px-2 py-1 rounded border border-border bg-background focus:border-primary focus:outline-none disabled:opacity-60 cursor-pointer"
+                    title="Alterar papel"
+                  >
+                    <option value="author">Autor</option>
+                    <option value="editor">Editor</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                ) : (
+                  <span className="shrink-0 text-xs font-bold px-2 py-0.5 rounded bg-primary/10 text-primary">
+                    {ROLE_LABELS[uRole] || uRole}
+                    {isSelf && <span className="ml-1 text-secondary font-normal">(você)</span>}
+                  </span>
+                )}
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(u.id, u.name)}
+                    className="shrink-0 p-1.5 rounded text-secondary hover:bg-red-50 hover:text-red-600 transition-colors"
+                    title="Remover usuário"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
-              <span className="shrink-0 text-xs font-bold px-2 py-0.5 rounded bg-primary/10 text-primary">
-                {ROLE_LABELS[(u as any).role] || (u as any).role || 'Autor'}
-              </span>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -872,7 +932,7 @@ export default function AdminDashboard() {
           <AdminListings />
         </div>
       ) : activeTab === 'users' ? (
-        <UsersPanel />
+        <UsersPanel currentUserId={user?.id} currentUserRole={user?.role} />
       ) : (
         <div className="flex flex-col lg:flex-row gap-8 mt-8 pb-8 w-full max-w-7xl mx-auto px-4 md:px-6">
           <div className="flex-1 min-w-0 rounded-lg border border-border bg-surface p-6 shadow-lg h-fit">
