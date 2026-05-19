@@ -567,7 +567,7 @@ export default function AdminDashboard() {
     }
   }, [user?.role, activeTab]);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  
+
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [profileData, setProfileData] = useState<{name: string, avatar: string}>({ name: '', avatar: '' });
   const [passwordData, setPasswordData] = useState({ current: '', next: '', confirm: '' });
@@ -679,6 +679,16 @@ export default function AdminDashboard() {
   const [aiJsonInput, setAiJsonInput] = useState('');
   const [aiJsonError, setAiJsonError] = useState('');
   const [promptCopied, setPromptCopied] = useState(false);
+
+  // Lock body scroll quando qualquer modal grande está aberta
+  useEffect(() => {
+    const anyOpen = isProfileModalOpen || isAiImportOpen || isPreviewOpen;
+    if (anyOpen) {
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => { document.body.style.overflow = prev; };
+    }
+  }, [isProfileModalOpen, isAiImportOpen, isPreviewOpen]);
 
   const getInitialFormData = (): AdminArticleFormData => ({
     title: '',
@@ -1585,9 +1595,16 @@ export default function AdminDashboard() {
 
       {/* Modal Importar via IA */}
       {isAiImportOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 backdrop-blur-sm p-4 pt-16">
-          <div className="bg-surface w-full max-w-xl rounded-xl shadow-2xl flex flex-col max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+          onClick={() => { setIsAiImportOpen(false); setAiJsonInput(''); setAiJsonError(''); }}
+        >
+          <div
+            className="bg-surface w-full max-w-xl rounded-xl shadow-2xl flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
               <h3 className="font-bold text-base flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-primary" />
                 Importar notícia via IA
@@ -1595,17 +1612,19 @@ export default function AdminDashboard() {
               <button
                 type="button"
                 onClick={() => { setIsAiImportOpen(false); setAiJsonInput(''); setAiJsonError(''); }}
-                className="p-1.5 hover:bg-surface-container rounded-md transition-colors text-secondary"
+                className="p-1.5 hover:bg-black/5 rounded-md transition-colors text-secondary"
+                aria-label="Fechar"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-4 flex flex-col gap-4">
+            {/* Body scrollável */}
+            <div className="overflow-y-auto p-4 flex flex-col gap-4">
               <div>
                 <p className="text-xs font-black uppercase tracking-widest text-secondary mb-2">Passo 1 — Copie este prompt para sua IA</p>
                 <pre
-                  className="text-[11px] font-mono bg-zinc-50 border border-border rounded-lg p-3 whitespace-pre-wrap leading-relaxed cursor-text select-all text-[#313131] overflow-auto max-h-28"
+                  className="text-[11px] font-mono bg-zinc-50 border border-border rounded-lg p-3 whitespace-pre-wrap leading-relaxed cursor-text select-all text-[#313131] overflow-auto max-h-24"
                   onClick={e => { const sel = window.getSelection(); const range = document.createRange(); range.selectNodeContents(e.currentTarget); sel?.removeAllRanges(); sel?.addRange(range); }}
                 >
                   {AI_PROMPT_TEMPLATE}
@@ -1624,7 +1643,7 @@ export default function AdminDashboard() {
                 <textarea
                   value={aiJsonInput}
                   onChange={e => { setAiJsonInput(e.target.value); setAiJsonError(''); }}
-                  rows={5}
+                  rows={6}
                   placeholder={'{\n  "title": "...",\n  "excerpt": "...",\n  "content": "<p>...</p>",\n  "category": "..."\n}'}
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono focus:border-primary focus:outline-none resize-none"
                 />
@@ -1634,11 +1653,12 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 px-4 py-3 border-t border-border">
+            {/* Footer */}
+            <div className="flex justify-end gap-3 px-4 py-3 border-t border-border shrink-0">
               <button
                 type="button"
                 onClick={() => { setIsAiImportOpen(false); setAiJsonInput(''); setAiJsonError(''); }}
-                className="px-4 py-2 rounded-md text-sm font-semibold text-secondary hover:bg-surface-container transition-colors"
+                className="px-4 py-2 rounded-md text-sm font-semibold text-secondary hover:bg-black/5 transition-colors"
               >
                 Cancelar
               </button>
