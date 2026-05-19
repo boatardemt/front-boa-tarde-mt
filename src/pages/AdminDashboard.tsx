@@ -1658,145 +1658,157 @@ export default function AdminDashboard() {
 
       {/* Modal Profile Settings */}
       {isProfileModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 pt-8 md:pt-16 overflow-y-auto">
-          <div className="bg-surface border border-border rounded-lg shadow-xl w-full max-w-lg p-6 relative my-4">
-            <button
-              onClick={() => setIsProfileModalOpen(false)}
-              className="absolute top-4 right-4 p-2 text-secondary hover:text-[#313131] hover:bg-black/5 rounded-full transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <h3 className="text-xl font-bold mb-6 flex items-center gap-2 text-[#313131]">
-              <Settings className="w-6 h-6 text-primary" />
-              Configurar Perfil
-            </h3>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          onClick={() => setIsProfileModalOpen(false)}
+        >
+          <div
+            className="bg-surface border border-border rounded-xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header fixo */}
+            <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
+              <h3 className="text-base font-black flex items-center gap-2 text-[#313131]">
+                <Settings className="w-5 h-5 text-primary" />
+                Configurar perfil
+              </h3>
+              <button
+                onClick={() => setIsProfileModalOpen(false)}
+                className="p-1.5 text-secondary hover:text-[#313131] hover:bg-black/5 rounded-full transition-colors"
+                aria-label="Fechar"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-            {/* Info da conta */}
-            <div className="rounded-lg border border-border bg-background/60 p-4 mb-6 flex flex-col gap-2 text-sm">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-secondary text-xs uppercase tracking-wider font-semibold">E-mail</span>
-                <span className="font-medium text-[#313131] truncate">{user?.email || '—'}</span>
+            {/* Body scrollável */}
+            <div className="overflow-y-auto px-5 py-4 flex flex-col gap-5">
+              {/* Avatar + identidade */}
+              <div className="flex items-center gap-4">
+                <div className="relative group shrink-0">
+                  {profileData.avatar ? (
+                    <img src={profileData.avatar} alt="Avatar" className="w-16 h-16 rounded-full object-cover border-2 border-background shadow-sm" />
+                  ) : (
+                    <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-2xl border-2 border-background shadow-sm">
+                      {profileData.name?.[0]?.toUpperCase() || 'A'}
+                    </div>
+                  )}
+                  <label className="absolute inset-0 flex items-center justify-center bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity">
+                    <Upload className="w-4 h-4" />
+                    <input type="file" accept="image/*" className="hidden" onChange={handleProfileImageChange} />
+                  </label>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-[#313131] truncate">{user?.name || '—'}</p>
+                  <p className="text-xs text-secondary truncate">{user?.email || '—'}</p>
+                  <div className="flex items-center gap-1.5 mt-1">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary uppercase tracking-wider">
+                      <Shield className="w-2.5 h-2.5" />
+                      {ROLE_LABELS[normalizeRole(user?.role)] || normalizeRole(user?.role) || 'sem papel'}
+                    </span>
+                    <span className="text-[10px] text-secondary">
+                      {myFeatures.length} acesso{myFeatures.length === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                </div>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-secondary text-xs uppercase tracking-wider font-semibold">Papel</span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold px-2 py-0.5 rounded bg-primary/10 text-primary">
-                  <Shield className="w-3 h-3" />
-                  {ROLE_LABELS[normalizeRole(user?.role)] || normalizeRole(user?.role) || 'sem papel'}
-                </span>
-              </div>
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-secondary text-xs uppercase tracking-wider font-semibold pt-0.5">Acessos</span>
-                <div className="flex flex-wrap gap-1 justify-end max-w-[70%]">
-                  {myFeatures.length === 0 && <span className="text-xs text-secondary italic">Nenhum</span>}
+
+              {/* Chips de acessos (compacto) */}
+              {myFeatures.length > 0 && (
+                <div className="flex flex-wrap gap-1">
                   {myFeatures.map(f => (
                     <span key={f} className="text-[10px] font-bold px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 uppercase tracking-wider">
                       {FEATURE_LABELS[f].split(' ')[0]}
                     </span>
                   ))}
                 </div>
+              )}
+
+              {/* Form nome */}
+              <form onSubmit={handleSaveProfile} className="flex flex-col gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#313131] mb-1 uppercase tracking-wider">Nome</label>
+                  <input
+                    type="text"
+                    value={profileData.name}
+                    onChange={(e) => setProfileData(prev => ({ ...prev, name: e.target.value }))}
+                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                    required
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={isSavingProfile}
+                  className="w-full font-bold flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-md text-sm transition-colors disabled:opacity-50"
+                >
+                  <Save className="w-4 h-4" />
+                  {isSavingProfile ? 'Salvando...' : 'Salvar perfil'}
+                </button>
+              </form>
+
+              {/* Trocar senha */}
+              <form onSubmit={handleChangePassword} className="flex flex-col gap-3 pt-4 border-t border-border">
+                <h4 className="text-xs font-black uppercase tracking-wider text-[#313131] flex items-center gap-1.5">
+                  <Key className="w-3.5 h-3.5 text-primary" />
+                  Trocar senha
+                </h4>
+                <input
+                  type="password"
+                  placeholder="Nova senha (mín. 6)"
+                  value={passwordData.next}
+                  onChange={(e) => setPasswordData(p => ({ ...p, next: e.target.value }))}
+                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                  minLength={6}
+                  autoComplete="new-password"
+                />
+                <input
+                  type="password"
+                  placeholder="Confirmar nova senha"
+                  value={passwordData.confirm}
+                  onChange={(e) => setPasswordData(p => ({ ...p, confirm: e.target.value }))}
+                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                  minLength={6}
+                  autoComplete="new-password"
+                />
+                <p className="text-[10px] text-secondary leading-snug">
+                  Ao alterar, suas outras sessões são encerradas e você fará login novamente.
+                </p>
+                <button
+                  type="submit"
+                  disabled={isChangingPassword || !passwordData.next}
+                  className="w-full font-bold flex items-center justify-center gap-2 border border-primary text-primary hover:bg-primary hover:text-white px-4 py-2 rounded-md text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Key className="w-4 h-4" />
+                  {isChangingPassword ? 'Alterando...' : 'Alterar senha'}
+                </button>
+              </form>
+
+              {/* Zona perigo */}
+              <div className="flex flex-col gap-2 pt-4 border-t border-border">
+                <h4 className="text-xs font-black uppercase tracking-wider text-red-600 flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  Zona de perigo
+                </h4>
+                <button
+                  type="button"
+                  onClick={handleDeleteAccount}
+                  disabled={isDeletingAccount}
+                  className="w-full font-bold flex items-center justify-center gap-2 border border-red-300 text-red-600 hover:bg-red-50 px-4 py-2 rounded-md text-sm transition-colors disabled:opacity-50"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  {isDeletingAccount ? 'Excluindo...' : 'Excluir minha conta'}
+                </button>
               </div>
             </div>
 
-            {/* Perfil — nome e avatar */}
-            <form onSubmit={handleSaveProfile} className="flex flex-col gap-5 mb-6 pb-6 border-b border-border">
-              <div className="flex flex-col items-center gap-3">
-                <div className="relative group">
-                  {profileData.avatar ? (
-                    <img src={profileData.avatar} alt="Avatar Preview" className="w-24 h-24 rounded-full object-cover border-4 border-background shadow-md" />
-                  ) : (
-                    <div className="w-24 h-24 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-3xl border-4 border-background shadow-md">
-                      {profileData.name?.[0]?.toUpperCase() || 'A'}
-                    </div>
-                  )}
-                  <label className="absolute inset-0 flex items-center justify-center bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity">
-                    <Upload className="w-6 h-6" />
-                    <input type="file" accept="image/*" className="hidden" onChange={handleProfileImageChange} />
-                  </label>
-                </div>
-                <p className="text-xs text-secondary">Avatar — máx. 2MB, quadrada</p>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-[#313131] mb-1">Nome</label>
-                <input
-                  type="text"
-                  value={profileData.name}
-                  onChange={(e) => setProfileData(prev => ({ ...prev, name: e.target.value }))}
-                  className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
-                  required
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSavingProfile}
-                className="w-full font-bold flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white px-6 py-2.5 rounded-lg transition-colors disabled:opacity-50"
-              >
-                <Save className="w-4 h-4" />
-                {isSavingProfile ? 'Salvando...' : 'Salvar perfil'}
-              </button>
-            </form>
-
-            {/* Trocar senha */}
-            <form onSubmit={handleChangePassword} className="flex flex-col gap-4 mb-6 pb-6 border-b border-border">
-              <h4 className="text-sm font-black uppercase tracking-wider text-[#313131] flex items-center gap-2">
-                <Key className="w-4 h-4 text-primary" />
-                Trocar senha
-              </h4>
-              <input
-                type="password"
-                placeholder="Nova senha (mín. 6 caracteres)"
-                value={passwordData.next}
-                onChange={(e) => setPasswordData(p => ({ ...p, next: e.target.value }))}
-                className="w-full rounded-md border border-border bg-background px-4 py-2 text-sm focus:border-primary focus:outline-none"
-                minLength={6}
-                required
-                autoComplete="new-password"
-              />
-              <input
-                type="password"
-                placeholder="Confirmar nova senha"
-                value={passwordData.confirm}
-                onChange={(e) => setPasswordData(p => ({ ...p, confirm: e.target.value }))}
-                className="w-full rounded-md border border-border bg-background px-4 py-2 text-sm focus:border-primary focus:outline-none"
-                minLength={6}
-                required
-                autoComplete="new-password"
-              />
-              <p className="text-[11px] text-secondary leading-tight">
-                Após alterar, todas suas sessões serão encerradas e você precisará fazer login novamente.
-              </p>
-              <button
-                type="submit"
-                disabled={isChangingPassword}
-                className="w-full font-bold flex items-center justify-center gap-2 border border-primary text-primary hover:bg-primary hover:text-white px-6 py-2.5 rounded-lg transition-colors disabled:opacity-50"
-              >
-                <Key className="w-4 h-4" />
-                {isChangingPassword ? 'Alterando...' : 'Alterar senha'}
-              </button>
-            </form>
-
-            {/* Zona de perigo */}
-            <div className="flex flex-col gap-3">
-              <h4 className="text-sm font-black uppercase tracking-wider text-red-600 flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4" />
-                Zona de perigo
-              </h4>
-              <button
-                type="button"
-                onClick={handleDeleteAccount}
-                disabled={isDeletingAccount}
-                className="w-full font-bold flex items-center justify-center gap-2 border border-red-300 text-red-600 hover:bg-red-50 px-6 py-2.5 rounded-lg transition-colors disabled:opacity-50"
-              >
-                <Trash2 className="w-4 h-4" />
-                {isDeletingAccount ? 'Excluindo...' : 'Excluir minha conta'}
-              </button>
+            {/* Footer fixo */}
+            <div className="px-5 py-3 border-t border-border shrink-0 flex justify-end">
               <button
                 type="button"
                 onClick={logout}
-                className="w-full font-bold flex items-center justify-center gap-2 text-secondary hover:text-[#313131] px-6 py-2 transition-colors"
+                className="flex items-center gap-1.5 text-xs font-bold text-secondary hover:text-red-600 transition-colors"
               >
-                <LogOut className="w-4 h-4" />
+                <LogOut className="w-3.5 h-3.5" />
                 Sair desta sessão
               </button>
             </div>
