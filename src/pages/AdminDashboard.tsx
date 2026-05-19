@@ -11,7 +11,7 @@ import { imgSrc } from '../lib/imgUtils';
 import { useConfig } from '../lib/configService';
 import { parseRolePermissions, canAccess, Feature, DEFAULT_ROLE_PERMISSIONS, FEATURE_LABELS, ALL_FEATURES, normalizeRole, KNOWN_ROLES } from '../lib/permissions';
 import { extractApiError, getStatus } from '../lib/apiError';
-import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag, Users, Shield } from 'lucide-react';
+import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag, Users, Shield, Lock, Key, AlertTriangle } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import AdminCategories from './AdminCategories';
@@ -511,6 +511,35 @@ function UsersPanel({ currentUserId, currentUserRole }: { currentUserId?: string
   );
 }
 
+function NoPermissionPanel({ feature }: { feature: Feature | 'permissions' }) {
+  const labels: Record<string, string> = {
+    news: 'Notícias',
+    categories: 'Categorias',
+    layout: 'Layout da Home',
+    listings: 'Anúncios',
+    users: 'Usuários',
+    permissions: 'Permissões',
+  };
+  return (
+    <div className="w-full max-w-2xl mx-auto px-4 md:px-6 mt-12 pb-8">
+      <div className="rounded-lg border-2 border-dashed border-border bg-surface/60 p-8 flex flex-col items-center text-center gap-4">
+        <div className="w-14 h-14 rounded-full bg-yellow-100 flex items-center justify-center">
+          <Lock className="w-7 h-7 text-yellow-700" />
+        </div>
+        <div>
+          <h2 className="text-xl font-black text-[#313131] mb-1">Sem permissão</h2>
+          <p className="text-sm text-secondary">
+            Seu papel atual não tem acesso à seção <strong>{labels[feature] || feature}</strong>.
+          </p>
+          <p className="text-xs text-secondary mt-2">
+            Peça ao administrador para liberar essa permissão.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminDashboard() {
   const { articles, setArticles, refetch: refetchArticles } = useAdminArticles();
   const { categories, refetch: refetchCategories } = useCategories();
@@ -531,30 +560,74 @@ export default function AdminDashboard() {
   
   const [activeTab, setActiveTab] = useState<'news' | 'categories' | 'layout' | 'listings' | 'users' | 'permissions'>('news');
 
-  // Auto-switch quando perde permissão da aba atual (admin tira role, refetch /admin/me, etc.)
+  // Se entrou em "permissions" e não é admin, força sair (somente essa aba é hardcoded admin-only).
   useEffect(() => {
-    if (activeTab === 'permissions') {
-      if (normalizeRole(user?.role) !== 'admin') setActiveTab('news');
-      return;
+    if (activeTab === 'permissions' && normalizeRole(user?.role) !== 'admin') {
+      setActiveTab('news');
     }
-    if (!canAccess(user?.role, activeTab, permissions)) {
-      const order: Feature[] = ['news', 'categories', 'layout', 'listings', 'users'];
-      const fallback = order.find(f => canAccess(user?.role, f, permissions));
-      if (fallback) setActiveTab(fallback);
-    }
-  }, [user?.role, permissions, activeTab]);
+  }, [user?.role, activeTab]);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [profileData, setProfileData] = useState<{name: string, avatar: string}>({ name: '', avatar: '' });
+  const [passwordData, setPasswordData] = useState({ current: '', next: '', confirm: '' });
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   const handleOpenProfileModal = () => {
     setProfileData({
       name: user?.name || '',
       avatar: user?.avatar || ''
     });
+    setPasswordData({ current: '', next: '', confirm: '' });
     setIsProfileModalOpen(true);
+  };
+
+  const myFeatures: Feature[] = useMemo(() => {
+    const r = normalizeRole(user?.role);
+    if (r === 'admin') return ALL_FEATURES;
+    return (permissions[r] ?? []) as Feature[];
+  }, [user?.role, permissions]);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passwordData.next.length < 6) { toast.error('Nova senha mínima: 6 caracteres'); return; }
+    if (passwordData.next !== passwordData.confirm) { toast.error('Confirmação não confere'); return; }
+    setIsChangingPassword(true);
+    try {
+      await updateMe({ password: passwordData.next } as any);
+      toast.success('Senha alterada! Faça login novamente.');
+      setPasswordData({ current: '', next: '', confirm: '' });
+      // backend revoga refresh tokens; próximo request vira 401 invalidated → modal já cobre
+      setTimeout(() => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');
+        localStorage.removeItem('user');
+        window.location.href = '/admin';
+      }, 1500);
+    } catch (err) {
+      toast.error(extractApiError(err, 'Erro ao alterar senha'));
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!confirm('Excluir sua conta permanentemente? Essa ação é irreversível.')) return;
+    setIsDeletingAccount(true);
+    try {
+      await apiClient.delete('/admin/user');
+      toast.success('Conta excluída.');
+      localStorage.removeItem('token');
+      localStorage.removeItem('refreshToken');
+      localStorage.removeItem('user');
+      window.location.href = '/admin';
+    } catch (err) {
+      toast.error(extractApiError(err, 'Erro ao excluir conta'));
+    } finally {
+      setIsDeletingAccount(false);
+    }
   };
 
   const handleProfileImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -958,62 +1031,30 @@ export default function AdminDashboard() {
         <div className="w-full max-w-7xl mx-auto px-4 md:px-6 flex justify-between items-center gap-2">
           <div className="overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
             <div className="flex min-w-max md:min-w-0 gap-1 md:gap-4">
-            {can('news') && (
-              <button
-                onClick={() => { setActiveTab('news'); clearForm(); }}
-                className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
-                  activeTab === 'news' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
-                }`}
-              >
-                <Newspaper className="w-4 h-4 md:w-5 md:h-5" />
-                <span className="hidden sm:inline">Gerenciar </span>Notícias
-              </button>
-            )}
-            {can('categories') && (
-              <button
-                onClick={() => setActiveTab('categories')}
-                className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
-                  activeTab === 'categories' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
-                }`}
-              >
-                <LayoutTemplate className="w-4 h-4 md:w-5 md:h-5" />
-                <span className="hidden sm:inline">Gerenciar </span>Categorias
-              </button>
-            )}
-            {can('layout') && (
-              <button
-                onClick={() => setActiveTab('layout')}
-                className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
-                  activeTab === 'layout' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
-                }`}
-              >
-                <LayoutTemplate className="w-4 h-4 md:w-5 md:h-5" />
-                <span className="hidden sm:inline">Layout da </span>Home
-              </button>
-            )}
-            {can('listings') && (
-              <button
-                onClick={() => setActiveTab('listings')}
-                className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
-                  activeTab === 'listings' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
-                }`}
-              >
-                <ShoppingBag className="w-4 h-4 md:w-5 md:h-5" />
-                Anúncios
-              </button>
-            )}
-            {can('users') && (
-              <button
-                onClick={() => setActiveTab('users')}
-                className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
-                  activeTab === 'users' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
-                }`}
-              >
-                <Users className="w-4 h-4 md:w-5 md:h-5" />
-                Usuários
-              </button>
-            )}
-            {user?.role === 'admin' && (
+            {([
+              { key: 'news' as const, label: 'Notícias', prefix: 'Gerenciar ', Icon: Newspaper, feature: 'news' as Feature },
+              { key: 'categories' as const, label: 'Categorias', prefix: 'Gerenciar ', Icon: LayoutTemplate, feature: 'categories' as Feature },
+              { key: 'layout' as const, label: 'Home', prefix: 'Layout da ', Icon: LayoutTemplate, feature: 'layout' as Feature },
+              { key: 'listings' as const, label: 'Anúncios', prefix: '', Icon: ShoppingBag, feature: 'listings' as Feature },
+              { key: 'users' as const, label: 'Usuários', prefix: '', Icon: Users, feature: 'users' as Feature },
+            ]).map(({ key, label, prefix, Icon, feature }) => {
+              const allowed = can(feature);
+              const isActive = activeTab === key;
+              return (
+                <button
+                  key={key}
+                  onClick={() => { setActiveTab(key); if (key === 'news') clearForm(); }}
+                  title={allowed ? undefined : 'Sem permissão para esta seção'}
+                  className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
+                    isActive ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
+                  } ${allowed ? '' : 'opacity-60'}`}
+                >
+                  {allowed ? <Icon className="w-4 h-4 md:w-5 md:h-5" /> : <Lock className="w-4 h-4 md:w-5 md:h-5" />}
+                  <span className="hidden sm:inline">{prefix}</span>{label}
+                </button>
+              );
+            })}
+            {normalizeRole(user?.role) === 'admin' && (
               <button
                 onClick={() => setActiveTab('permissions')}
                 className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
@@ -1055,21 +1096,31 @@ export default function AdminDashboard() {
       </div>
 
       {activeTab === 'permissions' ? (
-        <PermissionsPanel />
+        normalizeRole(user?.role) === 'admin' ? <PermissionsPanel /> : <NoPermissionPanel feature="permissions" />
       ) : activeTab === 'categories' ? (
-        <div className="mt-8">
-          <AdminCategories />
-        </div>
+        can('categories') ? (
+          <div className="mt-8">
+            <AdminCategories />
+          </div>
+        ) : <NoPermissionPanel feature="categories" />
       ) : activeTab === 'layout' ? (
-        <div className="mt-8">
-          <AdminHomeLayout />
-        </div>
+        can('layout') ? (
+          <div className="mt-8">
+            <AdminHomeLayout />
+          </div>
+        ) : <NoPermissionPanel feature="layout" />
       ) : activeTab === 'listings' ? (
-        <div className="mt-8 w-full max-w-7xl mx-auto px-4 md:px-6">
-          <AdminListings />
-        </div>
+        can('listings') ? (
+          <div className="mt-8 w-full max-w-7xl mx-auto px-4 md:px-6">
+            <AdminListings />
+          </div>
+        ) : <NoPermissionPanel feature="listings" />
       ) : activeTab === 'users' ? (
-        <UsersPanel currentUserId={user?.id} currentUserRole={user?.role} />
+        can('users') ? (
+          <UsersPanel currentUserId={user?.id} currentUserRole={user?.role} />
+        ) : <NoPermissionPanel feature="users" />
+      ) : !can('news') ? (
+        <NoPermissionPanel feature="news" />
       ) : (
         <div className="flex flex-col lg:flex-row gap-8 mt-8 pb-8 w-full max-w-7xl mx-auto px-4 md:px-6">
           <div className="flex-1 min-w-0 rounded-lg border border-border bg-surface p-6 shadow-lg h-fit">
@@ -1607,9 +1658,9 @@ export default function AdminDashboard() {
 
       {/* Modal Profile Settings */}
       {isProfileModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 pt-16">
-          <div className="bg-surface border border-border rounded-lg shadow-xl w-full max-w-md p-6 relative">
-            <button 
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 pt-8 md:pt-16 overflow-y-auto">
+          <div className="bg-surface border border-border rounded-lg shadow-xl w-full max-w-lg p-6 relative my-4">
+            <button
               onClick={() => setIsProfileModalOpen(false)}
               className="absolute top-4 right-4 p-2 text-secondary hover:text-[#313131] hover:bg-black/5 rounded-full transition-colors"
             >
@@ -1619,8 +1670,36 @@ export default function AdminDashboard() {
               <Settings className="w-6 h-6 text-primary" />
               Configurar Perfil
             </h3>
-            <form onSubmit={handleSaveProfile} className="flex flex-col gap-5">
-              <div className="flex flex-col items-center gap-4">
+
+            {/* Info da conta */}
+            <div className="rounded-lg border border-border bg-background/60 p-4 mb-6 flex flex-col gap-2 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-secondary text-xs uppercase tracking-wider font-semibold">E-mail</span>
+                <span className="font-medium text-[#313131] truncate">{user?.email || '—'}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-secondary text-xs uppercase tracking-wider font-semibold">Papel</span>
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold px-2 py-0.5 rounded bg-primary/10 text-primary">
+                  <Shield className="w-3 h-3" />
+                  {ROLE_LABELS[normalizeRole(user?.role)] || normalizeRole(user?.role) || 'sem papel'}
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-secondary text-xs uppercase tracking-wider font-semibold pt-0.5">Acessos</span>
+                <div className="flex flex-wrap gap-1 justify-end max-w-[70%]">
+                  {myFeatures.length === 0 && <span className="text-xs text-secondary italic">Nenhum</span>}
+                  {myFeatures.map(f => (
+                    <span key={f} className="text-[10px] font-bold px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 uppercase tracking-wider">
+                      {FEATURE_LABELS[f].split(' ')[0]}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Perfil — nome e avatar */}
+            <form onSubmit={handleSaveProfile} className="flex flex-col gap-5 mb-6 pb-6 border-b border-border">
+              <div className="flex flex-col items-center gap-3">
                 <div className="relative group">
                   {profileData.avatar ? (
                     <img src={profileData.avatar} alt="Avatar Preview" className="w-24 h-24 rounded-full object-cover border-4 border-background shadow-md" />
@@ -1634,28 +1713,93 @@ export default function AdminDashboard() {
                     <input type="file" accept="image/*" className="hidden" onChange={handleProfileImageChange} />
                   </label>
                 </div>
-                <p className="text-xs text-secondary">Tamanho máximo: 2MB (Quadrada recomendada)</p>
+                <p className="text-xs text-secondary">Avatar — máx. 2MB, quadrada</p>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-[#313131] mb-1">Nome</label>
-                <input 
-                  type="text" 
-                  value={profileData.name} 
+                <input
+                  type="text"
+                  value={profileData.name}
                   onChange={(e) => setProfileData(prev => ({ ...prev, name: e.target.value }))}
                   className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
                   required
                 />
               </div>
 
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 disabled={isSavingProfile}
-                className="w-full mt-2 font-bold flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white px-6 py-2.5 rounded-lg transition-colors disabled:opacity-50"
+                className="w-full font-bold flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white px-6 py-2.5 rounded-lg transition-colors disabled:opacity-50"
               >
-                {isSavingProfile ? 'Salvando...' : 'Salvar Perfil'}
+                <Save className="w-4 h-4" />
+                {isSavingProfile ? 'Salvando...' : 'Salvar perfil'}
               </button>
             </form>
+
+            {/* Trocar senha */}
+            <form onSubmit={handleChangePassword} className="flex flex-col gap-4 mb-6 pb-6 border-b border-border">
+              <h4 className="text-sm font-black uppercase tracking-wider text-[#313131] flex items-center gap-2">
+                <Key className="w-4 h-4 text-primary" />
+                Trocar senha
+              </h4>
+              <input
+                type="password"
+                placeholder="Nova senha (mín. 6 caracteres)"
+                value={passwordData.next}
+                onChange={(e) => setPasswordData(p => ({ ...p, next: e.target.value }))}
+                className="w-full rounded-md border border-border bg-background px-4 py-2 text-sm focus:border-primary focus:outline-none"
+                minLength={6}
+                required
+                autoComplete="new-password"
+              />
+              <input
+                type="password"
+                placeholder="Confirmar nova senha"
+                value={passwordData.confirm}
+                onChange={(e) => setPasswordData(p => ({ ...p, confirm: e.target.value }))}
+                className="w-full rounded-md border border-border bg-background px-4 py-2 text-sm focus:border-primary focus:outline-none"
+                minLength={6}
+                required
+                autoComplete="new-password"
+              />
+              <p className="text-[11px] text-secondary leading-tight">
+                Após alterar, todas suas sessões serão encerradas e você precisará fazer login novamente.
+              </p>
+              <button
+                type="submit"
+                disabled={isChangingPassword}
+                className="w-full font-bold flex items-center justify-center gap-2 border border-primary text-primary hover:bg-primary hover:text-white px-6 py-2.5 rounded-lg transition-colors disabled:opacity-50"
+              >
+                <Key className="w-4 h-4" />
+                {isChangingPassword ? 'Alterando...' : 'Alterar senha'}
+              </button>
+            </form>
+
+            {/* Zona de perigo */}
+            <div className="flex flex-col gap-3">
+              <h4 className="text-sm font-black uppercase tracking-wider text-red-600 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4" />
+                Zona de perigo
+              </h4>
+              <button
+                type="button"
+                onClick={handleDeleteAccount}
+                disabled={isDeletingAccount}
+                className="w-full font-bold flex items-center justify-center gap-2 border border-red-300 text-red-600 hover:bg-red-50 px-6 py-2.5 rounded-lg transition-colors disabled:opacity-50"
+              >
+                <Trash2 className="w-4 h-4" />
+                {isDeletingAccount ? 'Excluindo...' : 'Excluir minha conta'}
+              </button>
+              <button
+                type="button"
+                onClick={logout}
+                className="w-full font-bold flex items-center justify-center gap-2 text-secondary hover:text-[#313131] px-6 py-2 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                Sair desta sessão
+              </button>
+            </div>
           </div>
         </div>
       )}
