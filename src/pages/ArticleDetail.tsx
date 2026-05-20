@@ -226,7 +226,7 @@ export default function ArticleDetail() {
     publisher: {
       '@type': 'Organization',
       name: SITE_NAME,
-      logo: { '@type': 'ImageObject', url: '${SITE_URL}/logo.png' },
+      logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png` },
     },
     url: articleUrl,
     keywords: article.categories.map(c => c.name).join(', '),
