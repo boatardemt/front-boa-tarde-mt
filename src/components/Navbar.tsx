@@ -6,6 +6,7 @@ import { useCategories } from '../lib/store';
 export default function Navbar() {
   const [searchValue, setSearchValue] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const { categories } = useCategories();
   const navigate = useNavigate();
   const location = useLocation();
@@ -36,6 +37,14 @@ export default function Navbar() {
     };
   }, [isMobileMenuOpen]);
 
+  // Shrink mobile header on scroll
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 20);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const handleSearch = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && searchValue.trim()) {
       navigate(`/search?q=${encodeURIComponent(searchValue.trim())}`);
@@ -53,10 +62,10 @@ export default function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-50 w-full border-b border-border bg-surface/80 backdrop-blur-md">
-        <div className="mx-auto flex h-32 md:h-20 w-full max-w-[1600px] items-center justify-between px-4 md:px-6">
+        <div className={`mx-auto flex w-full max-w-[1600px] items-center justify-between px-4 md:px-6 transition-all duration-300 md:h-20 ${isScrolled ? 'h-16' : 'h-[100px]'}`}>
           <div className="flex items-center gap-6 md:gap-8">
             <Link to="/" className="flex items-center gap-3" onClick={(e) => { handleLinkClick(e, '/'); setIsMobileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-              <img src={`${import.meta.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp'}?w=224`} alt="Boa Tarde MT" width={112} height={112} className="w-28 h-28 md:w-14 md:h-14 object-contain" />
+              <img src={`${import.meta.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp'}?w=224`} alt="Boa Tarde MT" width={112} height={112} className={`object-contain transition-all duration-300 md:w-14 md:h-14 ${isScrolled ? 'w-12 h-12' : 'w-20 h-20'}`} />
               <div className="hidden sm:flex flex-col leading-tight">
                 <span className="text-base font-black text-foreground tracking-tight">Boa Tarde</span>
                 <span className="text-base font-black text-primary tracking-tight -mt-0.5">Mato Grosso</span>
@@ -101,8 +110,8 @@ export default function Navbar() {
 
       {isMobileMenuOpen && (
           <div
-            className="md:hidden sticky top-32 z-40 w-full border-b border-border bg-surface shadow-lg menu-enter"
-            style={{ maxHeight: 'calc(100dvh - 128px)', overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
+            className={`md:hidden sticky z-40 w-full border-b border-border bg-surface shadow-lg menu-enter ${isScrolled ? 'top-16' : 'top-[100px]'}`}
+            style={{ maxHeight: isScrolled ? 'calc(100dvh - 64px)' : 'calc(100dvh - 100px)', overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
           >
             <div className="flex flex-col p-4 gap-4">
               <div className="relative">
