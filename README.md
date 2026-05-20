@@ -1,4 +1,4 @@
-# B oa Ta rde M T — Frontend  
+# B oa Ta rde M T — Front  end  
 
 Portal de n o t í c i a s de Mato Grosso. React 19 + Typ eS cript + V  i t e + Tail wind CSS 4.
 
