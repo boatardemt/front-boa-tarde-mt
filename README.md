@@ -81,7 +81,7 @@ src/
   components/     # Navbar, Footer, NewsCard, NewsCarousel, widgets...
   pages/          # Home, ArticleDetail, CategoryPage, Admin*, páginas legais
   services/       # API calls (articles, listings, auth, feed...)
-  lib/            # store (React Query hooks), AuthContext, queryClient
+  lib/            # store (Reac t Query hooks), AuthContext, queryClient
   hooks/          # useFeed, useContentVersion (SSE)
   types.ts        # interfaces globais (Article, Listing, Category...)
 ```
