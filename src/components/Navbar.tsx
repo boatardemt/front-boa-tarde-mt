@@ -62,11 +62,18 @@ export default function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-50 w-full border-b border-border bg-surface/80 backdrop-blur-md">
-        <div className={`mx-auto flex w-full max-w-[1600px] items-center justify-between px-4 md:px-6 transition-all duration-300 md:h-20 ${isScrolled ? 'h-16' : 'h-[100px]'}`}>
+        <div className={`relative mx-auto flex w-full max-w-[1600px] items-center justify-between px-4 md:px-6 transition-all duration-300 md:h-20 ${isScrolled ? 'h-14' : 'h-16'}`}>
+          {/* Mobile: hamburger on left | Desktop: logo + nav on left */}
           <div className="flex items-center gap-6 md:gap-8">
-            <Link to="/" className="flex items-center gap-3" onClick={(e) => { handleLinkClick(e, '/'); setIsMobileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-              <img src={`${import.meta.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp'}?w=224`} alt="Boa Tarde MT" width={112} height={112} className={`object-contain transition-all duration-300 md:w-14 md:h-14 ${isScrolled ? 'w-12 h-12' : 'w-20 h-20'}`} />
-              <div className="hidden sm:flex flex-col leading-tight">
+            <button
+              className="md:hidden flex p-2 text-secondary hover:text-primary"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            >
+              {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+            <Link to="/" className="hidden md:flex items-center gap-3" onClick={(e) => { handleLinkClick(e, '/'); setIsMobileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+              <img src={`${import.meta.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp'}?w=224`} alt="Boa Tarde MT" width={112} height={112} className="object-contain w-14 h-14" />
+              <div className="flex flex-col leading-tight">
                 <span className="text-base font-black text-foreground tracking-tight">Boa Tarde</span>
                 <span className="text-base font-black text-primary tracking-tight -mt-0.5">Mato Grosso</span>
               </div>
@@ -86,6 +93,21 @@ export default function Navbar() {
               </Link>
             </nav>
           </div>
+
+          {/* Mobile: new logo centered absolutely */}
+          <Link
+            to="/"
+            className="md:hidden absolute left-1/2 -translate-x-1/2 flex items-center"
+            onClick={(e) => { handleLinkClick(e, '/'); setIsMobileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+          >
+            <img
+              src="/logo-mobile.png"
+              alt="Boa Tarde MT"
+              className={`object-contain w-auto transition-all duration-300 ${isScrolled ? 'h-13' : 'h-17'}`}
+            />
+          </Link>
+
+          {/* Right side */}
           <div className="flex items-center gap-4">
             <div className="relative hidden sm:block">
               <input
@@ -98,20 +120,16 @@ export default function Navbar() {
               />
               <Search className="absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-secondary" />
             </div>
-            <button 
-              className="md:hidden flex p-2 text-secondary hover:text-primary"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            >
-              {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
+            {/* Spacer to balance hamburger on mobile */}
+            <div className="md:hidden w-10 h-10" />
           </div>
         </div>
       </header>
 
       {isMobileMenuOpen && (
           <div
-            className={`md:hidden sticky z-40 w-full border-b border-border bg-surface shadow-lg menu-enter ${isScrolled ? 'top-16' : 'top-[100px]'}`}
-            style={{ maxHeight: isScrolled ? 'calc(100dvh - 64px)' : 'calc(100dvh - 100px)', overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
+            className={`md:hidden sticky z-40 w-full border-b border-border bg-surface shadow-lg menu-enter ${isScrolled ? 'top-14' : 'top-16'}`}
+            style={{ maxHeight: isScrolled ? 'calc(100dvh - 56px)' : 'calc(100dvh - 64px)', overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
           >
             <div className="flex flex-col p-4 gap-4">
               <div className="relative">
