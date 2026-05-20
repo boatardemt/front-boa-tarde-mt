@@ -132,7 +132,7 @@ ${allUrls.map(renderUrl).join('\n')}
     <loc>${escapeXml(loc)}</loc>
     <news:news>
       <news:publication>
-        <news:name>BoaTardeMT</news:name>
+        <news:name>Boa Tarde MT</news:name>
         <news:language>pt</news:language>
       </news:publication>
       <news:publication_date>${escapeXml(pubDate)}</news:publication_date>

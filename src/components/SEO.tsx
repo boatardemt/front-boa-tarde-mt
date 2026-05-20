@@ -9,7 +9,7 @@ interface SEOProps {
   structuredData?: Record<string, any>;
 }
 
-const SITE_NAME = import.meta.env.VITE_SITE_NAME || 'BoaTardeMT';
+const SITE_NAME = import.meta.env.VITE_SITE_NAME || 'Boa Tarde MT';
 const DEFAULT_DESCRIPTION = import.meta.env.VITE_SITE_DESCRIPTION || 'Portal de notícias de Mato Grosso. Acompanhe as últimas notícias de política, economia, esportes, cultura e muito mais do estado e do Brasil.';
 const BASE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
 

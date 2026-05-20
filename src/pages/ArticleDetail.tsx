@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { imgSrc, imgSrcSet } from '../lib/imgUtils';
 
 const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
-const SITE_NAME = import.meta.env.VITE_SITE_NAME || 'BoaTardeMT';
+const SITE_NAME = import.meta.env.VITE_SITE_NAME || 'Boa Tarde MT';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, BookOpen } from 'lucide-react';
