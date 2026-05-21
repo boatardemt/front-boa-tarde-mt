@@ -90,7 +90,7 @@ src/
 
 ## Funcionalidades
 
-- Home configurável via painel admin (seções, ordem, categorias)
+-   H  o  m  e   c o n f i g u r á v e l v i a p a i n e l a d m i n (seções, ordem, categorias)
 - Hero carousel com artigos em destaque
 - Seção de anúncios/classifieds com página pública por anúncio
 - Painel admin: artigos, categorias, anúncios, layout da home
