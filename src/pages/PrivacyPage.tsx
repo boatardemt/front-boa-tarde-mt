@@ -1,4 +1,4 @@
-import { Helmet } from 'react-helmet-async';
+import SEO from '../components/SEO';
 import { removeConsent } from '../lib/cookieConsent';
 
 export default function PrivacyPage() {
@@ -9,9 +9,11 @@ export default function PrivacyPage() {
 
   return (
     <>
-      <Helmet>
-        <title>Política de Privacidade — Boa Tarde MT</title>
-      </Helmet>
+      <SEO
+        title="Política de Privacidade"
+        description="Política de privacidade do Boa Tarde MT — como coletamos, usamos e protegemos seus dados."
+        url="/privacidade"
+      />
       <div className="max-w-3xl mx-auto py-10 px-4">
         <h1 className="text-3xl font-black text-foreground mb-1">Política de Privacidade</h1>
         <p className="text-sm text-secondary mb-8">Atualizado em 14 de maio de 2026</p>

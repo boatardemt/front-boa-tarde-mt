@@ -29,6 +29,8 @@ export interface HomeLayoutConfig {
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
+const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
+
 function fmtDate(raw: string | null | undefined): string {
   if (!raw) return '';
   // truncate fractional seconds to 3 digits (JS Date only handles up to ms)
@@ -602,9 +604,24 @@ export default function Home() {
     );
   };
 
+  const homeSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Boa Tarde MT — Últimas notícias',
+    itemListElement: heroItems
+      .slice(0, 10)
+      .map((a: any, i: number) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        url: `${SITE_URL}/article/${a.slug || a.id}`,
+        name: a.title,
+      })),
+  };
+
   return (
     <div className="flex flex-col gap-12 pt-4 pb-8 md:pb-0">
-      <SEO />
+      <SEO url="/" structuredData={homeSchema} />
+      <h1 className="sr-only">Boa Tarde MT — Notícias de Mato Grosso</h1>
 
       {/* Top Section: Hero Carousel + Sidebar Categorias */}
       <section className={`grid gap-6 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-3'}`}>

@@ -1,6 +1,14 @@
+import SEO from '../components/SEO';
+
 export default function AboutPage() {
   return (
-    <div className="mx-auto max-w-3xl py-12">
+    <>
+      <SEO
+        title="Sobre"
+        description="Conheça o Boa Tarde MT — portal de notícias de Mato Grosso, nossa missão e nosso compromisso com o jornalismo de qualidade."
+        url="/about"
+      />
+      <div className="mx-auto max-w-3xl py-12">
       <h1 className="mb-6 md:mb-8 text-2xl sm:text-3xl md:text-4xl font-black leading-tight">Sobre o Boa Tarde MT</h1>
       <div className="prose prose-lg dark:prose-invert">
         <p className="mb-6 text-lg text-secondary">
@@ -22,6 +30,7 @@ export default function AboutPage() {
           Telefone: (65) 9999-9999
         </p>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

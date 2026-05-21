@@ -1,28 +1,58 @@
 import { next } from '@vercel/edge';
 
-const BOT_UA =
-  /facebookexternalhit|whatsapp|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|pinterest|snapchat|line\/|vkshare|w3c_validator|baiduspider|googlebot-image|applebot/i;
+// Social/link-preview crawlers — do NOT execute JavaScript.
+const SOCIAL_BOT_UA =
+  /facebookexternalhit|whatsapp|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|pinterest|snapchat|line\/|vkshare|w3c_validator|baiduspider|applebot/i;
+
+// Search engine crawlers. Googlebot CAN render JS, but the render queue delays
+// time-sensitive news; serving pre-rendered article HTML gets matters into
+// Top Stories / Google News immediately. Applied to /article/* only — listing
+// routes are left to render client-side so the bot still discovers article links.
+const SEARCH_BOT_UA =
+  /googlebot|googlebot-news|google-inspectiontool|bingbot/i;
 
 const API_BASE = process.env.API_BASE_URL ?? 'https://api.boatardemt.com/api';
 const SITE_URL = process.env.VITE_SITE_URL ?? 'https://www.boatardemt.com';
 const DEFAULT_IMAGE = process.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp';
 
-export const config = { matcher: ['/article/:path*', '/sitemap.xml', '/sitemap-news.xml'] };
+const SITE_TITLE = 'Boa Tarde MT - Portal de Notícias de Mato Grosso';
+const SITE_DESCRIPTION =
+  'Portal de notícias de Mato Grosso. Acompanhe as últimas notícias de política, economia, esportes, cultura e muito mais do estado e do Brasil.';
+
+export const config = {
+  matcher: [
+    '/',
+    '/all',
+    '/latest',
+    '/search',
+    '/about',
+    '/contato',
+    '/conselho-editorial',
+    '/privacidade',
+    '/termos',
+    '/article/:path*',
+    '/category/:path*',
+    '/listing/:path*',
+    '/sitemap.xml',
+    '/sitemap-news.xml',
+  ],
+};
 
 export default async function middleware(request: Request) {
   const pathname = new URL(request.url).pathname;
 
   if (pathname === '/sitemap.xml') return buildSitemap();
   if (pathname === '/sitemap-news.xml') return buildNewsSitemap();
+  if (pathname.startsWith('/article/')) return articleMeta(request);
 
-  return articleMeta(request);
+  return genericMeta(request);
 }
 
 // --- Article meta injection for crawlers/social bots ---------------------
 
 async function articleMeta(request: Request) {
   const ua = request.headers.get('user-agent') || '';
-  if (!BOT_UA.test(ua)) return next();
+  if (!SOCIAL_BOT_UA.test(ua) && !SEARCH_BOT_UA.test(ua)) return next();
 
   const slug = new URL(request.url).pathname.replace(/^\/article\//, '');
   if (!slug) return next();
@@ -37,36 +67,64 @@ async function articleMeta(request: Request) {
     const json = await res.json();
     const article = json.data ?? json;
 
-    const title = article.title ? `${esc(article.title)} — Boa Tarde MT` : 'Boa Tarde MT';
-    const description = esc(article.excerpt || 'Portal de notícias de Mato Grosso.');
-    const image = esc(article.coverImage || DEFAULT_IMAGE);
-    const url = esc(`${SITE_URL}/article/${slug}`);
+    const rawTitle = article.title ? `${article.title} — Boa Tarde MT` : 'Boa Tarde MT';
+    const rawDescription = article.excerpt || 'Portal de notícias de Mato Grosso.';
+    const rawImage = article.coverImage || DEFAULT_IMAGE;
+    const rawUrl = `${SITE_URL}/article/${slug}`;
+    const bodyText = stripTags(article.content || article.body || '');
+    const published = article.publishedAt || article.createdAt || '';
+    const modified = article.updatedAt || published;
+    const authorName = article.author?.name || article.authorName || 'Boa Tarde MT';
+
+    const jsonLd = {
+      '@context': 'https://schema.org',
+      '@type': 'NewsArticle',
+      mainEntityOfPage: { '@type': 'WebPage', '@id': rawUrl },
+      headline: article.title || 'Boa Tarde MT',
+      description: rawDescription,
+      image: article.coverImage ? [article.coverImage] : [DEFAULT_IMAGE],
+      datePublished: published,
+      dateModified: modified,
+      author: [{ '@type': 'Person', name: authorName }],
+      publisher: {
+        '@type': 'Organization',
+        name: 'Boa Tarde MT',
+        logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png` },
+      },
+      url: rawUrl,
+      inLanguage: 'pt-BR',
+    };
 
     const html = `<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>${title}</title>
-<meta name="description" content="${description}"/>
+<title>${esc(rawTitle)}</title>
+<meta name="description" content="${esc(rawDescription)}"/>
 <meta property="og:type" content="article"/>
 <meta property="og:site_name" content="Boa Tarde MT"/>
-<meta property="og:title" content="${title}"/>
-<meta property="og:description" content="${description}"/>
-<meta property="og:url" content="${url}"/>
-<meta property="og:image" content="${image}"/>
+<meta property="og:title" content="${esc(rawTitle)}"/>
+<meta property="og:description" content="${esc(rawDescription)}"/>
+<meta property="og:url" content="${esc(rawUrl)}"/>
+<meta property="og:image" content="${esc(rawImage)}"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
 <meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="${title}"/>
-<meta name="twitter:description" content="${description}"/>
-<meta name="twitter:image" content="${image}"/>
-<link rel="canonical" href="${url}"/>
+<meta name="twitter:title" content="${esc(rawTitle)}"/>
+<meta name="twitter:description" content="${esc(rawDescription)}"/>
+<meta name="twitter:image" content="${esc(rawImage)}"/>
+<link rel="canonical" href="${esc(rawUrl)}"/>
+<script type="application/ld+json">${jsonLdScript(jsonLd)}</script>
 </head>
 <body>
-<h1>${title}</h1>
-<p>${description}</p>
-<a href="${url}">${url}</a>
+<article>
+<h1>${esc(article.title || 'Boa Tarde MT')}</h1>
+<p>Por ${esc(authorName)}${published ? ` — <time datetime="${esc(published)}">${esc(published.split('T')[0])}</time>` : ''}</p>
+<p>${esc(rawDescription)}</p>
+${bodyText ? `<p>${esc(bodyText)}</p>` : ''}
+</article>
+<a href="${esc(rawUrl)}">${esc(rawUrl)}</a>
 </body>
 </html>`;
 
@@ -79,6 +137,59 @@ async function articleMeta(request: Request) {
   } catch {
     return next();
   }
+}
+
+// --- Generic meta injection for non-article routes -----------------------
+
+async function genericMeta(request: Request) {
+  const ua = request.headers.get('user-agent') || '';
+  // Social crawlers only. Search bots are left to render the real SPA so they
+  // discover article links on listing pages instead of a thin stub.
+  if (!SOCIAL_BOT_UA.test(ua)) return next();
+
+  const pathname = new URL(request.url).pathname;
+  const canonical = `${SITE_URL}${pathname}`;
+
+  let title = SITE_TITLE;
+  if (pathname.startsWith('/category/')) {
+    const label = titleCaseSlug(pathname.replace(/^\/category\//, ''));
+    if (label) title = `${label} — Boa Tarde MT`;
+  }
+
+  const html = `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta property="og:type" content="website"/>
+<meta property="og:site_name" content="Boa Tarde MT"/>
+<meta property="og:title" content="${esc(title)}"/>
+<meta property="og:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta property="og:url" content="${esc(canonical)}"/>
+<meta property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="${esc(title)}"/>
+<meta name="twitter:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta name="twitter:image" content="${esc(DEFAULT_IMAGE)}"/>
+<link rel="canonical" href="${esc(canonical)}"/>
+</head>
+<body>
+<h1>${esc(title)}</h1>
+<p>${esc(SITE_DESCRIPTION)}</p>
+<a href="${esc(canonical)}">${esc(canonical)}</a>
+</body>
+</html>`;
+
+  return new Response(html, {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 's-maxage=300, stale-while-revalidate=60',
+    },
+  });
 }
 
 // --- Sitemaps ------------------------------------------------------------
@@ -210,4 +321,27 @@ function esc(s: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/'/g, '&apos;');
+}
+
+// Strip HTML tags to plain text so crawlers get readable article content.
+function stripTags(html: string): string {
+  return String(html)
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 5000);
+}
+
+// Title-case a URL slug, e.g. "meio-ambiente" -> "Meio Ambiente".
+function titleCaseSlug(slug: string): string {
+  return decodeURIComponent(slug)
+    .replace(/\/+$/, '')
+    .replace(/-/g, ' ')
+    .trim()
+    .replace(/\b\w/g, c => c.toUpperCase());
+}
+
+// Serialize JSON-LD safely for embedding inside a <script> tag.
+function jsonLdScript(obj: unknown): string {
+  return JSON.stringify(obj).replace(/</g, '\\u003c');
 }

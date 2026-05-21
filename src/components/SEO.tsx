@@ -6,7 +6,8 @@ interface SEOProps {
   type?: string;
   image?: string;
   url?: string;
-  structuredData?: Record<string, any>;
+  noindex?: boolean;
+  structuredData?: Record<string, any> | Record<string, any>[];
 }
 
 const SITE_NAME = import.meta.env.VITE_SITE_NAME || 'Boa Tarde MT';
@@ -19,18 +20,23 @@ export default function SEO({
   type = 'website',
   image = import.meta.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp',
   url = `${BASE_URL}/`,
+  noindex = false,
   structuredData
 }: SEOProps) {
   const isHome = title === `${SITE_NAME} - Portal de Notícias de Mato Grosso`;
   const siteTitle = isHome ? title : `${title} | ${SITE_NAME}`;
   const absoluteUrl = /^https?:\/\//i.test(url) ? url : `${BASE_URL}${url.startsWith('/') ? url : `/${url}`}`;
   const absoluteImage = /^https?:\/\//i.test(image) ? image : `${BASE_URL}${image.startsWith('/') ? image : `/${image}`}`;
+  const schemas = structuredData
+    ? (Array.isArray(structuredData) ? structuredData : [structuredData])
+    : [];
 
   return (
     <Helmet>
       <title>{siteTitle}</title>
       <meta name="description" content={description} />
       <link rel="canonical" href={absoluteUrl} />
+      {noindex && <meta name="robots" content="noindex, follow" />}
 
       {/* Open Graph */}
       <meta property="og:type" content={type} />
@@ -48,11 +54,11 @@ export default function SEO({
       <meta name="twitter:image" content={absoluteImage} />
 
       {/* JSON-LD */}
-      {structuredData && (
-        <script type="application/ld+json">
-          {JSON.stringify(structuredData)}
+      {schemas.map((schema, i) => (
+        <script key={i} type="application/ld+json">
+          {JSON.stringify(schema)}
         </script>
-      )}
+      ))}
     </Helmet>
   );
 }

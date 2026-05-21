@@ -234,6 +234,28 @@ export default function ArticleDetail() {
     inLanguage: 'pt-BR',
   };
 
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
+      ...(article.primaryCategory.slug
+        ? [{
+            '@type': 'ListItem',
+            position: 2,
+            name: article.primaryCategory.name,
+            item: `${SITE_URL}/category/${article.primaryCategory.slug}`,
+          }]
+        : []),
+      {
+        '@type': 'ListItem',
+        position: article.primaryCategory.slug ? 3 : 2,
+        name: article.title,
+        item: articleUrl,
+      },
+    ],
+  };
+
   return (
     <div className="flex flex-col gap-12 lg:flex-row overflow-hidden">
       {scrolled && (
@@ -251,7 +273,7 @@ export default function ArticleDetail() {
         type="article"
         image={article.image}
         url={`${SITE_URL}/article/${article.slug}`}
-        structuredData={structuredData}
+        structuredData={[structuredData, breadcrumbSchema]}
       />
 
       <main className="flex-1 min-w-0 overflow-hidden">
@@ -294,14 +316,21 @@ export default function ArticleDetail() {
                 </div>
               )}
               <div>
-                <p className="text-sm font-bold">{article.author.name}</p>
+                <p className="text-sm font-bold">
+                  <Link
+                    to={`/autor/${article.author.id}`}
+                    className="transition-colors hover:text-primary hover:underline"
+                  >
+                    {article.author.name}
+                  </Link>
+                </p>
                 <p className="text-xs text-secondary">Jornalista</p>
               </div>
             </div>
             <div className="flex items-center gap-4 text-xs text-secondary">
               <span className="flex items-center gap-1">
                 <Calendar className="h-4 w-4" />
-                {article.formattedDate}
+                <time dateTime={toISO(article.publishedAt)}>{article.formattedDate}</time>
               </span>
               <span className="flex items-center gap-1">
                 <BookOpen className="h-4 w-4" />

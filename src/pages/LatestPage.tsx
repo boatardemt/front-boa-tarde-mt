@@ -18,9 +18,10 @@ export default function LatestPage() {
 
   return (
     <div className="flex flex-col gap-10">
-      <SEO 
-        title="Recentes" 
+      <SEO
+        title="Recentes"
         description="Acompanhe as atualizações mais recentes e importantes de todas as nossas editorias, em tempo real."
+        url="/latest"
       />
       <header className="border-b border-border pb-6">
         <h1 className={`font-black leading-tight ${isMobile ? 'text-xl' : 'text-2xl sm:text-3xl md:text-4xl'}`}>Recentes</h1>

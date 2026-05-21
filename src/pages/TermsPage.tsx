@@ -1,14 +1,16 @@
 import { Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import SEO from '../components/SEO';
 
 const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com.br';
 
 export default function TermsPage() {
   return (
     <>
-      <Helmet>
-        <title>Termos de Uso — Boa Tarde MT</title>
-      </Helmet>
+      <SEO
+        title="Termos de Uso"
+        description="Termos de uso do portal Boa Tarde MT — condições de acesso e utilização do site."
+        url="/termos"
+      />
       <div className="max-w-3xl mx-auto py-10 px-4">
         <h1 className="text-3xl font-black text-foreground mb-1">Termos de Uso</h1>
         <p className="text-sm text-secondary mb-8">Atualizado em 14 de maio de 2026</p>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Helmet } from 'react-helmet-async';
+import SEO from '../components/SEO';
 import { Mail, MessageCircle, MapPin, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -35,9 +35,11 @@ export default function ContactPage() {
 
   return (
     <>
-      <Helmet>
-        <title>Fale Conosco — Boa Tarde MT</title>
-      </Helmet>
+      <SEO
+        title="Fale Conosco"
+        description="Entre em contato com a redação do Boa Tarde MT — sugestões de pauta, correções, parcerias e outros assuntos."
+        url="/contato"
+      />
       <div className="max-w-4xl mx-auto py-10 px-4">
         <h1 className="text-2xl sm:text-3xl font-black text-foreground mb-1 leading-tight">Fale Conosco</h1>
         <p className="text-secondary mb-10 leading-relaxed">

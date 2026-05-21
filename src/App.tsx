@@ -37,6 +37,9 @@ const ContactPage = lazy(() => import('./pages/ContactPage'));
 const EditorialPage = lazy(() => import('./pages/EditorialPage'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const CorrectionsPage = lazy(() => import('./pages/CorrectionsPage'));
+const AuthorPage = lazy(() => import('./pages/AuthorPage'));
 
 function FullPageSpinner() {
   return (
@@ -120,14 +123,17 @@ function AppContent() {
                 />
                 <Route path="/article/:id" element={<PageWrapper><ArticleDetail /></PageWrapper>} />
                 <Route path="/category/:slug" element={<PageWrapper><CategoryPage /></PageWrapper>} />
+                <Route path="/autor/:id" element={<PageWrapper><AuthorPage /></PageWrapper>} />
                 <Route path="/search" element={<PageWrapper><SearchPage /></PageWrapper>} />
                 <Route path="/listing/:id" element={<PageWrapper><ListingPage /></PageWrapper>} />
                 <Route path="/privacidade" element={<PageWrapper><PrivacyPage /></PageWrapper>} />
                 <Route path="/termos" element={<PageWrapper><TermsPage /></PageWrapper>} />
                 <Route path="/contato" element={<PageWrapper><ContactPage /></PageWrapper>} />
                 <Route path="/conselho-editorial" element={<PageWrapper><EditorialPage /></PageWrapper>} />
+                <Route path="/correcoes" element={<PageWrapper><CorrectionsPage /></PageWrapper>} />
                 <Route path="/forgot-password" element={<PageWrapper><ForgotPassword /></PageWrapper>} />
                 <Route path="/reset-password" element={<PageWrapper><ResetPassword /></PageWrapper>} />
+                <Route path="*" element={<PageWrapper><NotFoundPage /></PageWrapper>} />
               </Routes>
             </Suspense>
           </ErrorBoundary>

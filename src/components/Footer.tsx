@@ -15,6 +15,8 @@ export default function Footer() {
           <Link to="/contato" className="hover:text-primary hover:underline transition-colors">Contato</Link>
           <span className="text-border">·</span>
           <Link to="/conselho-editorial" className="hover:text-primary hover:underline transition-colors">Conselho Editorial</Link>
+          <span className="text-border">·</span>
+          <Link to="/correcoes" className="hover:text-primary hover:underline transition-colors">Correções</Link>
         </div>
         <div className="flex flex-col items-center gap-1 text-secondary md:items-end text-xs">
           <span>© 2026 Boa Tarde MT. Todos os direitos reservados.</span>

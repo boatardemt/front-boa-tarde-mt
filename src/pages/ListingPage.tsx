@@ -3,8 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { getListingById } from '../services/listingService';
 import { Phone, Mail, ArrowLeft, MessageCircle, Tag, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
+import SEO from '../components/SEO';
 import { Listing } from '../types';
 import { useState } from 'react';
+
+const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
 
 function fmtPrice(price: number | null | undefined): string {
   if (price === null || price === undefined) return 'A combinar';
@@ -18,7 +21,7 @@ function fmtDate(raw: string | null | undefined): string {
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-function buildProductSchema(listing: Listing, url: string) {
+function buildProductSchema(listing: Listing, url: string): Record<string, any> {
   const schema: Record<string, any> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -44,12 +47,12 @@ function buildProductSchema(listing: Listing, url: string) {
       },
     },
   };
-  return JSON.stringify(schema);
+  return schema;
 }
 
 export default function ListingPage() {
   const { id } = useParams<{ id: string }>();
-  const pageUrl = window.location.href;
+  const pageUrl = `${SITE_URL}/listing/${id}`;
   const [activeImg, setActiveImg] = useState(0);
 
   const { data: listing, isLoading, error } = useQuery({
@@ -86,27 +89,21 @@ export default function ListingPage() {
 
   return (
     <>
-      <Helmet>
-        <title>{listing.title} — Anúncio | Boa Tarde MT</title>
-        <meta name="description" content={metaDescription} />
-
-        {/* Open Graph */}
-        <meta property="og:title" content={listing.title} />
-        <meta property="og:description" content={metaDescription} />
-        <meta property="og:type" content="product" />
-        <meta property="og:url" content={pageUrl} />
-        {listing.coverImage && <meta property="og:image" content={listing.coverImage} />}
-        {listing.price !== null && listing.price !== undefined && (
-          <>
-            <meta property="product:price:amount" content={String(listing.price)} />
-            <meta property="product:price:currency" content="BRL" />
-            <meta property="product:availability" content={listing.status === 'sold' ? 'out of stock' : 'in stock'} />
-          </>
-        )}
-
-        {/* Google Shopping / Schema.org Product */}
-        <script type="application/ld+json">{buildProductSchema(listing, pageUrl)}</script>
-      </Helmet>
+      <SEO
+        title={`${listing.title} — Anúncio`}
+        description={metaDescription}
+        type="product"
+        image={listing.coverImage || undefined}
+        url={`/listing/${listing.id}`}
+        structuredData={buildProductSchema(listing, pageUrl)}
+      />
+      {listing.price !== null && listing.price !== undefined && (
+        <Helmet>
+          <meta property="product:price:amount" content={String(listing.price)} />
+          <meta property="product:price:currency" content="BRL" />
+          <meta property="product:availability" content={listing.status === 'sold' ? 'out of stock' : 'in stock'} />
+        </Helmet>
+      )}
 
       <div className="max-w-3xl mx-auto py-6 px-4">
         {/* Back */}

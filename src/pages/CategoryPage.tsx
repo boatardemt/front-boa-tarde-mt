@@ -11,6 +11,7 @@ import { Category } from '../types';
 import { useIsMobile } from '../hooks/useMediaQuery';
 
 const ARTICLES_PER_PAGE = 12;
+const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
 
 export default function CategoryPage() {
   const isMobile = useIsMobile();
@@ -75,11 +76,40 @@ export default function CategoryPage() {
     .join('');
   const CategoryIcon = (Icons as any)[formattedIcon] || null;
 
+  const categoryUrl = `${SITE_URL}/category/${decodedSlug}`;
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: categoryName, item: categoryUrl },
+    ],
+  };
+  const collectionSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: categoryName,
+    description: categoryDescription,
+    url: categoryUrl,
+    inLanguage: 'pt-BR',
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: categoryArticles.slice(0, 20).map((a, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        url: `${SITE_URL}/article/${a.slug}`,
+        name: a.title,
+      })),
+    },
+  };
+
   return (
     <div className="flex flex-col gap-10">
       <SEO
-        title={`${categoryName} - Boa Tarde MT`}
+        title={categoryName}
         description={categoryDescription}
+        url={`/category/${decodedSlug}`}
+        structuredData={[breadcrumbSchema, collectionSchema]}
       />
 
       <header className="border-b border-border pb-6">

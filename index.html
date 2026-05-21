@@ -30,25 +30,15 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="apple-touch-icon" href="/logo.png" />
 
-    <!-- Primary Meta -->
+    <!--
+      Primary meta, Open Graph and Twitter tags are managed at runtime by the
+      SEO component (react-helmet-async) so every route emits its own correct,
+      non-duplicated tags. Non-JS social crawlers are served correct meta by
+      middleware.ts. Only a static <title> fallback is kept here for no-JS UAs.
+    -->
     <title>Boa Tarde MT - Portal de Notícias de Mato Grosso</title>
-    <meta name="description" content="Portal de notícias de Mato Grosso. Acompanhe as últimas notícias de política, economia, esportes, cultura e muito mais do estado e do Brasil." />
     <meta name="author" content="Boa Tarde MT" />
     <meta name="theme-color" content="#7c3aed" />
-
-    <!-- Open Graph -->
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Boa Tarde MT" />
-    <meta property="og:title" content="Boa Tarde MT - Portal de Notícias de Mato Grosso" />
-    <meta property="og:description" content="Portal de notícias de Mato Grosso. Acompanhe as últimas notícias de política, economia, esportes, cultura e muito mais do estado e do Brasil." />
-    <meta property="og:url" content="https://www.boatardemt.com/" />
-    <meta property="og:image" content="%VITE_DEFAULT_IMAGE%" />
-
-    <!-- Twitter -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Boa Tarde MT - Portal de Notícias de Mato Grosso" />
-    <meta name="twitter:description" content="Portal de notícias de Mato Grosso. Acompanhe as últimas notícias de política, economia, esportes, cultura e muito mais do estado e do Brasil." />
-    <meta name="twitter:image" content="%VITE_DEFAULT_IMAGE%" />
 
     <!-- Web App Manifest -->
     <link rel="manifest" href="/site.webmanifest" />
@@ -59,9 +49,30 @@
       "@context": "https://schema.org",
       "@type": "NewsMediaOrganization",
       "name": "Boa Tarde MT",
+      "legalName": "Luis Eduardo Gomes de Souza",
       "url": "https://www.boatardemt.com",
       "logo": "https://www.boatardemt.com/logo.png",
-      "description": "Portal de notícias de Mato Grosso."
+      "description": "Portal de notícias de Mato Grosso.",
+      "inLanguage": "pt-BR",
+      "foundingDate": "2024",
+      "taxID": "52.900.447/0001-10",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Cuiabá",
+        "addressRegion": "MT",
+        "addressCountry": "BR"
+      },
+      "founder": {
+        "@type": "Person",
+        "name": "Luis Eduardo Gomes de Souza",
+        "url": "https://www.boatardemt.com/autor/1"
+      },
+      "sameAs": [
+        "https://www.instagram.com/boatardemt",
+        "https://www.youtube.com/channel/UCSirjy1V1tHWr6YZayskbAA"
+      ],
+      "ethicsPolicy": "https://www.boatardemt.com/conselho-editorial",
+      "correctionsPolicy": "https://www.boatardemt.com/correcoes"
     }
     </script>
 

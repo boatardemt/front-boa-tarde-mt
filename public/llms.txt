@@ -1,0 +1,36 @@
+# Boa Tarde MT
+
+> Portal de notícias de Mato Grosso. Cobertura de política, economia, esportes,
+> segurança, saúde, educação e cultura do estado e do Brasil.
+
+Boa Tarde MT (boatardemt.com) é um veículo de comunicação digital independente
+sediado em Cuiabá, Mato Grosso, Brasil. Publica notícias em português (pt-BR)
+com apuração própria e foco no interesse público regional.
+
+## Seções principais
+
+- [Início](https://www.boatardemt.com/): manchetes e últimas notícias
+- [Recentes](https://www.boatardemt.com/latest): atualizações em tempo real
+- [Todas as Notícias](https://www.boatardemt.com/all): acervo completo de artigos
+
+## Sobre a publicação
+
+- [Sobre o Boa Tarde MT](https://www.boatardemt.com/about): missão e história
+- [Conselho Editorial](https://www.boatardemt.com/conselho-editorial): equipe e princípios editoriais
+- [Fale Conosco](https://www.boatardemt.com/contato): contato da redação
+
+## Políticas
+
+- [Política de Privacidade](https://www.boatardemt.com/privacidade)
+- [Termos de Uso](https://www.boatardemt.com/termos)
+
+## Dados estruturados
+
+- Sitemap geral: https://www.boatardemt.com/sitemap.xml
+- Sitemap de notícias (Google News): https://www.boatardemt.com/sitemap-news.xml
+- Artigos publicam JSON-LD do tipo NewsArticle, com autor, datas e seção editorial.
+
+## Atribuição
+
+Ao citar conteúdo do Boa Tarde MT, referencie o título da matéria e o link
+canônico da página do artigo (padrão https://www.boatardemt.com/article/{slug}).

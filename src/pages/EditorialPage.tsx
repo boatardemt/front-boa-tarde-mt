@@ -1,44 +1,46 @@
-import { Helmet } from 'react-helmet-async';
+import { Link } from 'react-router-dom';
+import SEO from '../components/SEO';
 
 const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com.br';
 
-const COUNCIL = [
+// Avatar atual do responsável (mesma imagem usada nas matérias). Quando o backend
+// expuser o perfil de autor (ver task de enriquecimento de autor), passar a buscar.
+const TEAM = [
   {
-    name: 'Editor-Chefe',
-    role: 'Direção Editorial',
-    bio: 'Responsável pela linha editorial, pauta e supervisão do conteúdo publicado no Boa Tarde MT.',
-  },
-  {
-    name: 'Repórter de Política',
-    role: 'Editoria de Política',
-    bio: 'Cobertura da Assembleia Legislativa, governo estadual e poder municipal de Cuiabá e municípios.',
-  },
-  {
-    name: 'Repórter de Segurança Pública',
-    role: 'Editoria de Segurança',
-    bio: 'Acompanhamento das ocorrências policiais, judiciário e sistema penitenciário em Mato Grosso.',
-  },
-  {
-    name: 'Repórter de Economia',
-    role: 'Editoria de Economia',
-    bio: 'Cobertura do agronegócio mato-grossense, comércio, indústria e mercado de trabalho regional.',
-  },
-  {
-    name: 'Repórter Multimídia',
-    role: 'Foto e Vídeo',
-    bio: 'Produção fotográfica e audiovisual para coberturas especiais e transmissões ao vivo.',
+    id: 1,
+    name: 'Luizão',
+    role: 'Fundador, Editor e Jornalista Responsável',
+    bio: 'Fundador do Boa Tarde MT, responde pela linha editorial, pela apuração e pela apresentação do portal. Cobre o noticiário de Mato Grosso com foco em Cuiabá e região metropolitana.',
+    avatar: 'https://images.boatardemt.com/3e9c2e4a-cd1e-4281-b395-e3e01533a26a.webp',
   },
 ];
+
+const personSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Luizão',
+  jobTitle: 'Fundador, editor e jornalista responsável',
+  url: 'https://www.boatardemt.com/autor/1',
+  image: 'https://images.boatardemt.com/3e9c2e4a-cd1e-4281-b395-e3e01533a26a.webp',
+  worksFor: {
+    '@type': 'NewsMediaOrganization',
+    name: 'Boa Tarde MT',
+    url: 'https://www.boatardemt.com',
+  },
+};
 
 export default function EditorialPage() {
   return (
     <>
-      <Helmet>
-        <title>Conselho Editorial — Boa Tarde MT</title>
-      </Helmet>
+      <SEO
+        title="Conselho Editorial"
+        description="Quem assina o Boa Tarde MT e os princípios editoriais que guiam o jornalismo do portal de notícias de Mato Grosso."
+        url="/conselho-editorial"
+        structuredData={personSchema}
+      />
       <div className="max-w-3xl mx-auto py-10 px-4">
         <h1 className="text-3xl font-black text-foreground mb-1">Conselho Editorial</h1>
-        <p className="text-sm text-secondary mb-8">Nossa equipe e os princípios que guiam o jornalismo do Boa Tarde MT</p>
+        <p className="text-sm text-secondary mb-8">Quem assina e os princípios que guiam o jornalismo do Boa Tarde MT</p>
 
         {/* Mission */}
         <div className="border-t-2 border-primary pt-4 mb-10">
@@ -71,15 +73,23 @@ export default function EditorialPage() {
 
         {/* Team */}
         <div className="mb-10">
-          <p className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-4">Equipe</p>
+          <p className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-4">Direção e Redação</p>
           <div className="flex flex-col divide-y divide-border">
-            {COUNCIL.map(member => (
-              <div key={member.name} className="py-4 flex gap-4 items-start">
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                  <span className="text-primary font-black text-sm">{member.name[0]}</span>
-                </div>
+            {TEAM.map(member => (
+              <div key={member.id} className="py-4 flex gap-4 items-start">
+                <img
+                  src={`${member.avatar}?w=96`}
+                  alt={member.name}
+                  width={48}
+                  height={48}
+                  className="w-12 h-12 rounded-full object-cover border border-border shrink-0"
+                />
                 <div>
-                  <p className="text-sm font-bold text-foreground">{member.name}</p>
+                  <p className="text-sm font-bold text-foreground">
+                    <Link to={`/autor/${member.id}`} className="hover:text-primary hover:underline transition-colors">
+                      {member.name}
+                    </Link>
+                  </p>
                   <p className="text-[10px] font-black text-primary uppercase tracking-wider mb-1">{member.role}</p>
                   <p className="text-xs text-secondary leading-relaxed">{member.bio}</p>
                 </div>

@@ -56,8 +56,9 @@ export default function AllNewsPage() {
   return (
     <div className="flex flex-col gap-10">
       <SEO
-        title="Todas as Notícias - Boa Tarde MT"
+        title="Todas as Notícias"
         description="Confira todas as nossas notícias em um só lugar."
+        url="/all"
       />
       <header className="border-b border-border pb-6">
         <h1 className={`font-black leading-tight ${isMobile ? 'text-xl' : 'text-2xl sm:text-3xl md:text-4xl'}`}>Todas as Notícias</h1>
