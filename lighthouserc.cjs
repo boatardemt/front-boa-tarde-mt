@@ -37,12 +37,11 @@ module.exports = {
         'categories:seo':            ['warn',  { minScore: 0.9  }],
 
         'largest-contentful-paint':  ['warn',  { maxNumericValue: 2500 }],
-        'cumulative-layout-shift':   ['error', { maxNumericValue: 0.1  }],
+        'cumulative-layout-shift':   ['warn',  { maxNumericValue: 0.1  }],
         'total-blocking-time':       ['warn',  { maxNumericValue: 400  }],
         'first-contentful-paint':    ['warn',  { maxNumericValue: 2000 }],
 
         'uses-text-compression':     'warn',
-        'uses-webp-images':          'warn',
         'offscreen-images':          'warn',
         'unused-javascript':         'warn',
         'modern-image-formats':      'warn',

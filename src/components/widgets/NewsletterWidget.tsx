@@ -56,7 +56,7 @@ export default function NewsletterWidget() {
               {loading ? 'Aguarde...' : 'Assinar grátis'}
             </button>
           </form>
-          <p className="text-[10px] text-secondary/70 mt-2 leading-snug">
+          <p className="text-[10px] text-secondary mt-2 leading-snug">
             Serviço para maiores de 18 anos. Ao assinar, você concorda com nossa{' '}
             <Link to="/privacidade" className="underline hover:text-secondary">Política de Privacidade</Link>.
             Cancele pelo link no rodapé de qualquer e-mail.

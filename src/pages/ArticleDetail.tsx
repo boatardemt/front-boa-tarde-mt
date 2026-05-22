@@ -404,7 +404,7 @@ export default function ArticleDetail() {
               {subscribing ? '...' : 'Assinar'}
             </button>
           </form>
-          <p className="text-[10px] text-secondary/70 mt-2 leading-snug">
+          <p className="text-[10px] text-secondary mt-2 leading-snug">
             Serviço para maiores de 18 anos. Ao assinar, você concorda com nossa{' '}
             <a href="/privacidade" className="underline hover:text-secondary">Política de Privacidade</a>.
             Cancele pelo link no rodapé de qualquer e-mail.
@@ -484,7 +484,7 @@ export default function ArticleDetail() {
                 {subscribing ? 'Inscrevendo...' : 'Assinar'}
               </button>
             </form>
-            <p className="text-[10px] text-secondary/70 mt-2 leading-snug">
+            <p className="text-[10px] text-secondary mt-2 leading-snug">
               Serviço para maiores de 18 anos. Ao assinar, você concorda com nossa{' '}
               <a href="/privacidade" className="underline hover:text-secondary">Política de Privacidade</a>.
               Cancele pelo link no rodapé de qualquer e-mail.
