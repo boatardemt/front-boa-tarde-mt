@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCategories } from '../lib/store';
-import { Save, Settings, Plus, Trash2, Radio, GripVertical, Eye, EyeOff, Youtube, Instagram } from 'lucide-react';
+import { Save, Settings, Plus, Trash2, Radio, GripVertical, Eye, EyeOff, Youtube, Instagram, ImageIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { uploadImage } from '../lib/uploadImage';
 
@@ -64,6 +64,130 @@ const EMPTY_PODCAST: PodcastConfig = {
   instagramUsername: '',
   instagramProfileImage: '',
 };
+
+function LogoPanel() {
+  const queryClient = useQueryClient();
+  const [logoDesktop, setLogoDesktop] = useState('');
+  const [logoMobile, setLogoMobile] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/config')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        const d = data?.data ?? data;
+        if (d?.logoDesktop) setLogoDesktop(d.logoDesktop);
+        if (d?.logoMobile) setLogoMobile(d.logoMobile);
+      })
+      .catch(() => {});
+  }, []);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/admin/config', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ logoDesktop, logoMobile }),
+      });
+      if (!res.ok) throw new Error('save failed');
+      queryClient.invalidateQueries({ queryKey: ['config'] });
+      toast.success('Logos salvas!');
+    } catch {
+      toast.error('Erro ao salvar. Tente novamente.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
+      <h2 className="text-xl font-black mb-1 flex items-center gap-2">
+        <ImageIcon className="w-5 h-5 text-primary" />
+        Logos do Site
+      </h2>
+      <p className="text-secondary text-sm mb-6">Faça upload das logos exibidas na barra de navegação.</p>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        {/* Desktop logo */}
+        <div className="flex flex-col gap-2">
+          <label className="text-sm font-bold text-[#313131]">Logo Desktop</label>
+          <div className="flex items-center gap-3">
+            {logoDesktop && (
+              <img src={logoDesktop} alt="logo desktop" className="w-14 h-14 rounded object-contain border border-border shrink-0 bg-background" />
+            )}
+            <label className="cursor-pointer flex items-center gap-2 rounded-md border border-border bg-background px-4 py-2.5 text-sm text-secondary hover:border-primary transition-all">
+              <ImageIcon className="w-4 h-4" />
+              {logoDesktop ? 'Trocar logo' : 'Enviar logo'}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async e => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  try {
+                    const url = await uploadImage(file);
+                    setLogoDesktop(url);
+                  } catch {
+                    toast.error('Erro ao fazer upload da logo desktop');
+                  }
+                }}
+              />
+            </label>
+            {logoDesktop && (
+              <button onClick={() => setLogoDesktop('')} className="text-xs text-secondary hover:text-red-500 transition-colors">Remover</button>
+            )}
+          </div>
+          <p className="text-[11px] text-secondary">Exibida na navbar em telas maiores (≥768px).</p>
+        </div>
+
+        {/* Mobile logo */}
+        <div className="flex flex-col gap-2">
+          <label className="text-sm font-bold text-[#313131]">Logo Mobile</label>
+          <div className="flex items-center gap-3">
+            {logoMobile && (
+              <img src={logoMobile} alt="logo mobile" className="h-12 w-auto max-w-[160px] rounded object-contain border border-border shrink-0 bg-background" />
+            )}
+            <label className="cursor-pointer flex items-center gap-2 rounded-md border border-border bg-background px-4 py-2.5 text-sm text-secondary hover:border-primary transition-all">
+              <ImageIcon className="w-4 h-4" />
+              {logoMobile ? 'Trocar logo' : 'Enviar logo'}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async e => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  try {
+                    const url = await uploadImage(file);
+                    setLogoMobile(url);
+                  } catch {
+                    toast.error('Erro ao fazer upload da logo mobile');
+                  }
+                }}
+              />
+            </label>
+            {logoMobile && (
+              <button onClick={() => setLogoMobile('')} className="text-xs text-secondary hover:text-red-500 transition-colors">Remover</button>
+            )}
+          </div>
+          <p className="text-[11px] text-secondary">Exibida centralizada na navbar em telas menores (&lt;768px).</p>
+        </div>
+      </div>
+
+      <button
+        onClick={save}
+        disabled={saving}
+        className="mt-6 flex items-center gap-2 rounded-md bg-primary py-3 px-6 font-bold text-sm text-white hover:bg-primary-light transition-all disabled:opacity-60"
+      >
+        <Save className="w-4 h-4" />
+        {saving ? 'Salvando...' : 'Salvar Logos'}
+      </button>
+    </div>
+  );
+}
 
 function PodcastPanel() {
   const queryClient = useQueryClient();
@@ -576,6 +700,9 @@ export default function AdminHomeLayout() {
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4 md:px-6 pb-8 flex flex-col gap-8">
+      {/* Logos Panel */}
+      <LogoPanel />
+
       {/* Podcast & Instagram Panel */}
       <PodcastPanel />
 

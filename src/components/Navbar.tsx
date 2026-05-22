@@ -2,6 +2,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Search, Menu, X } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useCategories } from '../lib/store';
+import { useConfig } from '../lib/configService';
 
 export default function Navbar() {
   const [searchValue, setSearchValue] = useState('');
@@ -10,6 +11,9 @@ export default function Navbar() {
   const barRef = useRef<HTMLDivElement>(null);
   const logoRef = useRef<HTMLImageElement>(null);
   const { categories } = useCategories();
+  const { data: siteConfig } = useConfig();
+  const desktopLogo = siteConfig?.logoDesktop || (import.meta.env.VITE_DEFAULT_IMAGE as string) || 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp';
+  const mobileLogo = siteConfig?.logoMobile || 'https://images.boatardemt.com/432b49fc-b729-4ca8-bbf8-7dcb7cba02f3.webp';
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -101,7 +105,7 @@ export default function Navbar() {
               {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
             <Link to="/" className="hidden md:flex items-center gap-3" onClick={(e) => { handleLinkClick(e, '/'); setIsMobileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-              <img src={`${import.meta.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp'}?w=112`} alt="Boa Tarde MT" width={56} height={56} className="object-contain w-14 h-14" />
+              <img src={`${desktopLogo}?w=112`} alt="Boa Tarde MT" width={56} height={56} className="object-contain w-14 h-14" />
               <div className="flex flex-col leading-tight">
                 <span className="text-base font-black text-foreground tracking-tight">Boa Tarde</span>
                 <span className="text-base font-black text-primary tracking-tight -mt-0.5">Mato Grosso</span>
@@ -131,7 +135,7 @@ export default function Navbar() {
           >
             <img
               ref={logoRef}
-              src='https://images.boatardemt.com/432b49fc-b729-4ca8-bbf8-7dcb7cba02f3.webp?w=320'
+              src={`${mobileLogo}?w=320`}
               alt="Boa Tarde MT"
               width={320}
               height={68}
