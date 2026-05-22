@@ -72,7 +72,7 @@ export default function Navbar() {
               {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
             <Link to="/" className="hidden md:flex items-center gap-3" onClick={(e) => { handleLinkClick(e, '/'); setIsMobileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-              <img src={`${import.meta.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp'}?w=224`} alt="Boa Tarde MT" width={112} height={112} className="object-contain w-14 h-14" />
+              <img src={`${import.meta.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp'}?w=112`} alt="Boa Tarde MT" width={56} height={56} className="object-contain w-14 h-14" />
               <div className="flex flex-col leading-tight">
                 <span className="text-base font-black text-foreground tracking-tight">Boa Tarde</span>
                 <span className="text-base font-black text-primary tracking-tight -mt-0.5">Mato Grosso</span>

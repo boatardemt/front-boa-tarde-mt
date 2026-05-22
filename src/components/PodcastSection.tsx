@@ -73,7 +73,7 @@ export default function PodcastSection() {
               </div>
             )}
             {!loadingPodcast && videoId && (
-              <>
+              <div>
                 <div className="aspect-video w-full overflow-hidden rounded-xl bg-black">
                   <iframe
                     src={`https://www.youtube-nocookie.com/embed/${videoId}`}
@@ -84,10 +84,11 @@ export default function PodcastSection() {
                     style={{ border: 'none', display: 'block' }}
                   />
                 </div>
-                {podcast?.title && (
-                  <p className="mt-2 text-sm font-semibold text-[#313131] line-clamp-2 px-1">{podcast.title}</p>
-                )}
-              </>
+                {/* min-h reserves space before title loads, preventing CLS */}
+                <p className="mt-2 min-h-[1.25rem] text-sm font-semibold text-[#313131] line-clamp-2 px-1">
+                  {podcast?.title || ''}
+                </p>
+              </div>
             )}
             {!loadingPodcast && !videoId && (
               <a
