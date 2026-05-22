@@ -1,8 +1,13 @@
 module.exports = {
   ci: {
     collect: {
-      staticDistDir: './dist',
-      url: ['/', '/all', '/latest'],
+      startServerCommand: 'npx vite preview --port 4173',
+      startServerReadyPattern: 'Local',
+      url: [
+        'http://localhost:4173/',
+        'http://localhost:4173/all',
+        'http://localhost:4173/latest',
+      ],
       numberOfRuns: 3,
       settings: {
         preset: 'desktop',
@@ -21,7 +26,8 @@ module.exports = {
       },
     },
     upload: {
-      target: 'temporary-public-storage',
+      target: 'filesystem',
+      outputDir: '.lighthouseci/reports',
     },
     assert: {
       assertions: {
