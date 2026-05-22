@@ -101,8 +101,10 @@ export default function Navbar() {
             onClick={(e) => { handleLinkClick(e, '/'); setIsMobileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
           >
             <img
-              src="/logo-mobile.png"
+              src="https://images.boatardemt.com/7f6526a6-682a-4f4f-b98f-1e3ff915b098.webp?w=320"
               alt="Boa Tarde MT"
+              width={320}
+              height={68}
               className={`object-contain w-auto transition-all duration-300 ${isScrolled ? 'h-13' : 'h-17'}`}
             />
           </Link>
