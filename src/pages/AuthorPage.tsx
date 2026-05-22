@@ -2,7 +2,8 @@ import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import NewsCard from '../components/NewsCard';
 import SEO from '../components/SEO';
-import { listArticles } from '../services/articleService';
+import { getAuthorBySlug } from '../services/authorService';
+import { listArticlesByAuthor } from '../services/articleService';
 import { normalizeArticles } from '../lib/articleAdapter';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { imgSrc } from '../lib/imgUtils';
@@ -11,17 +12,24 @@ const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
 
 export default function AuthorPage() {
   const isMobile = useIsMobile();
-  const { id } = useParams<{ id: string }>();
+  const { slug } = useParams<{ slug: string }>();
 
-  const { data: rawArticles = [], isLoading } = useQuery({
-    queryKey: ['articles', 'author', id],
-    queryFn: () => listArticles(1, 200, 'published'),
-    enabled: !!id,
+  const { data: authorData, isLoading: loadingProfile } = useQuery({
+    queryKey: ['author', slug],
+    queryFn: () => getAuthorBySlug(slug!),
+    enabled: !!slug,
   });
 
-  const articles = normalizeArticles(rawArticles)
-    .filter(a => String(a.author.id) === String(id))
-    .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
+  const { data: rawArticles = [], isLoading: loadingArticles } = useQuery({
+    queryKey: ['articles', 'author', slug],
+    queryFn: () => listArticlesByAuthor(slug!),
+    enabled: !!slug,
+  });
+
+  const isLoading = loadingProfile || loadingArticles;
+  const articles = normalizeArticles(rawArticles).sort(
+    (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime()
+  );
 
   if (isLoading) {
     return (
@@ -36,12 +44,12 @@ export default function AuthorPage() {
     );
   }
 
-  const author = articles[0]?.author;
+  const author = authorData?.author;
 
   if (!author) {
     return (
       <>
-        <SEO title="Autor não encontrado" noindex url={`/autor/${id}`} />
+        <SEO title="Autor não encontrado" noindex url={`/autor/${slug}`} />
         <div className="py-16 text-center">
           <p className="mb-4 text-lg text-secondary">Autor não encontrado.</p>
           <Link to="/" className="text-primary hover:underline">← Voltar à página inicial</Link>
@@ -50,7 +58,8 @@ export default function AuthorPage() {
     );
   }
 
-  const authorUrl = `${SITE_URL}/autor/${id}`;
+  const authorUrl = `${SITE_URL}/autor/${author.slug}`;
+
   const personSchema = {
     '@context': 'https://schema.org',
     '@type': 'ProfilePage',
@@ -59,6 +68,9 @@ export default function AuthorPage() {
       name: author.name,
       url: authorUrl,
       ...(author.avatar ? { image: author.avatar } : {}),
+      ...(author.bio ? { description: author.bio } : {}),
+      ...(author.expertise?.length ? { knowsAbout: author.expertise } : {}),
+      ...(author.sameAs?.length ? { sameAs: author.sameAs } : {}),
       jobTitle: 'Jornalista',
       worksFor: {
         '@type': 'NewsMediaOrganization',
@@ -72,8 +84,8 @@ export default function AuthorPage() {
     <div className="flex flex-col gap-10">
       <SEO
         title={author.name}
-        description={`Matérias e reportagens de ${author.name} no Boa Tarde MT — portal de notícias de Mato Grosso.`}
-        url={`/autor/${id}`}
+        description={author.bio || `Matérias e reportagens de ${author.name} no Boa Tarde MT — portal de notícias de Mato Grosso.`}
+        url={`/autor/${author.slug}`}
         structuredData={personSchema}
       />
 
@@ -96,11 +108,34 @@ export default function AuthorPage() {
           <h1 className={`font-black leading-tight ${isMobile ? 'text-xl' : 'text-2xl sm:text-3xl md:text-4xl'}`}>
             {author.name}
           </h1>
+          {author.expertise?.length ? (
+            <p className="mt-1 text-xs text-secondary">{author.expertise.join(' · ')}</p>
+          ) : null}
           <p className="mt-1 text-sm text-secondary">
             {articles.length} {articles.length === 1 ? 'matéria publicada' : 'matérias publicadas'}
           </p>
         </div>
       </header>
+
+      {author.bio && (
+        <p className="text-sm leading-relaxed text-secondary -mt-4">{author.bio}</p>
+      )}
+
+      {author.sameAs?.length ? (
+        <div className="flex gap-3 -mt-6">
+          {author.sameAs.map(url => (
+            <a
+              key={url}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-primary hover:underline"
+            >
+              {new URL(url).hostname.replace('www.', '')}
+            </a>
+          ))}
+        </div>
+      ) : null}
 
       {articles.length > 0 ? (
         <div className={`grid gap-4 md:gap-8 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-3'}`}>

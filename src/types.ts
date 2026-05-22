@@ -70,6 +70,7 @@ export interface NormalizedArticle {
   author: {
     id: number;
     name: string;
+    slug?: string;
     avatar?: string;
   };
   categories: Array<{ id: string; name: string; slug?: string }>;

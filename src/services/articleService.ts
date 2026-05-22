@@ -15,6 +15,18 @@ export async function listArticles(
   return Array.isArray(data) ? data : [];
 }
 
+export async function listArticlesByAuthor(
+  authorSlug: string,
+  page = 1,
+  limit = 50
+): Promise<Article[]> {
+  const response = await apiClient.get<Article[] | { data: Article[] }>('/articles', {
+    params: { author: authorSlug, page, limit, status: 'published', _t: Date.now() },
+  });
+  const data = (response.data as any).data || response.data;
+  return Array.isArray(data) ? data : [];
+}
+
 export async function searchArticles(query: string, options?: any): Promise<Article[]> {
   const response = await apiClient.get<Article[] | { data: Article[] }>('/articles/search', {
     params: { q: query },

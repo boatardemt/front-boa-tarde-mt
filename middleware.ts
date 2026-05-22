@@ -212,6 +212,10 @@ const STATIC_URLS = [
   { loc: `${SITE_URL}/conselho-editorial`, priority: '0.4', changefreq: 'yearly' },
   { loc: `${SITE_URL}/privacidade`, priority: '0.3', changefreq: 'yearly' },
   { loc: `${SITE_URL}/termos`, priority: '0.3', changefreq: 'yearly' },
+  { loc: `${SITE_URL}/correcoes`, priority: '0.3', changefreq: 'yearly' },
+  // Página de autor. Operação solo (Luizão, id 1) — quando o backend expuser a
+  // lista de autores (ver task de perfil de autor), gerar estas URLs dinamicamente.
+  { loc: `${SITE_URL}/autor/luizao`, priority: '0.6', changefreq: 'daily' },
 ];
 
 function renderUrl(u: { loc: string; lastmod?: string; changefreq: string; priority: string }): string {

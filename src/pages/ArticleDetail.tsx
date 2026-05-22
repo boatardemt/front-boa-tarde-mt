@@ -222,7 +222,11 @@ export default function ArticleDetail() {
     image: article.image ? [article.image] : [],
     datePublished: toISO(article.publishedAt),
     dateModified: toISO(article.publishedAt),
-    author: [{ '@type': 'Person', name: article.author.name }],
+    author: [{
+      '@type': 'Person',
+      name: article.author.name,
+      ...(article.author.slug ? { url: `${SITE_URL}/autor/${article.author.slug}` } : {}),
+    }],
     publisher: {
       '@type': 'Organization',
       name: SITE_NAME,
@@ -318,7 +322,7 @@ export default function ArticleDetail() {
               <div>
                 <p className="text-sm font-bold">
                   <Link
-                    to={`/autor/${article.author.id}`}
+                    to={`/autor/${article.author.slug || article.author.id}`}
                     className="transition-colors hover:text-primary hover:underline"
                   >
                     {article.author.name}

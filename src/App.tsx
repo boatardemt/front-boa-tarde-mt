@@ -123,7 +123,7 @@ function AppContent() {
                 />
                 <Route path="/article/:id" element={<PageWrapper><ArticleDetail /></PageWrapper>} />
                 <Route path="/category/:slug" element={<PageWrapper><CategoryPage /></PageWrapper>} />
-                <Route path="/autor/:id" element={<PageWrapper><AuthorPage /></PageWrapper>} />
+                <Route path="/autor/:slug" element={<PageWrapper><AuthorPage /></PageWrapper>} />
                 <Route path="/search" element={<PageWrapper><SearchPage /></PageWrapper>} />
                 <Route path="/listing/:id" element={<PageWrapper><ListingPage /></PageWrapper>} />
                 <Route path="/privacidade" element={<PageWrapper><PrivacyPage /></PageWrapper>} />

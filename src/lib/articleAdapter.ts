@@ -41,6 +41,7 @@ export function normalizeArticle(api: any): NormalizedArticle {
     author: {
       id: Number(authorObj.id || 0),
       name: authorObj.name || 'Autor Desconhecido',
+      slug: authorObj.slug || undefined,
       avatar: authorObj.avatar,
     },
     categories,

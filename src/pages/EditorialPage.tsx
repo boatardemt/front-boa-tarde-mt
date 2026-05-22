@@ -20,7 +20,7 @@ const personSchema = {
   '@type': 'Person',
   name: 'Luizão',
   jobTitle: 'Fundador, editor e jornalista responsável',
-  url: 'https://www.boatardemt.com/autor/1',
+  url: 'https://www.boatardemt.com/autor/luizao',
   image: 'https://images.boatardemt.com/3e9c2e4a-cd1e-4281-b395-e3e01533a26a.webp',
   worksFor: {
     '@type': 'NewsMediaOrganization',
@@ -86,7 +86,7 @@ export default function EditorialPage() {
                 />
                 <div>
                   <p className="text-sm font-bold text-foreground">
-                    <Link to={`/autor/${member.id}`} className="hover:text-primary hover:underline transition-colors">
+                    <Link to="/autor/luizao" className="hover:text-primary hover:underline transition-colors">
                       {member.name}
                     </Link>
                   </p>
