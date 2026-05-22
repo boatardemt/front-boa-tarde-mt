@@ -1,12 +1,14 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Search, Menu, X } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useCategories } from '../lib/store';
 
 export default function Navbar() {
   const [searchValue, setSearchValue] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
+  const logoRef = useRef<HTMLImageElement>(null);
   const { categories } = useCategories();
   const navigate = useNavigate();
   const location = useLocation();
@@ -37,12 +39,37 @@ export default function Navbar() {
     };
   }, [isMobileMenuOpen]);
 
-  // Shrink mobile header on scroll
+  // Scroll-linked mobile header shrink: tracks scroll position over a fixed
+  // 80px range (independent of page length), applied straight to the DOM via
+  // rAF so it follows the finger without a per-frame React render.
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 20);
-    onScroll();
+    const RANGE = 80;
+    const mq = window.matchMedia('(max-width: 767px)');
+    let raf = 0;
+    const apply = () => {
+      raf = 0;
+      const bar = barRef.current;
+      const logo = logoRef.current;
+      if (!bar) return;
+      if (!mq.matches) {
+        bar.style.height = '';
+        if (logo) logo.style.height = '';
+        return;
+      }
+      const p = Math.min(window.scrollY / RANGE, 1);
+      bar.style.height = `${64 - 8 * p}px`;
+      if (logo) logo.style.height = `${68 - 16 * p}px`;
+      setIsScrolled(p > 0.5);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(apply); };
+    apply();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    mq.addEventListener('change', apply);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      mq.removeEventListener('change', apply);
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, []);
 
   const handleSearch = (e: React.KeyboardEvent) => {
@@ -62,12 +89,14 @@ export default function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-50 w-full border-b border-border bg-surface/80 backdrop-blur-md">
-        <div className={`relative mx-auto flex w-full max-w-[1600px] items-center justify-between px-4 md:px-6 transition-all duration-300 md:h-20 ${isScrolled ? 'h-14' : 'h-16'}`}>
+        <div ref={barRef} className="relative mx-auto flex w-full max-w-[1600px] items-center justify-between px-4 md:px-6 h-16 md:h-20">
           {/* Mobile: hamburger on left | Desktop: logo + nav on left */}
           <div className="flex items-center gap-6 md:gap-8">
             <button
               className="md:hidden flex p-2 text-secondary hover:text-primary"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              aria-label={isMobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
+              aria-expanded={isMobileMenuOpen}
             >
               {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -101,11 +130,12 @@ export default function Navbar() {
             onClick={(e) => { handleLinkClick(e, '/'); setIsMobileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
           >
             <img
-              src="https://images.boatardemt.com/7f6526a6-682a-4f4f-b98f-1e3ff915b098.webp?w=320"
+              ref={logoRef}
+              src={`${import.meta.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp'}?w=320`}
               alt="Boa Tarde MT"
               width={320}
               height={68}
-              className={`object-contain w-auto transition-all duration-300 ${isScrolled ? 'h-13' : 'h-17'}`}
+              className="object-contain w-auto h-17"
             />
           </Link>
 
@@ -152,6 +182,7 @@ export default function Navbar() {
                     }
                   }}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-secondary p-1"
+                  aria-label="Buscar"
                 >
                   <Search className="w-5 h-5" />
                 </button>
