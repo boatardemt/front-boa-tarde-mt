@@ -12,6 +12,7 @@ export function useContentVersion() {
   useEffect(() => {
     let es: EventSource;
     let retryTimeout: ReturnType<typeof setTimeout>;
+    let startTimeout: ReturnType<typeof setTimeout>;
     let lastVersion: number | null = null;
 
     function connect() {
@@ -40,8 +41,11 @@ export function useContentVersion() {
       };
     }
 
-    connect();
+    // Delay SSE connection so it doesn't block LCP on initial page load
+    startTimeout = setTimeout(connect, 3000);
+
     return () => {
+      clearTimeout(startTimeout);
       es?.close();
       clearTimeout(retryTimeout);
     };
