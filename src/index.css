@@ -17,8 +17,8 @@
 }
 
 @theme {
-  --font-sans: "Work Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-heading: "Work Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Work Sans", "Work Sans Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Work Sans", "Work Sans Fallback", ui-sans-serif, system-ui, sans-serif;
 
   --color-primary: #5B21B6;
   --color-primary-light: #7C3AED;
