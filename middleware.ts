@@ -44,6 +44,9 @@ export default async function middleware(request: Request) {
   if (pathname === '/sitemap.xml') return buildSitemap();
   if (pathname === '/sitemap-news.xml') return buildNewsSitemap();
   if (pathname.startsWith('/article/')) return articleMeta(request);
+  if (pathname === '/' || pathname === '/all' || pathname === '/latest' || pathname.startsWith('/category/')) {
+    return listingMeta(request);
+  }
 
   return genericMeta(request);
 }
@@ -138,6 +141,81 @@ ${bodyText ? `<p>${esc(bodyText)}</p>` : ''}
   } catch {
     return next();
   }
+}
+
+// --- Listing pages pre-render for search bots ----------------------------
+// Serves article links to Googlebot so it can discover all articles without
+// needing to execute JavaScript. Social bots also get this for OG tags.
+
+async function listingMeta(request: Request) {
+  const ua = request.headers.get('user-agent') || '';
+  const isCrawler = SOCIAL_BOT_UA.test(ua) || SEARCH_BOT_UA.test(ua);
+  if (!isCrawler) return next();
+
+  const pathname = new URL(request.url).pathname;
+  const canonical = `${SITE_URL}${pathname}`;
+
+  let title = SITE_TITLE;
+  if (pathname.startsWith('/category/')) {
+    const label = titleCaseSlug(pathname.replace(/^\/category\//, ''));
+    if (label) title = `${label} — Boa Tarde MT`;
+  } else if (pathname === '/latest') {
+    title = 'Recentes — Boa Tarde MT';
+  } else if (pathname === '/all') {
+    title = 'Todas as Notícias — Boa Tarde MT';
+  }
+
+  let articles: any[] = [];
+  try {
+    let apiUrl = `${API_BASE}/articles?limit=100&status=published`;
+    if (pathname.startsWith('/category/')) {
+      const slug = pathname.replace(/^\/category\//, '').replace(/\/$/, '');
+      apiUrl = `${API_BASE}/articles?limit=100&status=published&category=${encodeURIComponent(slug)}`;
+    }
+    const data = await fetchJSON(apiUrl);
+    articles = Array.isArray(data) ? data : (data?.data || data?.articles || []);
+  } catch { /* serve page without article list */ }
+
+  const articleLinks = articles.map((a: any) => {
+    const slug = a.slug || a.id;
+    const url = `${SITE_URL}/article/${slug}`;
+    return `<li><a href="${esc(url)}">${esc(a.title || slug)}</a></li>`;
+  }).join('\n');
+
+  const html = `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta property="og:type" content="website"/>
+<meta property="og:site_name" content="Boa Tarde MT"/>
+<meta property="og:title" content="${esc(title)}"/>
+<meta property="og:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta property="og:url" content="${esc(canonical)}"/>
+<meta property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="${esc(title)}"/>
+<meta name="twitter:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta name="twitter:image" content="${esc(DEFAULT_IMAGE)}"/>
+<link rel="canonical" href="${esc(canonical)}"/>
+</head>
+<body>
+<h1>${esc(title)}</h1>
+<p>${esc(SITE_DESCRIPTION)}</p>
+${articleLinks ? `<ul>\n${articleLinks}\n</ul>` : ''}
+</body>
+</html>`;
+
+  return new Response(html, {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 's-maxage=120, stale-while-revalidate=60',
+    },
+  });
 }
 
 // --- Generic meta injection for non-article routes -----------------------
