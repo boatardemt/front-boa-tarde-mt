@@ -131,7 +131,7 @@ export default function Navbar() {
           >
             <img
               ref={logoRef}
-              src={`${import.meta.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp'}?w=320`}
+              src='https://images.boatardemt.com/432b49fc-b729-4ca8-bbf8-7dcb7cba02f3.webp?w=320'
               alt="Boa Tarde MT"
               width={320}
               height={68}
