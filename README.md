@@ -8,7 +8,7 @@ Portal de n o t í c i a s de Mato Grosso. React 19 + Typ eS cript + V  i t e + 
 
 | C a m a d a | T e c n o l o g i a | 
 |--------|-----------|
-| UI | Reac  t 19 + Type cript |
+| UI | Reac  t 19 + T ype cript |
 | Estilo | Ta il wi nd CSS 4 ( `@theme` CSS vars) |
 | Roteamento | Re act R out er v7 |
 | Data f etch ing | TanSt ack R e act Query v5 |
