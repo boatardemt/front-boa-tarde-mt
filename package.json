@@ -10,7 +10,8 @@
     "start": "node server.ts",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "lhci": "lhci autorun"
+    "lhci": "lhci autorun",
+    "indexnow": "node scripts/indexnow-submit.mjs"
   },
   "dependencies": {
     "@fontsource-variable/work-sans": "^5.2.8",
