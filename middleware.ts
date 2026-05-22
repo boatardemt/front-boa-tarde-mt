@@ -277,7 +277,7 @@ async function buildNewsSitemap(): Promise<Response> {
   // sitemap requires <news:title>, which only /api/articles returns.
   let articles: any[] = [];
   try {
-    const data = await fetchJSON(`${API_BASE}/articles`);
+    const data = await fetchJSON(`${API_BASE}/articles?limit=100&status=published`);
     articles = Array.isArray(data) ? data : (data?.data || []);
   } catch { /* return empty news sitemap */ }
 
