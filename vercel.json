@@ -27,6 +27,10 @@
   ],
   "rewrites": [
     {
+      "source": "/favicon.ico",
+      "destination": "/favicon-192.png"
+    },
+    {
       "source": "/api/football/:path*",
       "destination": "https://site.api.espn.com/apis/v2/sports/soccer/:path*"
     },
