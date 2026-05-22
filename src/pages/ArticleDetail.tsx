@@ -228,9 +228,10 @@ export default function ArticleDetail() {
       ...(article.author.slug ? { url: `${SITE_URL}/autor/${article.author.slug}` } : {}),
     }],
     publisher: {
-      '@type': 'Organization',
+      '@type': 'NewsMediaOrganization',
+      '@id': `${SITE_URL}/#organization`,
       name: SITE_NAME,
-      logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png` },
+      logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png`, width: 512, height: 512 },
     },
     url: articleUrl,
     keywords: article.categories.map(c => c.name).join(', '),

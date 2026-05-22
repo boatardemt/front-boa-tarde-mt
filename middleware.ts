@@ -87,9 +87,10 @@ async function articleMeta(request: Request) {
       dateModified: modified,
       author: [{ '@type': 'Person', name: authorName }],
       publisher: {
-        '@type': 'Organization',
+        '@type': 'NewsMediaOrganization',
+        '@id': `${SITE_URL}/#organization`,
         name: 'Boa Tarde MT',
-        logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png` },
+        logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png`, width: 512, height: 512 },
       },
       url: rawUrl,
       inLanguage: 'pt-BR',
