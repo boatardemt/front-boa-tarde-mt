@@ -7,7 +7,9 @@
     <!-- Preconnect origins -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preconnect" href="%VITE_IMAGE_HOST%" crossorigin />
+    <link rel="preconnect" href="%VITE_IMAGE_HOST%" />
+    <!-- Start the homepage feed fetch in parallel with the JS download -->
+    <link rel="preload" href="/api/feed" as="fetch" crossorigin />
     <!-- Google Fonts async with swap for faster text render -->
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;800;900&display=swap" /></noscript>

@@ -2,30 +2,30 @@ import { useState, useEffect } from 'react';
 
 type Breakpoint = 'mobile' | 'tablet' | 'desktop';
 
+// matchMedia evaluation does not force a layout reflow, unlike reading
+// window.innerWidth on every resize event.
+function getBreakpoint(): Breakpoint {
+  if (typeof window === 'undefined') return 'desktop';
+  if (window.matchMedia('(max-width: 767px)').matches) return 'mobile';
+  if (window.matchMedia('(max-width: 1023px)').matches) return 'tablet';
+  return 'desktop';
+}
+
 export function useMediaQuery(): Breakpoint {
-  const [breakpoint, setBreakpoint] = useState<Breakpoint>(() => {
-    if (typeof window === 'undefined') return 'desktop';
-    const w = window.innerWidth;
-    if (w < 768) return 'mobile';
-    if (w < 1024) return 'tablet';
-    return 'desktop';
-  });
+  const [breakpoint, setBreakpoint] = useState<Breakpoint>(getBreakpoint);
 
   useEffect(() => {
-    const updateBreakpoint = () => {
-      const width = window.innerWidth;
-      if (width < 768) {
-        setBreakpoint('mobile');
-      } else if (width < 1024) {
-        setBreakpoint('tablet');
-      } else {
-        setBreakpoint('desktop');
-      }
-    };
+    const mobileMq = window.matchMedia('(max-width: 767px)');
+    const tabletMq = window.matchMedia('(min-width: 768px) and (max-width: 1023px)');
+    const update = () => setBreakpoint(getBreakpoint());
 
-    updateBreakpoint();
-    window.addEventListener('resize', updateBreakpoint);
-    return () => window.removeEventListener('resize', updateBreakpoint);
+    update();
+    mobileMq.addEventListener('change', update);
+    tabletMq.addEventListener('change', update);
+    return () => {
+      mobileMq.removeEventListener('change', update);
+      tabletMq.removeEventListener('change', update);
+    };
   }, []);
 
   return breakpoint;

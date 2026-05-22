@@ -14,7 +14,7 @@ export interface HomeFeed {
 
 export async function getHomeFeed(): Promise<HomeFeed> {
   try {
-    const response = await apiClient.get<HomeFeed>('/feed', { params: { _t: Date.now() } });
+    const response = await apiClient.get<HomeFeed>('/feed');
     return response.data;
   } catch (error) {
     console.error('Erro ao buscar feed:', error);

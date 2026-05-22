@@ -452,7 +452,7 @@ export default function Home() {
   const { articles } = useArticles();
   const isMobile = useIsMobile();
 
-  const { data: poolArticles = [] } = useQuery({
+  const { data: poolArticles = [], isLoading: poolLoading } = useQuery({
     queryKey: ['articles', 'pool'],
     queryFn: () => listArticles(1, 100, 'published'),
     staleTime: 5 * 60 * 1000,
@@ -468,37 +468,61 @@ export default function Home() {
     } catch { return null; }
   })();
 
-  if (loading && !feed) {
+  if ((loading && !feed) || poolLoading) {
     return (
-      <div className="flex flex-col gap-12 animate-pulse mt-8">
-        <section className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+      <div className="flex flex-col gap-12 pt-4 pb-8 md:pb-0 animate-pulse">
+        {/* Hero — mirrors HeroCarousel: image + author row */}
+        <section className="grid gap-6 grid-cols-1 lg:grid-cols-3">
           <div className="lg:col-span-2 flex flex-col gap-4">
-            <div className="aspect-[16/10] w-full rounded-xl bg-[#e8e8e8]" />
-            <div className="h-5 w-3/4 rounded bg-[#e8e8e8]" />
-            <div className="h-4 w-1/2 rounded bg-[#e8e8e8]" />
+            <div className="aspect-[16/9] lg:aspect-[16/10] w-full rounded-xl border border-border bg-[#e8e8e8]" />
+            <div className="flex gap-4 border-t border-border/40 pt-3 px-1">
+              <div className="h-4 w-28 rounded bg-[#e8e8e8]" />
+              <div className="h-4 w-20 rounded bg-[#e8e8e8]" />
+            </div>
           </div>
-          <div className="flex flex-col gap-3 rounded-xl border border-border bg-[#f5f5f5] p-5">
-            <div className="h-5 w-1/3 rounded bg-[#e8e8e8]" />
-            {[1, 2, 3, 4, 5].map(i => (
-              <div key={i} className="flex gap-3 border-b border-border py-3 last:border-0">
-                <div className="w-16 h-14 rounded bg-[#e8e8e8] shrink-0" />
-                <div className="flex-1 flex flex-col gap-1.5">
-                  <div className="h-3.5 w-full rounded bg-[#e8e8e8]" />
-                  <div className="h-3 w-2/3 rounded bg-[#e8e8e8]" />
+          <div className="hidden lg:block rounded-2xl border border-border bg-[#f5f5f5]" />
+        </section>
+        {/* Por Categoria — mirrors the 6-card grid */}
+        <section>
+          <div className="flex items-center gap-2 mb-3">
+            <div className="w-2 h-2 rounded-full bg-[#e8e8e8]" />
+            <div className="h-3.5 w-32 rounded bg-[#e8e8e8]" />
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {[1, 2, 3, 4, 5, 6].map(i => (
+              <div key={i} className="rounded-xl border border-border bg-surface overflow-hidden">
+                <div className="aspect-[4/3] bg-[#e8e8e8]" />
+                <div className="p-2.5 flex flex-col gap-1">
+                  <div className="h-2 w-10 rounded bg-[#e8e8e8]" />
+                  <div className="h-3 w-full rounded bg-[#e8e8e8]" />
+                  <div className="h-3 w-3/4 rounded bg-[#e8e8e8]" />
+                  <div className="h-2.5 w-12 rounded bg-[#e8e8e8]" />
                 </div>
               </div>
             ))}
           </div>
         </section>
-        {[1, 2, 3].map(i => (
+        {/* Podcast */}
+        <section className="flex flex-col gap-4">
+          <div className="flex items-center gap-2 border-b border-border pb-2">
+            <div className="w-2 h-2 rounded-full bg-[#e8e8e8]" />
+            <div className="h-7 w-40 rounded bg-[#e8e8e8]" />
+          </div>
+          <div className="flex flex-col lg:flex-row gap-4">
+            <div className="w-full lg:w-3/4 aspect-video rounded-xl bg-[#e8e8e8]" />
+            <div className="w-full lg:w-1/4 h-56 sm:h-64 lg:h-auto lg:min-h-[200px] rounded-xl bg-[#e8e8e8]" />
+          </div>
+        </section>
+        {/* Carousels (below the fold — approximate) */}
+        {[1, 2, 3, 4, 5].map(i => (
           <div key={i} className="flex flex-col gap-4">
             <div className="flex justify-between border-b border-border pb-2">
-              <div className="h-6 w-1/4 rounded bg-[#e8e8e8]" />
+              <div className="h-6 w-40 rounded bg-[#e8e8e8]" />
               <div className="h-4 w-24 rounded bg-[#e8e8e8]" />
             </div>
             <div className="flex gap-6 overflow-hidden">
               {[1, 2, 3, 4].map(j => (
-                <div key={j} className="flex flex-col gap-2 min-w-[240px] sm:min-w-[280px]">
+                <div key={j} className="flex flex-col gap-2 min-w-[280px] md:min-w-[320px]">
                   <div className="aspect-[16/9] w-full rounded-lg bg-[#e8e8e8]" />
                   <div className="h-4 w-3/4 rounded bg-[#e8e8e8] mt-2" />
                   <div className="h-4 w-1/2 rounded bg-[#e8e8e8]" />

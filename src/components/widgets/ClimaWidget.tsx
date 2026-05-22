@@ -30,7 +30,7 @@ export default function ClimaWidget() {
 
   if (isLoading || !data?.current) return (
     <div className="border-t-2 border-primary pt-3">
-      <div className="h-2.5 w-16 bg-[#e8e8e8] rounded animate-pulse mb-3" />
+      <div className="h-2.5 w-16 bg-[#e8e8e8] rounded animate-pulse mb-2.5" />
       <div className="flex justify-between items-center">
         <div className="flex flex-col gap-1.5">
           <div className="h-9 w-14 bg-[#e8e8e8] rounded animate-pulse" />

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Instagram, Youtube } from 'lucide-react';
 import { imgSrc, imgSrcSet } from '../lib/imgUtils';
 import { useConfig } from '../lib/configService';
@@ -33,6 +34,26 @@ export default function PodcastSection() {
     retry: 1,
   });
 
+  // Defer the YouTube iframe (~946KB) until the section scrolls into view.
+  const sectionRef = useRef<HTMLElement>(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true);
+          obs.disconnect();
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [loadingConfig]);
+
   // Still loading config — show skeleton so the section reserves space
   if (loadingConfig) {
     return (
@@ -57,7 +78,7 @@ export default function PodcastSection() {
   const sectionTitle = hasYoutube ? 'Youtube' : 'Instagram';
 
   return (
-    <section className="flex flex-col gap-4">
+    <section ref={sectionRef} className="flex flex-col gap-4">
       <div className="flex items-center gap-2 border-b border-border pb-2">
         <div className="w-2 h-2 rounded-full bg-red-600" />
         <h2 className="text-2xl font-black uppercase tracking-tight">{sectionTitle}</h2>
@@ -67,12 +88,12 @@ export default function PodcastSection() {
         {/* YouTube */}
         {hasYoutube && (
           <div className={hasInstagram ? 'w-full lg:w-3/4' : 'w-full'}>
-            {(loadingPodcast) && (
+            {(loadingPodcast || !inView) && (
               <div className="aspect-video w-full rounded-xl bg-[#e8e8e8] animate-pulse flex items-center justify-center">
                 <Youtube className="w-12 h-12 text-[#d9d9d9]" />
               </div>
             )}
-            {!loadingPodcast && videoId && (
+            {inView && !loadingPodcast && videoId && (
               <div>
                 <div className="aspect-video w-full overflow-hidden rounded-xl bg-black">
                   <iframe
@@ -90,7 +111,7 @@ export default function PodcastSection() {
                 </p>
               </div>
             )}
-            {!loadingPodcast && !videoId && (
+            {inView && !loadingPodcast && !videoId && (
               <a
                 href={`https://www.youtube.com/channel/${config?.channelId}`}
                 target="_blank"

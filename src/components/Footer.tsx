@@ -8,19 +8,19 @@ export default function Footer() {
           <img src={`${import.meta.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp'}?w=112`} alt="Boa Tarde MT" width={56} height={56} className="w-10 h-10 md:w-14 md:h-14 object-contain" />
         </Link>
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-secondary text-xs md:text-sm">
-          <Link to="/privacidade" className="hover:text-primary hover:underline transition-colors">Privacidade</Link>
+          <Link to="/privacidade" className="inline-flex items-center min-h-[24px] px-1.5 py-1 hover:text-primary hover:underline transition-colors">Privacidade</Link>
           <span className="text-border">·</span>
-          <Link to="/termos" className="hover:text-primary hover:underline transition-colors">Termos</Link>
+          <Link to="/termos" className="inline-flex items-center min-h-[24px] px-1.5 py-1 hover:text-primary hover:underline transition-colors">Termos</Link>
           <span className="text-border">·</span>
-          <Link to="/contato" className="hover:text-primary hover:underline transition-colors">Contato</Link>
+          <Link to="/contato" className="inline-flex items-center min-h-[24px] px-1.5 py-1 hover:text-primary hover:underline transition-colors">Contato</Link>
           <span className="text-border">·</span>
-          <Link to="/conselho-editorial" className="hover:text-primary hover:underline transition-colors">Conselho Editorial</Link>
+          <Link to="/conselho-editorial" className="inline-flex items-center min-h-[24px] px-1.5 py-1 hover:text-primary hover:underline transition-colors">Conselho Editorial</Link>
           <span className="text-border">·</span>
-          <Link to="/correcoes" className="hover:text-primary hover:underline transition-colors">Correções</Link>
+          <Link to="/correcoes" className="inline-flex items-center min-h-[24px] px-1.5 py-1 hover:text-primary hover:underline transition-colors">Correções</Link>
         </div>
         <div className="flex flex-col items-center gap-1 text-secondary md:items-end text-xs">
           <span>© 2026 Boa Tarde MT. Todos os direitos reservados.</span>
-          <Link to="/admin" className="hover:text-primary hover:underline transition-colors">Área do Administrador</Link>
+          <Link to="/admin" className="inline-flex items-center min-h-[24px] px-1.5 py-1 hover:text-primary hover:underline transition-colors">Área do Administrador</Link>
         </div>
       </div>
     </footer>

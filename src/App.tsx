@@ -20,8 +20,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { fetchConfig, CONFIG_QUERY_KEY } from './lib/configService';
 
 import { useContentVersion } from './hooks/useContentVersion';
+import Home from './pages/Home';
 
-const Home = lazy(() => import('./pages/Home'));
 const ArticleDetail = lazy(() => import('./pages/ArticleDetail'));
 const CategoryPage = lazy(() => import('./pages/CategoryPage'));
 const SearchPage = lazy(() => import('./pages/SearchPage'));
