@@ -57,15 +57,19 @@ async function articleMeta(request: Request) {
   const ua = request.headers.get('user-agent') || '';
   if (!SOCIAL_BOT_UA.test(ua) && !SEARCH_BOT_UA.test(ua)) return next();
 
-  const slug = new URL(request.url).pathname.replace(/^\/article\//, '');
-  if (!slug) return next();
+  // Decode any percent-encoded chars in the slug before re-encoding for the API
+  // so we never double-encode (e.g. %C3%A1 → á → %C3%A1, not %25C3%25A1).
+  const rawSlug = new URL(request.url).pathname.replace(/^\/article\//, '');
+  if (!rawSlug) return next();
+  const slug = decodeURIComponent(rawSlug);
+  const rawUrl = `${SITE_URL}/article/${rawSlug}`;
 
   try {
     const res = await fetch(`${API_BASE}/articles/${encodeURIComponent(slug)}`, {
       headers: { 'ngrok-skip-browser-warning': 'true' },
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(6000),
     });
-    if (!res.ok) return next();
+    if (!res.ok) return slugFallback(slug, rawUrl);
 
     const json = await res.json();
     const article = json.data ?? json;
@@ -73,7 +77,6 @@ async function articleMeta(request: Request) {
     const rawTitle = article.title ? `${article.title} — Boa Tarde MT` : 'Boa Tarde MT';
     const rawDescription = article.excerpt || 'Portal de notícias de Mato Grosso.';
     const rawImage = article.coverImage || DEFAULT_IMAGE;
-    const rawUrl = `${SITE_URL}/article/${slug}`;
     const bodyText = stripTags(article.content || article.body || '');
     const published = article.publishedAt || article.createdAt || '';
     const modified = article.updatedAt || published;
@@ -139,8 +142,44 @@ ${bodyText ? `<p>${esc(bodyText)}</p>` : ''}
       },
     });
   } catch {
-    return next();
+    return slugFallback(slug, rawUrl);
   }
+}
+
+// When the API is unreachable/slow, serve a minimal page with a title derived
+// from the URL slug so bots don't index the generic site title.
+function slugFallback(slug: string, rawUrl: string): Response {
+  // Social bots (WhatsApp, Telegram, etc.) get a fast stub; search bots also
+  // benefit vs. falling through to the SPA (which has no SSR title either).
+  const derivedTitle = `${titleCaseSlug(slug)} — Boa Tarde MT`;
+  const html = `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>${esc(derivedTitle)}</title>
+<meta name="description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta property="og:type" content="article"/>
+<meta property="og:site_name" content="Boa Tarde MT"/>
+<meta property="og:title" content="${esc(derivedTitle)}"/>
+<meta property="og:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta property="og:url" content="${esc(rawUrl)}"/>
+<meta property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
+<link rel="canonical" href="${esc(rawUrl)}"/>
+</head>
+<body>
+<h1>${esc(derivedTitle)}</h1>
+<p>${esc(SITE_DESCRIPTION)}</p>
+<a href="${esc(rawUrl)}">${esc(rawUrl)}</a>
+</body>
+</html>`;
+  // Short cache — lets Googlebot re-fetch later when the API recovers.
+  return new Response(html, {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 's-maxage=30, stale-while-revalidate=10',
+    },
+  });
 }
 
 // --- Listing pages pre-render for search bots ----------------------------
