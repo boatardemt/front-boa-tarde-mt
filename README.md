@@ -13,7 +13,7 @@ Portal de n o t í c i a s de Mato Grosso. React 19 + Typ eS cr ipt + V  i t e +
 | Rotea mento | Re act R out er v7 |
 | Data f etch ing | Tan St ack R e act Query v5 |
 | HTTP | Axios  |
-| Animações | Mot ion (Fra mer) |
+| Anima ções | Mot ion (Fra mer) |
 | SEO | react -helmet -async |
 | Analytics | V e r c e l Anal y t i c s + Google Analytics 4 |
 | Deploy | Vercel |
