@@ -12,13 +12,14 @@ import { imgSrc } from '../lib/imgUtils';
 import { useConfig } from '../lib/configService';
 import { parseRolePermissions, canAccess, Feature, DEFAULT_ROLE_PERMISSIONS, FEATURE_LABELS, ALL_FEATURES, normalizeRole, KNOWN_ROLES } from '../lib/permissions';
 import { extractApiError, getStatus } from '../lib/apiError';
-import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag, Users, Shield, Lock, Key, AlertTriangle, Image as ImageIcon } from 'lucide-react';
+import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag, Users, Shield, Lock, Key, AlertTriangle, Image as ImageIcon, HardDrive } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import AdminCategories from './AdminCategories';
 import AdminHomeLayout from './AdminHomeLayout';
 import AdminListings from './AdminListings';
 import AdminBanners from './AdminBanners';
+import AdminImages from './AdminImages';
 import { useAuth } from '../lib/AuthContext';
 import toast from 'react-hot-toast';
 
@@ -560,7 +561,7 @@ export default function AdminDashboard() {
     getUsers().then(setUsers).catch(console.error);
   }, []);
   
-  const [activeTab, setActiveTab] = useState<'news' | 'categories' | 'layout' | 'listings' | 'banners' | 'users' | 'permissions'>('news');
+  const [activeTab, setActiveTab] = useState<'news' | 'categories' | 'layout' | 'listings' | 'banners' | 'users' | 'images' | 'permissions'>('news');
 
   // Se entrou em "permissions" e não é admin, força sair (somente essa aba é hardcoded admin-only).
   useEffect(() => {
@@ -1050,6 +1051,7 @@ export default function AdminDashboard() {
               { key: 'listings' as const, label: 'Anúncios de Vendas', prefix: '', Icon: ShoppingBag, feature: 'listings' as Feature },
               { key: 'banners' as const, label: 'Banners', prefix: '', Icon: ImageIcon, feature: 'banners' as Feature },
               { key: 'users' as const, label: 'Usuários', prefix: '', Icon: Users, feature: 'users' as Feature },
+              { key: 'images' as const, label: 'Storage', prefix: '', Icon: HardDrive, feature: 'banners' as Feature },
             ]).map(({ key, label, prefix, Icon, feature }) => {
               const allowed = can(feature);
               const isActive = activeTab === key;
@@ -1136,6 +1138,10 @@ export default function AdminDashboard() {
         can('users') ? (
           <UsersPanel currentUserId={user?.id} currentUserRole={user?.role} />
         ) : <NoPermissionPanel feature="users" />
+      ) : activeTab === 'images' ? (
+        can('banners') ? (
+          <AdminImages />
+        ) : <NoPermissionPanel feature="banners" />
       ) : !can('news') ? (
         <NoPermissionPanel feature="news" />
       ) : (
