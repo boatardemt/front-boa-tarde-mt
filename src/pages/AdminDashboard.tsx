@@ -1051,7 +1051,7 @@ export default function AdminDashboard() {
               { key: 'listings' as const, label: 'Anúncios de Vendas', prefix: '', Icon: ShoppingBag, feature: 'listings' as Feature },
               { key: 'banners' as const, label: 'Banners', prefix: '', Icon: ImageIcon, feature: 'banners' as Feature },
               { key: 'users' as const, label: 'Usuários', prefix: '', Icon: Users, feature: 'users' as Feature },
-              { key: 'images' as const, label: 'Storage', prefix: '', Icon: HardDrive, feature: 'banners' as Feature },
+              { key: 'images' as const, label: 'Storage', prefix: '', Icon: HardDrive, feature: 'storage' as Feature },
             ]).map(({ key, label, prefix, Icon, feature }) => {
               const allowed = can(feature);
               const isActive = activeTab === key;
@@ -1139,9 +1139,9 @@ export default function AdminDashboard() {
           <UsersPanel currentUserId={user?.id} currentUserRole={user?.role} />
         ) : <NoPermissionPanel feature="users" />
       ) : activeTab === 'images' ? (
-        can('banners') ? (
+        can('storage') ? (
           <AdminImages />
-        ) : <NoPermissionPanel feature="banners" />
+        ) : <NoPermissionPanel feature="storage" />
       ) : !can('news') ? (
         <NoPermissionPanel feature="news" />
       ) : (
