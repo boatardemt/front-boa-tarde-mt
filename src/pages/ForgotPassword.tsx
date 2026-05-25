@@ -10,15 +10,16 @@ function UseCodeForm({ onBack }: { onBack: () => void }) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = code.trim();
-    if (!trimmed) { setError('Cole ou digite o código recebido por e-mail.'); return; }
-    navigate(`/reset-password?token=${encodeURIComponent(trimmed)}`);
+    const trimmed = code.trim().toUpperCase();
+    if (!trimmed) { setError('Digite o código de 8 caracteres recebido por e-mail.'); return; }
+    navigate(`/reset-password?code=${encodeURIComponent(trimmed)}`);
   };
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-[#313131] text-center">
-        Cole o código (token) que está no link do e-mail recebido.
+        Digite o código de <strong>8 caracteres</strong> exibido no e-mail recebido
+        (ex.: <span className="font-mono">A7K2XP91</span>).
       </p>
       {error && <div className="rounded bg-red-100 p-3 text-sm text-red-600">{error}</div>}
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -27,10 +28,11 @@ function UseCodeForm({ onBack }: { onBack: () => void }) {
           <input
             type="text"
             autoFocus
+            maxLength={8}
             value={code}
-            onChange={e => { setCode(e.target.value); setError(''); }}
-            className="w-full rounded-md border border-border bg-background px-4 py-2 font-mono text-sm focus:border-primary focus:outline-none"
-            placeholder="Cole o código aqui..."
+            onChange={e => { setCode(e.target.value.toUpperCase()); setError(''); }}
+            className="w-full rounded-md border border-border bg-background px-4 py-2 font-mono text-lg tracking-widest text-center uppercase focus:border-primary focus:outline-none"
+            placeholder="A7K2XP91"
           />
         </div>
         <button

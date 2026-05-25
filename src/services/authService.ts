@@ -77,8 +77,11 @@ export async function forgotPassword(email: string): Promise<void> {
   await apiClient.post('/auth/forgot-password', { email });
 }
 
-export async function resetPassword(token: string, newPassword: string): Promise<void> {
-  await apiClient.post('/auth/reset-password', { token, newPassword });
+export async function resetPassword(
+  credential: { token?: string; code?: string },
+  newPassword: string,
+): Promise<void> {
+  await apiClient.post('/auth/reset-password', { ...credential, newPassword });
 }
 
 export async function createUser(data: { name: string; email: string; password: string; role: string }): Promise<User> {

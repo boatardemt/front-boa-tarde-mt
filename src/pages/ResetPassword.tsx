@@ -7,6 +7,8 @@ import toast from 'react-hot-toast';
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
+  const code  = searchParams.get('code')  || '';
+  const credential = code ? { code } : token ? { token } : null;
   const navigate = useNavigate();
 
   const [password, setPassword] = useState('');
@@ -14,7 +16,7 @@ export default function ResetPassword() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  if (!token) {
+  if (!credential) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center py-12">
         <div className="w-full max-w-md rounded-lg border border-border bg-surface p-8 shadow-lg text-center flex flex-col gap-4">
@@ -37,12 +39,12 @@ export default function ResetPassword() {
     if (password !== confirm) { setError('As senhas não coincidem.'); return; }
     setLoading(true);
     try {
-      await resetPassword(token, password);
+      await resetPassword(credential, password);
       toast.success('Senha redefinida com sucesso!');
       setTimeout(() => navigate('/admin'), 1500);
     } catch (err: any) {
       const status = err?.response?.status;
-      setError(status === 400 ? 'Link inválido ou expirado. Solicite um novo.' : 'Erro ao redefinir senha. Tente novamente.');
+      setError(status === 400 ? 'Código inválido ou expirado. Solicite um novo.' : 'Erro ao redefinir senha. Tente novamente.');
     } finally {
       setLoading(false);
     }
