@@ -23,7 +23,7 @@ Portal de n o t í c i a s de Mato Grosso. React 19 + Typ eS cr ipt + V  i t e +
 ## Pré-requisitos
 
 - Node.js 20+
-- Backend Go rodando (ver repositório do servidor)
+- Backend Go rodando (ver repositório do servidor )
 
 ---
 
