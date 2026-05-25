@@ -78,7 +78,9 @@ function LogoPanel() {
       .then(data => {
         const d = data?.data ?? data;
         if (d?.logoDesktop) setLogoDesktop(d.logoDesktop);
+        else if (d?.siteLogo) setLogoDesktop(d.siteLogo);
         if (d?.logoMobile) setLogoMobile(d.logoMobile);
+        else if (d?.logoMobile === undefined && d?.siteLogo) setLogoMobile(d.siteLogo);
       })
       .catch(() => {});
   }, []);
@@ -90,7 +92,7 @@ function LogoPanel() {
       const res = await fetch('/api/admin/config', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ logoDesktop, logoMobile }),
+        body: JSON.stringify({ logoDesktop, logoMobile, siteLogo: logoDesktop }),
       });
       if (!res.ok) throw new Error('save failed');
       queryClient.invalidateQueries({ queryKey: ['config'] });
