@@ -19,7 +19,10 @@ export default defineConfig(({mode}) => {
       hmr: process.env.DISABLE_HMR !== 'true'
     },
     build: {
-      sourcemap: false,
+      // 'hidden' emits .map files but does not append the sourceMappingURL
+      // comment to the bundles. DevTools and Sentry/Lighthouse fetch maps by
+      // predictable filename without exposing the comment to end users.
+      sourcemap: 'hidden',
       cssCodeSplit: true,
       rollupOptions: {
         output: {
