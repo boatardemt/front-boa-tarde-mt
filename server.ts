@@ -2,6 +2,7 @@ import express from "express";
 import { createServer as createViteServer } from "vite";
 import { createProxyMiddleware } from "http-proxy-middleware";
 import path from "path";
+import fs from "fs";
 import dotenv from "dotenv";
 import https from "https";
 import http from "http";
@@ -29,7 +30,7 @@ async function startServer() {
   function fetchJSON(url: string): Promise<any> {
     return new Promise((resolve, reject) => {
       const lib = url.startsWith('https') ? https : http;
-      lib.get(url, { headers: { 'ngrok-skip-browser-warning': 'true' } }, (res) => {
+      lib.get(url, (res) => {
         let body = '';
         res.setEncoding('utf8');
         res.on('data', chunk => { body += chunk; });
@@ -48,6 +49,33 @@ async function startServer() {
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&apos;');
   }
+
+  function stripTags(html: string): string {
+    return String(html)
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 5000);
+  }
+
+  function decodeEntities(s: string): string {
+    return String(s)
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'")
+      .replace(/&#39;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function jsonLdScript(obj: unknown): string {
+    return JSON.stringify(obj).replace(/</g, '\\u003c');
+  }
+
+  const DEFAULT_IMAGE = process.env.VITE_DEFAULT_IMAGE || 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp';
 
   const STATIC_URLS = [
     { loc: `${SITE_URL}/`, priority: '1.0', changefreq: 'hourly' },
@@ -99,7 +127,8 @@ async function startServer() {
         changefreq: 'daily',
       }));
 
-    const allUrls = [...STATIC_URLS, ...categoryUrls, ...articleUrls];
+    const staticUrlsWithLastmod = STATIC_URLS.map(u => ({ ...u, lastmod: today }));
+    const allUrls = [...staticUrlsWithLastmod, ...categoryUrls, ...articleUrls];
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -115,15 +144,23 @@ ${allUrls.map(renderUrl).join('\n')}
   app.get('/sitemap-news.xml', async (_req, res) => {
     let articles: any[] = [];
     try {
-      const data = await fetchJSON(`${targetHost}/api/sitemap/articles`);
+      // /api/articles is required (not /api/sitemap/articles) because
+      // <news:title> is mandatory and only the full endpoint returns title.
+      const data = await fetchJSON(`${targetHost}/api/articles?limit=100&status=published`);
       articles = Array.isArray(data) ? data : (data?.data || []);
     } catch { /* return empty news sitemap */ }
 
     const cutoff = Date.now() - 48 * 60 * 60 * 1000;
-    const recent = articles.filter((a: any) => {
-      const t = Date.parse(a.publishedAt || a.createdAt || '');
-      return Number.isFinite(t) && t >= cutoff;
-    });
+    const recent = articles
+      .filter((a: any) => {
+        const t = Date.parse(a.publishedAt || a.createdAt || '');
+        return Number.isFinite(t) && t >= cutoff;
+      })
+      .sort((a: any, b: any) => {
+        const tb = Date.parse(b.publishedAt || b.createdAt || '');
+        const ta = Date.parse(a.publishedAt || a.createdAt || '');
+        return tb - ta;
+      });
 
     const items = recent.map((a: any) => {
       const pubDate = (a.publishedAt || a.createdAt || new Date().toISOString());
@@ -187,7 +224,6 @@ ${items}
     pathRewrite: { '^/': '/api/' },
     on: {
       proxyReq: (proxyReq, req) => {
-        proxyReq.setHeader('ngrok-skip-browser-warning', 'true');
         console.log(`[proxy] ${req.method} ${proxyReq.path}`);
       },
       proxyRes: (proxyRes, req, res) => {
@@ -200,14 +236,132 @@ ${items}
     followRedirects: false,
   }));
 
-  if (process.env.NODE_ENV !== "production") {
-    const vite = await createViteServer({
+  const isDev = process.env.NODE_ENV !== "production";
+  const distPath = path.join(process.cwd(), 'dist');
+
+  // In dev we let Vite transform the shell so HMR + React refresh still work.
+  // In prod we read the built shell once.
+  let viteServer: Awaited<ReturnType<typeof createViteServer>> | null = null;
+  let prodShell: string | null = null;
+  if (isDev) {
+    viteServer = await createViteServer({
       server: { middlewareMode: true },
-      appType: "spa",
+      appType: "custom",
     });
-    app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
+    prodShell = fs.readFileSync(path.join(distPath, 'index.html'), 'utf8');
+  }
+
+  async function getShell(url: string): Promise<string> {
+    if (isDev) {
+      const raw = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+      return viteServer!.transformIndexHtml(url, raw);
+    }
+    return prodShell!;
+  }
+
+  // SSR article meta — unified for crawlers + real users, mirrors middleware.ts
+  app.get('/article/:slug', async (req, res, next) => {
+    try {
+      const rawSlug = req.params.slug;
+      const slug = decodeURIComponent(rawSlug);
+      const rawUrl = `${SITE_URL}/article/${rawSlug}`;
+
+      const article = await fetchJSON(`${targetHost}/api/articles/${encodeURIComponent(slug)}`)
+        .then((j: any) => j?.data ?? j)
+        .catch(() => null);
+
+      if (!article || !article.title) {
+        // Fall through to SPA shell — React will handle 404.
+        return next();
+      }
+
+      const rawTitle = `${article.title} — Boa Tarde MT`;
+      const rawDescription = article.excerpt || 'Portal de notícias de Mato Grosso.';
+      const rawImage = article.coverImage || DEFAULT_IMAGE;
+      const bodyText = decodeEntities(stripTags(article.content || article.body || ''));
+      const published = article.publishedAt || article.createdAt || '';
+      const modified = article.updatedAt || published;
+      const authorName = article.author?.name || article.authorName || 'Boa Tarde MT';
+      const authorSlug = article.author?.slug || 'luizao';
+      const categoryName = article.category?.name || article.category?.label || 'Notícias';
+      const keywordList = Array.isArray(article.tags)
+        ? article.tags.map((t: any) => (typeof t === 'string' ? t : t?.name)).filter(Boolean)
+        : [];
+      const wordCount = bodyText ? bodyText.split(/\s+/).filter(Boolean).length : 0;
+
+      const jsonLd: Record<string, unknown> = {
+        '@context': 'https://schema.org',
+        '@type': 'NewsArticle',
+        '@id': `${rawUrl}#article`,
+        mainEntityOfPage: { '@type': 'WebPage', '@id': rawUrl },
+        headline: article.title,
+        description: rawDescription,
+        image: article.coverImage ? [article.coverImage] : [DEFAULT_IMAGE],
+        thumbnailUrl: rawImage,
+        datePublished: published,
+        dateModified: modified,
+        author: [{ '@type': 'Person', name: authorName, url: `${SITE_URL}/autor/${authorSlug}` }],
+        publisher: {
+          '@type': 'NewsMediaOrganization',
+          '@id': `${SITE_URL}/#organization`,
+          name: 'Boa Tarde MT',
+          logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png`, width: 512, height: 512 },
+        },
+        url: rawUrl,
+        inLanguage: 'pt-BR',
+        isAccessibleForFree: true,
+        articleSection: categoryName,
+      };
+      if (keywordList.length > 0) jsonLd.keywords = keywordList.join(', ');
+      if (wordCount > 0) jsonLd.wordCount = wordCount;
+
+      // data-ssr="1" lets main.tsx strip SSR tags before react-helmet-async
+      // mounts (avoids duplicate <title>, canonical, and NewsArticle blocks).
+      const dynamicHead = `<title data-ssr="1">${escapeXml(rawTitle)}</title>
+<meta data-ssr="1" name="description" content="${escapeXml(rawDescription)}"/>
+<meta data-ssr="1" property="og:type" content="article"/>
+<meta data-ssr="1" property="og:site_name" content="Boa Tarde MT"/>
+<meta data-ssr="1" property="og:title" content="${escapeXml(rawTitle)}"/>
+<meta data-ssr="1" property="og:description" content="${escapeXml(rawDescription)}"/>
+<meta data-ssr="1" property="og:url" content="${escapeXml(rawUrl)}"/>
+<meta data-ssr="1" property="og:image" content="${escapeXml(rawImage)}"/>
+<meta data-ssr="1" property="og:image:width" content="1200"/>
+<meta data-ssr="1" property="og:image:height" content="630"/>
+<meta data-ssr="1" name="twitter:card" content="summary_large_image"/>
+<meta data-ssr="1" name="twitter:title" content="${escapeXml(rawTitle)}"/>
+<meta data-ssr="1" name="twitter:description" content="${escapeXml(rawDescription)}"/>
+<meta data-ssr="1" name="twitter:image" content="${escapeXml(rawImage)}"/>
+<link data-ssr="1" rel="canonical" href="${escapeXml(rawUrl)}"/>
+<script data-ssr="1" type="application/ld+json">${jsonLdScript(jsonLd)}</script>`;
+
+      const ssrBody = `<article data-ssr="article">
+<h1>${escapeXml(article.title)}</h1>
+<p>Por ${escapeXml(authorName)}${published ? ` — <time datetime="${escapeXml(published)}">${escapeXml(published.split('T')[0])}</time>` : ''}</p>
+<p>${escapeXml(rawDescription)}</p>
+${bodyText ? `<p>${escapeXml(bodyText)}</p>` : ''}
+</article>`;
+
+      let shell = await getShell(req.originalUrl);
+      shell = shell
+        .replace(/<title>[^<]*<\/title>/i, '')
+        .replace(/<!--[\s\S]*?-->/g, m => (m.includes('Primary meta') ? '' : m))
+        .replace(/<\/head>/i, `${dynamicHead}\n</head>`)
+        .replace(/<div id="root"><\/div>/i, `<div id="root">${ssrBody}</div>`);
+
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=60');
+      res.setHeader('Vary', 'User-Agent');
+      res.send(shell);
+    } catch (err) {
+      console.error('[article-ssr] error', err);
+      next();
+    }
+  });
+
+  if (isDev) {
+    app.use(viteServer!.middlewares);
+  } else {
     app.use(express.static(distPath));
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api')) return next();

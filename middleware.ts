@@ -55,43 +55,65 @@ export default async function middleware(request: Request) {
 
 async function articleMeta(request: Request) {
   const ua = request.headers.get('user-agent') || '';
-  if (!SOCIAL_BOT_UA.test(ua) && !SEARCH_BOT_UA.test(ua)) return next();
+  const isCrawler = SOCIAL_BOT_UA.test(ua) || SEARCH_BOT_UA.test(ua);
 
   // Decode any percent-encoded chars in the slug before re-encoding for the API
   // so we never double-encode (e.g. %C3%A1 → á → %C3%A1, not %25C3%25A1).
-  const rawSlug = new URL(request.url).pathname.replace(/^\/article\//, '');
+  const reqUrl = new URL(request.url);
+  const rawSlug = reqUrl.pathname.replace(/^\/article\//, '');
   if (!rawSlug) return next();
   const slug = decodeURIComponent(rawSlug);
   const rawUrl = `${SITE_URL}/article/${rawSlug}`;
 
   try {
-    const res = await fetch(`${API_BASE}/articles/${encodeURIComponent(slug)}`, {
-      headers: { 'ngrok-skip-browser-warning': 'true' },
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!res.ok) return slugFallback(slug, rawUrl);
+    // Fetch article + SPA shell in parallel. Shell is the built index.html
+    // served by Vercel static; we splice dynamic head + SSR body into it so
+    // bots AND real users get the same SEO-correct HTML (no cloaking) and
+    // the React app can hydrate on top of the SSR content.
+    const [articleRes, shellRes] = await Promise.all([
+      fetch(`${API_BASE}/articles/${encodeURIComponent(slug)}`, {
+        signal: AbortSignal.timeout(6000),
+      }),
+      fetch(`${reqUrl.origin}/index.html`, {
+        signal: AbortSignal.timeout(3000),
+      }).catch(() => null),
+    ]);
+    if (!articleRes.ok) return slugFallback(slug, rawUrl);
 
-    const json = await res.json();
+    const json = await articleRes.json();
     const article = json.data ?? json;
 
     const rawTitle = article.title ? `${article.title} — Boa Tarde MT` : 'Boa Tarde MT';
     const rawDescription = article.excerpt || 'Portal de notícias de Mato Grosso.';
     const rawImage = article.coverImage || DEFAULT_IMAGE;
-    const bodyText = stripTags(article.content || article.body || '');
+    const bodyText = decodeEntities(stripTags(article.content || article.body || ''));
     const published = article.publishedAt || article.createdAt || '';
     const modified = article.updatedAt || published;
     const authorName = article.author?.name || article.authorName || 'Boa Tarde MT';
 
-    const jsonLd = {
+    const authorSlug = article.author?.slug || 'luizao';
+    const categoryName = article.category?.name || article.category?.label || 'Notícias';
+    const keywordList = Array.isArray(article.tags)
+      ? article.tags.map((t: any) => (typeof t === 'string' ? t : t?.name)).filter(Boolean)
+      : [];
+    const wordCount = bodyText ? bodyText.split(/\s+/).filter(Boolean).length : 0;
+
+    const jsonLd: Record<string, unknown> = {
       '@context': 'https://schema.org',
       '@type': 'NewsArticle',
+      '@id': `${rawUrl}#article`,
       mainEntityOfPage: { '@type': 'WebPage', '@id': rawUrl },
       headline: article.title || 'Boa Tarde MT',
       description: rawDescription,
       image: article.coverImage ? [article.coverImage] : [DEFAULT_IMAGE],
+      thumbnailUrl: rawImage,
       datePublished: published,
       dateModified: modified,
-      author: [{ '@type': 'Person', name: authorName }],
+      author: [{
+        '@type': 'Person',
+        name: authorName,
+        url: `${SITE_URL}/autor/${authorSlug}`,
+      }],
       publisher: {
         '@type': 'NewsMediaOrganization',
         '@id': `${SITE_URL}/#organization`,
@@ -100,45 +122,78 @@ async function articleMeta(request: Request) {
       },
       url: rawUrl,
       inLanguage: 'pt-BR',
+      isAccessibleForFree: true,
+      articleSection: categoryName,
     };
+    if (keywordList.length > 0) jsonLd.keywords = keywordList.join(', ');
+    if (wordCount > 0) jsonLd.wordCount = wordCount;
 
-    const html = `<!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>${esc(rawTitle)}</title>
-<meta name="description" content="${esc(rawDescription)}"/>
-<meta property="og:type" content="article"/>
-<meta property="og:site_name" content="Boa Tarde MT"/>
-<meta property="og:title" content="${esc(rawTitle)}"/>
-<meta property="og:description" content="${esc(rawDescription)}"/>
-<meta property="og:url" content="${esc(rawUrl)}"/>
-<meta property="og:image" content="${esc(rawImage)}"/>
-<meta property="og:image:width" content="1200"/>
-<meta property="og:image:height" content="630"/>
-<meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="${esc(rawTitle)}"/>
-<meta name="twitter:description" content="${esc(rawDescription)}"/>
-<meta name="twitter:image" content="${esc(rawImage)}"/>
-<link rel="canonical" href="${esc(rawUrl)}"/>
-<script type="application/ld+json">${jsonLdScript(jsonLd)}</script>
-</head>
-<body>
-<article>
+    // Every tag is marked data-ssr="1" so main.tsx can strip them before
+    // react-helmet-async mounts. Without this, the head ends up with two
+    // <title>s, two canonicals, and two NewsArticle JSON-LD blocks (one from
+    // SSR, one from Helmet) which confuses crawlers.
+    const dynamicHead = `<title data-ssr="1">${esc(rawTitle)}</title>
+<meta data-ssr="1" name="description" content="${esc(rawDescription)}"/>
+<meta data-ssr="1" property="og:type" content="article"/>
+<meta data-ssr="1" property="og:site_name" content="Boa Tarde MT"/>
+<meta data-ssr="1" property="og:title" content="${esc(rawTitle)}"/>
+<meta data-ssr="1" property="og:description" content="${esc(rawDescription)}"/>
+<meta data-ssr="1" property="og:url" content="${esc(rawUrl)}"/>
+<meta data-ssr="1" property="og:image" content="${esc(rawImage)}"/>
+<meta data-ssr="1" property="og:image:width" content="1200"/>
+<meta data-ssr="1" property="og:image:height" content="630"/>
+<meta data-ssr="1" name="twitter:card" content="summary_large_image"/>
+<meta data-ssr="1" name="twitter:title" content="${esc(rawTitle)}"/>
+<meta data-ssr="1" name="twitter:description" content="${esc(rawDescription)}"/>
+<meta data-ssr="1" name="twitter:image" content="${esc(rawImage)}"/>
+<link data-ssr="1" rel="canonical" href="${esc(rawUrl)}"/>
+<script data-ssr="1" type="application/ld+json">${jsonLdScript(jsonLd)}</script>`;
+
+    const ssrBody = `<article data-ssr="article">
 <h1>${esc(article.title || 'Boa Tarde MT')}</h1>
 <p>Por ${esc(authorName)}${published ? ` — <time datetime="${esc(published)}">${esc(published.split('T')[0])}</time>` : ''}</p>
 <p>${esc(rawDescription)}</p>
 ${bodyText ? `<p>${esc(bodyText)}</p>` : ''}
-</article>
-<a href="${esc(rawUrl)}">${esc(rawUrl)}</a>
+</article>`;
+
+    const shellText = shellRes && shellRes.ok ? await shellRes.text() : '';
+
+    let html: string;
+    if (shellText) {
+      // Inject dynamic head before existing static <title> (overrides it),
+      // and seed SSR content inside <div id="root"> so React hydrates over it.
+      html = shellText
+        // Strip static title so dynamic one wins
+        .replace(/<title>[^<]*<\/title>/i, '')
+        // Strip the static SPA-only comment fallback if present
+        .replace(/<!--[\s\S]*?-->/g, m => (m.includes('Primary meta') ? '' : m))
+        // Inject dynamic head just before </head>
+        .replace(/<\/head>/i, `${dynamicHead}\n</head>`)
+        // Seed SSR body inside #root
+        .replace(/<div id="root"><\/div>/i, `<div id="root">${ssrBody}</div>`);
+    } else {
+      // Shell fetch failed — serve standalone HTML so at least the bot gets
+      // a fully-rendered article. Real users may see a non-interactive page
+      // but this is the fail-safe path.
+      html = `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+${dynamicHead}
+</head>
+<body>
+<div id="root">${ssrBody}</div>
 </body>
 </html>`;
+    }
 
     return new Response(html, {
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 's-maxage=300, stale-while-revalidate=60',
+        'Vary': 'User-Agent',
+        'X-SSR-Source': isCrawler ? 'crawler' : 'user',
       },
     });
   } catch {
@@ -178,6 +233,7 @@ function slugFallback(slug: string, rawUrl: string): Response {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 's-maxage=30, stale-while-revalidate=10',
+      'Vary': 'User-Agent',
     },
   });
 }
@@ -253,6 +309,7 @@ ${articleLinks ? `<ul>\n${articleLinks}\n</ul>` : ''}
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 's-maxage=120, stale-while-revalidate=60',
+      'Vary': 'User-Agent',
     },
   });
 }
@@ -306,6 +363,7 @@ async function genericMeta(request: Request) {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 's-maxage=300, stale-while-revalidate=60',
+      'Vary': 'User-Agent',
     },
   });
 }
@@ -314,7 +372,6 @@ async function genericMeta(request: Request) {
 
 async function fetchJSON(url: string): Promise<any> {
   const res = await fetch(url, {
-    headers: { 'ngrok-skip-browser-warning': 'true' },
     signal: AbortSignal.timeout(4000),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -374,7 +431,8 @@ async function buildSitemap(): Promise<Response> {
       changefreq: 'daily',
     }));
 
-  const allUrls = [...STATIC_URLS, ...categoryUrls, ...articleUrls];
+  const staticUrlsWithLastmod = STATIC_URLS.map(u => ({ ...u, lastmod: today }));
+  const allUrls = [...staticUrlsWithLastmod, ...categoryUrls, ...articleUrls];
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -399,10 +457,16 @@ async function buildNewsSitemap(): Promise<Response> {
   } catch { /* return empty news sitemap */ }
 
   const cutoff = Date.now() - 48 * 60 * 60 * 1000;
-  const recent = articles.filter((a: any) => {
-    const t = Date.parse(a.publishedAt || a.createdAt || '');
-    return Number.isFinite(t) && t >= cutoff;
-  });
+  const recent = articles
+    .filter((a: any) => {
+      const t = Date.parse(a.publishedAt || a.createdAt || '');
+      return Number.isFinite(t) && t >= cutoff;
+    })
+    .sort((a: any, b: any) => {
+      const tb = Date.parse(b.publishedAt || b.createdAt || '');
+      const ta = Date.parse(a.publishedAt || a.createdAt || '');
+      return tb - ta;
+    });
 
   const items = recent.map((a: any) => {
     const pubDate = a.publishedAt || a.createdAt || new Date().toISOString();
@@ -452,6 +516,21 @@ function stripTags(html: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 5000);
+}
+
+// Decode HTML entities so esc() does not double-escape (e.g. &nbsp; -> ' '
+// instead of being preserved as &amp;nbsp; in the indexed output).
+function decodeEntities(s: string): string {
+  return String(s)
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 // Title-case a URL slug, e.g. "meio-ambiente" -> "Meio Ambiente".

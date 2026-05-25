@@ -1,0 +1,203 @@
+# Backend SEO Tasks — api.boatardemt.com
+
+Tasks for the Railway backend repo (separate from this frontend repo).
+Frontend SEO refactor was completed in this PR; these are the matching
+backend-side changes needed to fully fix Google indexing of individual
+articles.
+
+Stack: Railway (region `us-east4-eqdc4a`), Cloudflare passthrough for WAF
+(no API caching at the edge).
+
+## Priority 1 — Root-cause fixes
+
+### 1. `GET /api/articles/:slug` — return `contentText` plain text
+
+**Problem:** the response field `content` is HTML with entities already
+encoded (e.g. `&nbsp;`, `&amp;`). The frontend SSR pipeline calls
+`stripTags()` then re-escapes for safe HTML embedding, which produces
+`&amp;nbsp;` in the indexed text. Google indexes garbage instead of words.
+
+**Fix:** in addition to `content`, return a sibling `contentText` field
+containing plain text (no tags, no entities). The frontend will consume it
+directly without needing to strip/decode.
+
+```json
+{
+  "id": "...",
+  "title": "...",
+  "content": "<p>HTML body, can keep entities</p>",
+  "contentText": "plain text body, no tags, no entities, ready for SSR/OG/RSS"
+}
+```
+
+Frontend will switch to `article.contentText ?? stripAndDecode(article.content)`
+in `middleware.ts:80` and `server.ts:/article/:slug` once this ships.
+
+### 2. `POST` IndexNow on publish (webhook)
+
+**Problem:** new articles are only submitted to IndexNow via an hourly cron
+(`scripts/indexnow-submit.mjs`). For a news site, sub-minute latency to Bing
+and other IndexNow consumers matters.
+
+**Fix:** when an article status transitions to `published` (insert or
+update), fire-and-forget:
+
+```ts
+async function pingIndexNow(slug: string) {
+  const url = `https://www.boatardemt.com/article/${slug}`;
+  const key = process.env.INDEXNOW_KEY!;
+  await fetch('https://api.indexnow.org/indexnow', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      host: 'www.boatardemt.com',
+      key,
+      keyLocation: `https://www.boatardemt.com/${key}.txt`,
+      urlList: [url],
+    }),
+  }).catch(err => console.error('IndexNow ping failed', err));
+}
+```
+
+Do not block the publish request on this call.
+
+## Priority 2 — Performance and scale
+
+### 3. `GET /api/sitemap/articles?page=N&limit=1000` — paginate
+
+**Problem:** today the endpoint returns all articles in one payload. Will
+become a bottleneck past ~10k articles.
+
+**Fix:** add `page` and `limit` query params. Response shape:
+
+```json
+{
+  "data": [{ "slug": "...", "publishedAt": "...", "updatedAt": "..." }],
+  "total": 12345,
+  "page": 1,
+  "totalPages": 13
+}
+```
+
+Frontend `middleware.ts:buildSitemap` will iterate pages and emit a sitemap
+index when `totalPages > 1`.
+
+### 4. `GET /api/articles/recent?since=ISO_DATE` — incremental fetch
+
+**Problem:** the news sitemap (last 48h) and IndexNow batch both fetch
+the full last-100 articles list and filter client-side. Wasteful at scale.
+
+**Fix:** new endpoint that returns only articles with
+`publishedAt >= since`, sorted desc by `publishedAt`. Cap at 100 results.
+
+### 5. Cache headers on `GET /api/articles/:slug`
+
+**Problem:** the article endpoint does not set cache headers, so the Vercel
+edge cannot short-circuit repeated hits.
+
+**Fix:** add per-article cache headers:
+
+```
+Cache-Control: public, s-maxage=60, stale-while-revalidate=30
+ETag: "<hash-of-updatedAt>"
+Last-Modified: <updatedAt as HTTP date>
+```
+
+Respect `If-None-Match` / `If-Modified-Since` and return `304 Not Modified`
+when applicable.
+
+## Priority 3 — Google News + reach
+
+### 6. `GET /api/feed.rss` — RSS 2.0 feed
+
+**Why:** Google News Publisher Center accepts RSS in addition to news
+sitemap. Some aggregators only consume RSS. Existing `/api/feed` returns
+JSON only.
+
+**Spec:** RSS 2.0 with full item content. Include `<media:content>` for
+cover image (extension `xmlns:media="http://search.yahoo.com/mrss/"`).
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Boa Tarde MT</title>
+    <link>https://www.boatardemt.com</link>
+    <description>Portal de notícias de Mato Grosso</description>
+    <language>pt-BR</language>
+    <lastBuildDate><!-- now in RFC822 --></lastBuildDate>
+    <item>
+      <title>Article title</title>
+      <link>https://www.boatardemt.com/article/slug</link>
+      <pubDate><!-- publishedAt RFC822 --></pubDate>
+      <description><!-- excerpt or contentText slice --></description>
+      <guid isPermaLink="true">https://www.boatardemt.com/article/slug</guid>
+      <media:content url="https://images.boatardemt.com/..." medium="image"/>
+    </item>
+  </channel>
+</rss>
+```
+
+Cap at 50 most recent articles. Set `Cache-Control: public, s-maxage=300`.
+
+After deploy, frontend will add:
+```html
+<link rel="alternate" type="application/rss+xml" title="Boa Tarde MT" href="/api/feed.rss"/>
+```
+in `index.html` and submit the URL to Google News Publisher Center.
+
+## Priority 4 — Cleanup
+
+### 7. Remove `ngrok-skip-browser-warning` from CORS allow-headers
+
+`access-control-allow-headers` currently includes `ngrok-skip-browser-warning`.
+Stack is Railway, ngrok was decommissioned. Header is harmless but
+misleading. Remove from the CORS response middleware.
+
+### 8. Slug stability
+
+Confirm slugs are immutable after first publish. If an editor renames an
+article title, the slug must NOT change (causes 404 on existing indexed URL).
+
+If slug rename is allowed by product, add:
+- Table `article_slug_history (old_slug PK, current_slug, created_at)`.
+- On `GET /api/articles/:slug` 404, check the table. If a current slug
+  exists, return `301 Moved Permanently` with `Location: /api/articles/{current_slug}`
+  (and frontend middleware should mirror this for `/article/{slug}` paths).
+
+## Acceptance checks
+
+Once each task ships, validate from the frontend repo with:
+
+```bash
+# Task 1 — contentText
+curl -s https://api.boatardemt.com/api/articles/<slug> | jq '.contentText // .data.contentText'
+
+# Task 3 — pagination
+curl -s 'https://api.boatardemt.com/api/sitemap/articles?page=1&limit=10' | jq '.totalPages'
+
+# Task 4 — recent
+curl -s 'https://api.boatardemt.com/api/articles/recent?since=2026-05-23T00:00:00Z' | jq '.data | length'
+
+# Task 5 — cache headers
+curl -I https://api.boatardemt.com/api/articles/<slug> | grep -E '^(Cache-Control|ETag|Last-Modified):'
+
+# Task 6 — RSS
+curl -I https://api.boatardemt.com/api/feed.rss
+curl -s https://api.boatardemt.com/api/feed.rss | head -30
+
+# Task 7 — CORS cleanup
+curl -I -X OPTIONS https://api.boatardemt.com/api/articles | grep -i access-control-allow-headers
+```
+
+## After backend ships
+
+The frontend repo owner will:
+
+1. Pull this list of acceptance checks and confirm each.
+2. Swap `middleware.ts:80` and `server.ts` SSR body to consume
+   `article.contentText` when present.
+3. Add the RSS `<link rel="alternate">` to `index.html`.
+4. Add the slug history redirect in `articleMeta()` if Task 8B was needed.
+5. Submit the RSS feed URL to Google News Publisher Center.
+6. Run the full post-deploy verification suite against production.

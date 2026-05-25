@@ -7,6 +7,7 @@ module.exports = {
         'http://localhost:4173/',
         'http://localhost:4173/all',
         'http://localhost:4173/latest',
+        'http://localhost:4173/article/erika-hilton-aciona-a-justica-e-exige-direito-de-resposta-do-sbt-apos-declaracoes-de-ratinho',
       ],
       numberOfRuns: 3,
       settings: {
