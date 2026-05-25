@@ -69,15 +69,35 @@ async function articleMeta(request: Request) {
     // Fetch article + SPA shell in parallel. Shell is the built index.html
     // served by Vercel static; we splice dynamic head + SSR body into it so
     // bots AND real users get the same SEO-correct HTML (no cloaking) and
-    // the React app can hydrate on top of the SSR content.
+    // the React app can hydrate on top of the SSR content. redirect:'manual'
+    // so the backend's 301 (when an article's slug was renamed) propagates
+    // to the user as a real 301 — preserves PageRank from the old URL.
     const [articleRes, shellRes] = await Promise.all([
       fetch(`${API_BASE}/articles/${encodeURIComponent(slug)}`, {
         signal: AbortSignal.timeout(6000),
+        redirect: 'manual',
       }),
       fetch(`${reqUrl.origin}/index.html`, {
         signal: AbortSignal.timeout(3000),
       }).catch(() => null),
     ]);
+
+    // Backend tells us this slug was renamed — forward the redirect as a
+    // /article/{new-slug} 301 so crawlers and users follow the canonical URL.
+    if (articleRes.status === 301 || articleRes.status === 308) {
+      const loc = articleRes.headers.get('location') || '';
+      const newSlug = loc.split('/').pop();
+      if (newSlug && newSlug !== rawSlug) {
+        return new Response(null, {
+          status: 301,
+          headers: {
+            'Location': `/article/${newSlug}`,
+            'Cache-Control': 's-maxage=86400',
+          },
+        });
+      }
+    }
+
     if (!articleRes.ok) return slugFallback(slug, rawUrl);
 
     const json = await articleRes.json();
@@ -86,7 +106,11 @@ async function articleMeta(request: Request) {
     const rawTitle = article.title ? `${article.title} — Boa Tarde MT` : 'Boa Tarde MT';
     const rawDescription = article.excerpt || 'Portal de notícias de Mato Grosso.';
     const rawImage = article.coverImage || DEFAULT_IMAGE;
-    const bodyText = decodeEntities(stripTags(article.content || article.body || ''));
+    // Prefer the backend's plain-text field (already stripped + entity-decoded);
+    // fall back to local sanitization if it's missing on legacy responses.
+    const bodyText = typeof article.contentText === 'string' && article.contentText.trim()
+      ? article.contentText.trim().slice(0, 5000)
+      : decodeEntities(stripTags(article.content || article.body || ''));
     const published = article.publishedAt || article.createdAt || '';
     const modified = article.updatedAt || published;
     const authorName = article.author?.name || article.authorName || 'Boa Tarde MT';
@@ -378,6 +402,25 @@ async function fetchJSON(url: string): Promise<any> {
   return res.json();
 }
 
+// /api/sitemap/articles is paginated — {data, total, page, totalPages}.
+// Iterate every page so the sitemap stays complete past the first 1000 entries.
+async function fetchAllSitemapArticles(): Promise<any[]> {
+  const limit = 1000;
+  const first = await fetchJSON(`${API_BASE}/sitemap/articles?page=1&limit=${limit}`);
+  const out: any[] = Array.isArray(first) ? first : (first?.data || []);
+  const totalPages = first?.totalPages || 1;
+  if (totalPages <= 1 || Array.isArray(first)) return out;
+  const pages = await Promise.all(
+    Array.from({ length: totalPages - 1 }, (_, i) =>
+      fetchJSON(`${API_BASE}/sitemap/articles?page=${i + 2}&limit=${limit}`)
+        .then((j: any) => j?.data || [])
+        .catch(() => [])
+    )
+  );
+  for (const page of pages) out.push(...page);
+  return out;
+}
+
 const STATIC_URLS = [
   { loc: `${SITE_URL}/`, priority: '1.0', changefreq: 'hourly' },
   { loc: `${SITE_URL}/all`, priority: '0.8', changefreq: 'daily' },
@@ -408,8 +451,7 @@ async function buildSitemap(): Promise<Response> {
   let articles: any[] = [];
   let categories: any[] = [];
   try {
-    const aData = await fetchJSON(`${API_BASE}/sitemap/articles`);
-    articles = Array.isArray(aData) ? aData : (aData?.data || []);
+    articles = await fetchAllSitemapArticles();
   } catch { /* fallback to static-only */ }
   try {
     const cData = await fetchJSON(`${API_BASE}/categories`);
@@ -448,25 +490,15 @@ ${allUrls.map(renderUrl).join('\n')}
 }
 
 async function buildNewsSitemap(): Promise<Response> {
-  // Uses /api/articles (not /api/sitemap/articles) because the Google News
-  // sitemap requires <news:title>, which only /api/articles returns.
-  let articles: any[] = [];
+  // /api/articles/recent returns only what the news sitemap needs (last 48h,
+  // sorted desc, with title) — avoids over-fetching 100 articles to filter
+  // client-side and saves the API a join.
+  const since = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+  let recent: any[] = [];
   try {
-    const data = await fetchJSON(`${API_BASE}/articles?limit=100&status=published`);
-    articles = Array.isArray(data) ? data : (data?.data || []);
+    const data = await fetchJSON(`${API_BASE}/articles/recent?since=${encodeURIComponent(since)}`);
+    recent = Array.isArray(data) ? data : (data?.data || []);
   } catch { /* return empty news sitemap */ }
-
-  const cutoff = Date.now() - 48 * 60 * 60 * 1000;
-  const recent = articles
-    .filter((a: any) => {
-      const t = Date.parse(a.publishedAt || a.createdAt || '');
-      return Number.isFinite(t) && t >= cutoff;
-    })
-    .sort((a: any, b: any) => {
-      const tb = Date.parse(b.publishedAt || b.createdAt || '');
-      const ta = Date.parse(a.publishedAt || a.createdAt || '');
-      return tb - ta;
-    });
 
   const items = recent.map((a: any) => {
     const pubDate = a.publishedAt || a.createdAt || new Date().toISOString();

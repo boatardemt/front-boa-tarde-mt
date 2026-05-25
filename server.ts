@@ -41,6 +41,49 @@ async function startServer() {
     });
   }
 
+  // Iterate /api/sitemap/articles pages — backend returns
+  // {data, total, page, totalPages}.
+  async function fetchAllSitemapArticles(): Promise<any[]> {
+    const limit = 1000;
+    const first = await fetchJSON(`${targetHost}/api/sitemap/articles?page=1&limit=${limit}`);
+    const out: any[] = Array.isArray(first) ? first : (first?.data || []);
+    const totalPages = first?.totalPages || 1;
+    if (totalPages <= 1 || Array.isArray(first)) return out;
+    for (let p = 2; p <= totalPages; p++) {
+      try {
+        const page = await fetchJSON(`${targetHost}/api/sitemap/articles?page=${p}&limit=${limit}`);
+        out.push(...(page?.data || []));
+      } catch { /* keep partial */ }
+    }
+    return out;
+  }
+
+  // Fetch /api/articles/{slug} with manual redirect handling so the backend's
+  // 301 (slug rename) propagates to the user.
+  function fetchArticleFollowingHistory(slug: string): Promise<{ status: number; location: string | null; body: any | null }> {
+    return new Promise((resolve, reject) => {
+      const url = `${targetHost}/api/articles/${encodeURIComponent(slug)}`;
+      const lib = url.startsWith('https') ? https : http;
+      const req = lib.get(url, (res) => {
+        const status = res.statusCode || 0;
+        if (status === 301 || status === 308) {
+          res.resume();
+          resolve({ status, location: res.headers.location || null, body: null });
+          return;
+        }
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', chunk => { body += chunk; });
+        res.on('end', () => {
+          try { resolve({ status, location: null, body: JSON.parse(body) }); }
+          catch { resolve({ status, location: null, body: null }); }
+        });
+      });
+      req.on('error', reject);
+      req.setTimeout(6000, () => { req.destroy(); reject(new Error('timeout')); });
+    });
+  }
+
   function escapeXml(s: string): string {
     return String(s)
       .replace(/&/g, '&amp;')
@@ -104,8 +147,7 @@ async function startServer() {
     let articles: any[] = [];
     let categories: any[] = [];
     try {
-      const aData = await fetchJSON(`${targetHost}/api/sitemap/articles`);
-      articles = Array.isArray(aData) ? aData : (aData?.data || []);
+      articles = await fetchAllSitemapArticles();
     } catch { /* fallback to static-only */ }
     try {
       const cData = await fetchJSON(`${targetHost}/api/categories`);
@@ -142,25 +184,14 @@ ${allUrls.map(renderUrl).join('\n')}
 
   // Google News sitemap — articles from last 48h only
   app.get('/sitemap-news.xml', async (_req, res) => {
-    let articles: any[] = [];
+    // /api/articles/recent returns last 48h sorted desc with title — exactly
+    // what the news sitemap needs, no client-side filtering required.
+    const since = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+    let recent: any[] = [];
     try {
-      // /api/articles is required (not /api/sitemap/articles) because
-      // <news:title> is mandatory and only the full endpoint returns title.
-      const data = await fetchJSON(`${targetHost}/api/articles?limit=100&status=published`);
-      articles = Array.isArray(data) ? data : (data?.data || []);
+      const data = await fetchJSON(`${targetHost}/api/articles/recent?since=${encodeURIComponent(since)}`);
+      recent = Array.isArray(data) ? data : (data?.data || []);
     } catch { /* return empty news sitemap */ }
-
-    const cutoff = Date.now() - 48 * 60 * 60 * 1000;
-    const recent = articles
-      .filter((a: any) => {
-        const t = Date.parse(a.publishedAt || a.createdAt || '');
-        return Number.isFinite(t) && t >= cutoff;
-      })
-      .sort((a: any, b: any) => {
-        const tb = Date.parse(b.publishedAt || b.createdAt || '');
-        const ta = Date.parse(a.publishedAt || a.createdAt || '');
-        return tb - ta;
-      });
 
     const items = recent.map((a: any) => {
       const pubDate = (a.publishedAt || a.createdAt || new Date().toISOString());
@@ -267,10 +298,23 @@ ${items}
       const slug = decodeURIComponent(rawSlug);
       const rawUrl = `${SITE_URL}/article/${rawSlug}`;
 
-      const article = await fetchJSON(`${targetHost}/api/articles/${encodeURIComponent(slug)}`)
-        .then((j: any) => j?.data ?? j)
-        .catch(() => null);
+      let articleResp: { status: number; location: string | null; body: any | null };
+      try {
+        articleResp = await fetchArticleFollowingHistory(slug);
+      } catch {
+        return next();
+      }
 
+      // Slug history redirect from backend — forward as 301 to the new URL.
+      if ((articleResp.status === 301 || articleResp.status === 308) && articleResp.location) {
+        const newSlug = articleResp.location.split('/').pop();
+        if (newSlug && newSlug !== rawSlug) {
+          res.setHeader('Cache-Control', 's-maxage=86400');
+          return res.redirect(301, `/article/${newSlug}`);
+        }
+      }
+
+      const article = articleResp.body?.data ?? articleResp.body;
       if (!article || !article.title) {
         // Fall through to SPA shell — React will handle 404.
         return next();
@@ -279,7 +323,9 @@ ${items}
       const rawTitle = `${article.title} — Boa Tarde MT`;
       const rawDescription = article.excerpt || 'Portal de notícias de Mato Grosso.';
       const rawImage = article.coverImage || DEFAULT_IMAGE;
-      const bodyText = decodeEntities(stripTags(article.content || article.body || ''));
+      const bodyText = typeof article.contentText === 'string' && article.contentText.trim()
+        ? article.contentText.trim().slice(0, 5000)
+        : decodeEntities(stripTags(article.content || article.body || ''));
       const published = article.publishedAt || article.createdAt || '';
       const modified = article.updatedAt || published;
       const authorName = article.author?.name || article.authorName || 'Boa Tarde MT';
