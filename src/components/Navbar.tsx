@@ -13,7 +13,7 @@ export default function Navbar() {
   const { categories } = useCategories();
   const { data: siteConfig } = useConfig();
   const desktopLogo = siteConfig?.logoDesktop || (import.meta.env.VITE_DEFAULT_IMAGE as string) || 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp';
-  const mobileLogo = siteConfig?.logoMobile || 'https://images.boatardemt.com/432b49fc-b729-4ca8-bbf8-7dcb7cba02f3.webp';
+  const mobileLogo = siteConfig?.logoMobile || (import.meta.env.VITE_DEFAULT_IMAGE as string) || '';
   const navigate = useNavigate();
   const location = useLocation();
 

@@ -94,6 +94,38 @@ export interface Listing {
   updatedAt?: string;
 }
 
+export type BannerPosition =
+  | 'home_top'
+  | 'home_between_sections'
+  | 'category_top'
+  | 'article_top'
+  | 'article_after_content'
+  | 'sidebar';
+
+export type BannerSize =
+  | 'leaderboard'
+  | 'mobile_banner'
+  | 'medium_rectangle'
+  | 'half_page'
+  | 'billboard';
+
+export interface Banner {
+  id: number;
+  title: string;
+  imageUrl: string;
+  linkUrl: string;
+  openInNewTab: boolean;
+  altText?: string;
+  positions: BannerPosition[];
+  sizeByPosition: Partial<Record<BannerPosition, BannerSize>>;
+  afterSectionIds?: string[];
+  startDate?: string;
+  endDate?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface FeedItem {
   id: number;
   title: string;

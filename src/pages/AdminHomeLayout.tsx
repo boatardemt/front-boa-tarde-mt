@@ -33,7 +33,7 @@ interface LiveConfig {
 }
 
 interface WidgetConfig {
-  id: 'clima' | 'mais-lidas' | 'newsletter' | 'futebol';
+  id: 'clima' | 'mais-lidas' | 'newsletter' | 'futebol' | 'banner';
   enabled: boolean;
   label: string;
   competitionCode?: string;
@@ -44,6 +44,7 @@ const DEFAULT_WIDGETS: WidgetConfig[] = [
   { id: 'mais-lidas', enabled: true, label: '🔥 Mais Lidas' },
   { id: 'newsletter', enabled: true, label: 'Newsletter' },
   { id: 'futebol', enabled: false, label: '⚽ Futebol', competitionCode: 'bra.1' },
+  { id: 'banner', enabled: true, label: 'Anúncio (Banner)' },
 ];
 
 const FOOTBALL_COMPETITIONS = [

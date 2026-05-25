@@ -16,6 +16,7 @@ import { useArticles } from '../lib/store';
 import { useConfig } from '../lib/configService';
 import { normalizeArticle, normalizeArticles } from '../lib/articleAdapter';
 import { isValidEmail } from '../lib/validators';
+import BannerSlot from '../components/BannerSlot';
 import { toISO } from '../lib/dateUtils';
 import toast from 'react-hot-toast';
 
@@ -352,6 +353,8 @@ export default function ArticleDetail() {
           </div>
         </header>
 
+        <BannerSlot position="article_top" className="mb-8" />
+
         {article.image && (
           <figure className="mb-8">
             <div className="aspect-[16/9] w-full overflow-hidden rounded-lg shadow-md bg-[#e8e8e8]">
@@ -430,6 +433,8 @@ export default function ArticleDetail() {
             size="lg"
           />
         </footer>
+
+        <BannerSlot position="article_after_content" className="my-8" />
 
         {relatedArticles.length > 0 && (
           <section className="mt-12 border-t border-border pt-8">

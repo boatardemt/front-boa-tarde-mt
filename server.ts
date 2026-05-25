@@ -24,7 +24,7 @@ async function startServer() {
   }
   console.log('Using API target:', targetHost);
 
-  const SITE_URL = 'https://www.boatardemt.com';
+  const SITE_URL = process.env.VITE_SITE_URL || 'https://www.boatardemt.com';
 
   // Helper: fetch JSON from internal Go API
   function fetchJSON(url: string): Promise<any> {
@@ -249,6 +249,28 @@ ${items}
     request.on('error', err => res.status(502).json({ error: err.message }));
   });
 
+  // ESPN football standings proxy — avoids CORS, cached 30 min
+  app.get('/api/football/:competition/standings', (req, res) => {
+    const competition = req.params.competition.replace(/[^a-z0-9._-]/gi, '');
+    const url = `https://site.api.espn.com/apis/v2/sports/soccer/${encodeURIComponent(competition)}/standings`;
+    const request = https.get(url, { headers: { 'User-Agent': 'Mozilla/5.0' } }, (upstream) => {
+      let body = '';
+      upstream.setEncoding('utf8');
+      upstream.on('data', chunk => { body += chunk; });
+      upstream.on('end', () => {
+        if (upstream.statusCode !== 200) {
+          res.status(502).json({ error: 'ESPN returned ' + upstream.statusCode });
+          return;
+        }
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Cache-Control', 'public, max-age=1800');
+        res.send(body);
+      });
+    });
+    request.setTimeout(10000, () => { request.destroy(); res.status(504).json({ error: 'timeout' }); });
+    request.on('error', err => res.status(502).json({ error: err.message }));
+  });
+
   app.use('/api', createProxyMiddleware({
     target: targetHost,
     changeOrigin: true,
@@ -407,6 +429,16 @@ ${bodyText ? `<p>${escapeXml(bodyText)}</p>` : ''}
 
   if (isDev) {
     app.use(viteServer!.middlewares);
+    app.get('*', async (req, res, next) => {
+      if (req.path.startsWith('/api')) return next();
+      try {
+        const shell = await getShell(req.url);
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.send(shell);
+      } catch (e) {
+        next(e);
+      }
+    });
   } else {
     app.use(express.static(distPath));
     app.get('*', (req, res, next) => {

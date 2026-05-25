@@ -1,7 +1,7 @@
-export type Feature = 'news' | 'categories' | 'layout' | 'listings' | 'users';
+export type Feature = 'news' | 'categories' | 'layout' | 'listings' | 'users' | 'banners';
 export type Role = string;
 
-export const ALL_FEATURES: Feature[] = ['news', 'categories', 'layout', 'listings', 'users'];
+export const ALL_FEATURES: Feature[] = ['news', 'categories', 'layout', 'listings', 'users', 'banners'];
 
 export const KNOWN_ROLES = ['admin', 'author', 'editor'] as const;
 
@@ -9,14 +9,15 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   news:       'Notícias (criar/editar)',
   categories: 'Categorias',
   layout:     'Layout da Home',
-  listings:   'Anúncios',
+  listings:   'Anúncios de Vendas',
   users:      'Usuários',
+  banners:    'Banners de Anúncios',
 };
 
 export const DEFAULT_ROLE_PERMISSIONS: Record<string, Feature[]> = {
   author: ['news'],
   editor: ['news', 'categories'],
-  admin:  ['news', 'categories', 'layout', 'listings', 'users'],
+  admin:  ['news', 'categories', 'layout', 'listings', 'users', 'banners'],
 };
 
 export function normalizeRole(role: string | undefined | null): string {

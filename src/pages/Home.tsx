@@ -11,6 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useConfig } from '../lib/configService';
 import { listArticles } from '../services/articleService';
 import PodcastSection from '../components/PodcastSection';
+import BannerSlot from '../components/BannerSlot';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import ShareButton from '../components/ShareButton';
 
@@ -647,6 +648,8 @@ export default function Home() {
       <SEO url="/" structuredData={homeSchema} />
       <h1 className="sr-only">Boa Tarde MT — Notícias de Mato Grosso</h1>
 
+      <BannerSlot position="home_top" className="w-full" />
+
       {/* Top Section: Hero Carousel + Sidebar Categorias */}
       <section className={`grid gap-6 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-3'}`}>
         <div className={isMobile ? '' : 'lg:col-span-2'}>
@@ -728,13 +731,15 @@ export default function Home() {
       {/* Carousels */}
       {homeConfig?.sections && homeConfig.sections.length > 0 ? (
         homeConfig.sections.map(section => (
-          <SectionCarousel
-            key={section.id}
-            section={section}
-            pool={sortedPool}
-            formatArticle={formatArticle}
-            getSectionTitle={getSectionTitle}
-          />
+          <div key={section.id}>
+            <SectionCarousel
+              section={section}
+              pool={sortedPool}
+              formatArticle={formatArticle}
+              getSectionTitle={getSectionTitle}
+            />
+            <BannerSlot position="home_between_sections" afterSectionId={section.id} className="my-4" />
+          </div>
         ))
       ) : (
         <>

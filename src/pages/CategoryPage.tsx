@@ -9,6 +9,7 @@ import { listCategories } from '../services/categoryService';
 import { normalizeArticles } from '../lib/articleAdapter';
 import { Category } from '../types';
 import { useIsMobile } from '../hooks/useMediaQuery';
+import BannerSlot from '../components/BannerSlot';
 
 const ARTICLES_PER_PAGE = 12;
 const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
@@ -122,6 +123,8 @@ export default function CategoryPage() {
           {categoryArticles.length} {categoryArticles.length === 1 ? 'artigo' : 'artigos'}
         </p>
       </header>
+
+      <BannerSlot position="category_top" className="mb-6" />
 
       {categoryArticles.length > 0 ? (
         <div className={`grid gap-4 md:gap-8 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-3'}`}>

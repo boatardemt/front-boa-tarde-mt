@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Article, User } from '../types';
 import { createArticle, updateArticle, deleteArticle, getAdminArticle } from '../services/articleService';
@@ -11,12 +12,13 @@ import { imgSrc } from '../lib/imgUtils';
 import { useConfig } from '../lib/configService';
 import { parseRolePermissions, canAccess, Feature, DEFAULT_ROLE_PERMISSIONS, FEATURE_LABELS, ALL_FEATURES, normalizeRole, KNOWN_ROLES } from '../lib/permissions';
 import { extractApiError, getStatus } from '../lib/apiError';
-import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag, Users, Shield, Lock, Key, AlertTriangle } from 'lucide-react';
+import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag, Users, Shield, Lock, Key, AlertTriangle, Image as ImageIcon } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import AdminCategories from './AdminCategories';
 import AdminHomeLayout from './AdminHomeLayout';
 import AdminListings from './AdminListings';
+import AdminBanners from './AdminBanners';
 import { useAuth } from '../lib/AuthContext';
 import toast from 'react-hot-toast';
 
@@ -558,7 +560,7 @@ export default function AdminDashboard() {
     getUsers().then(setUsers).catch(console.error);
   }, []);
   
-  const [activeTab, setActiveTab] = useState<'news' | 'categories' | 'layout' | 'listings' | 'users' | 'permissions'>('news');
+  const [activeTab, setActiveTab] = useState<'news' | 'categories' | 'layout' | 'listings' | 'banners' | 'users' | 'permissions'>('news');
 
   // Se entrou em "permissions" e não é admin, força sair (somente essa aba é hardcoded admin-only).
   useEffect(() => {
@@ -1038,14 +1040,15 @@ export default function AdminDashboard() {
     <div className="flex flex-col w-full h-full">
       {/* Tabs */}
       <div className="bg-surface border-b border-border shadow-sm sticky top-14 md:top-20 z-20">
-        <div className="w-full max-w-7xl mx-auto px-4 md:px-6 flex justify-between items-center gap-2">
-          <div className="overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
-            <div className="flex min-w-max md:min-w-0 gap-1 md:gap-4">
+        <div className="w-full max-w-7xl mx-auto px-4 md:px-6 flex flex-wrap justify-between items-center gap-x-2">
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap gap-0.5 md:gap-3">
             {([
               { key: 'news' as const, label: 'Notícias', prefix: 'Gerenciar ', Icon: Newspaper, feature: 'news' as Feature },
               { key: 'categories' as const, label: 'Categorias', prefix: 'Gerenciar ', Icon: LayoutTemplate, feature: 'categories' as Feature },
               { key: 'layout' as const, label: 'Home', prefix: 'Layout da ', Icon: LayoutTemplate, feature: 'layout' as Feature },
-              { key: 'listings' as const, label: 'Anúncios', prefix: '', Icon: ShoppingBag, feature: 'listings' as Feature },
+              { key: 'listings' as const, label: 'Anúncios de Vendas', prefix: '', Icon: ShoppingBag, feature: 'listings' as Feature },
+              { key: 'banners' as const, label: 'Banners', prefix: '', Icon: ImageIcon, feature: 'banners' as Feature },
               { key: 'users' as const, label: 'Usuários', prefix: '', Icon: Users, feature: 'users' as Feature },
             ]).map(({ key, label, prefix, Icon, feature }) => {
               const allowed = can(feature);
@@ -1125,6 +1128,10 @@ export default function AdminDashboard() {
             <AdminListings />
           </div>
         ) : <NoPermissionPanel feature="listings" />
+      ) : activeTab === 'banners' ? (
+        can('banners') ? (
+          <AdminBanners />
+        ) : <NoPermissionPanel feature="banners" />
       ) : activeTab === 'users' ? (
         can('users') ? (
           <UsersPanel currentUserId={user?.id} currentUserRole={user?.role} />
@@ -1594,7 +1601,7 @@ export default function AdminDashboard() {
       )}
 
       {/* Modal Importar via IA */}
-      {isAiImportOpen && (
+      {isAiImportOpen && createPortal(
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
           onClick={() => { setIsAiImportOpen(false); setAiJsonInput(''); setAiJsonError(''); }}
@@ -1620,7 +1627,7 @@ export default function AdminDashboard() {
             </div>
 
             {/* Body scrollável */}
-            <div className="overflow-y-auto p-4 flex flex-col gap-4">
+            <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-4">
               <div>
                 <p className="text-xs font-black uppercase tracking-widest text-secondary mb-2">Passo 1 — Copie este prompt para sua IA</p>
                 <pre
@@ -1673,11 +1680,12 @@ export default function AdminDashboard() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Modal Profile Settings */}
-      {isProfileModalOpen && (
+      {isProfileModalOpen && createPortal(
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
           onClick={() => setIsProfileModalOpen(false)}
@@ -1702,7 +1710,7 @@ export default function AdminDashboard() {
             </div>
 
             {/* Body scrollável */}
-            <div className="overflow-y-auto px-5 py-4 flex flex-col gap-5">
+            <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 flex flex-col gap-5">
               {/* Avatar + identidade */}
               <div className="flex items-center gap-4">
                 <div className="relative group shrink-0">
@@ -1833,7 +1841,8 @@ export default function AdminDashboard() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

@@ -13,15 +13,15 @@ const apiClient = axios.create({
   timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
-    'ngrok-skip-browser-warning': 'true',
   },
 });
 
-// Adiciona token JWT em toda requisição
 apiClient.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+  } else {
+    delete config.headers.Authorization;
   }
   return config;
 });
@@ -49,10 +49,7 @@ async function refreshAccessToken(): Promise<string | null> {
     const response = await axios.post(`${API_BASE}/admin/auth/refresh`, {
       refreshToken,
     }, {
-      headers: {
-        'Content-Type': 'application/json',
-        'ngrok-skip-browser-warning': 'true',
-      },
+      headers: { 'Content-Type': 'application/json' },
     });
     
     const newToken = response.data?.accessToken || response.data?.token;
@@ -144,7 +141,6 @@ apiClient.interceptors.response.use(
         const newToken = await refreshAccessToken();
         
         if (newToken) {
-          apiClient.defaults.headers.Authorization = `Bearer ${newToken}`;
           originalRequest.headers!.Authorization = `Bearer ${newToken}`;
           processQueue(null, newToken);
           return apiClient(originalRequest);

@@ -1,11 +1,12 @@
 import ClimaWidget from './widgets/ClimaWidget';
+import BannerSlot from './BannerSlot';
 import MaisLidasWidget from './widgets/MaisLidasWidget';
 import NewsletterWidget from './widgets/NewsletterWidget';
 import FootballWidget from './widgets/FootballWidget';
 import { useConfig } from '../lib/configService';
 
 interface WidgetConfig {
-  id: 'clima' | 'mais-lidas' | 'newsletter' | 'futebol';
+  id: 'clima' | 'mais-lidas' | 'newsletter' | 'futebol' | 'banner';
   enabled: boolean;
   competitionCode?: string;
 }
@@ -14,6 +15,7 @@ const DEFAULT_WIDGETS: WidgetConfig[] = [
   { id: 'clima', enabled: true },
   { id: 'mais-lidas', enabled: true },
   { id: 'newsletter', enabled: true },
+  { id: 'banner', enabled: true },
 ];
 
 export default function RightSidebar() {
@@ -38,6 +40,7 @@ export default function RightSidebar() {
         if (w.id === 'mais-lidas') return <MaisLidasWidget key={w.id} />;
         if (w.id === 'newsletter') return <NewsletterWidget key={w.id} />;
         if (w.id === 'futebol') return <FootballWidget key={w.id} competitionCode={w.competitionCode} />;
+        if (w.id === 'banner') return <BannerSlot key={w.id} position="sidebar" />;
         return null;
       })}
     </aside>
