@@ -154,8 +154,8 @@ export default function PodcastSection() {
                 <Instagram className="w-4 h-4 text-secondary shrink-0" />
               </div>
 
-              {/* Image — fixed height on mobile, square on lg */}
-              <div className="w-full overflow-hidden bg-gradient-to-br from-pink-100 to-purple-100 h-56 sm:h-64 lg:h-auto lg:aspect-square">
+              {/* Image — aspect-ratio preserves proportions on all screen sizes */}
+              <div className="w-full overflow-hidden bg-gradient-to-br from-pink-100 to-purple-100 aspect-square">
                 {config!.instagramImageUrl ? (
                   <img
                     src={imgSrc(config!.instagramImageUrl, 400)}
@@ -167,7 +167,7 @@ export default function PodcastSection() {
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     decoding="async"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">

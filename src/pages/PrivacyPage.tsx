@@ -16,7 +16,7 @@ export default function PrivacyPage() {
       />
       <div className="max-w-3xl mx-auto py-10 px-4">
         <h1 className="text-3xl font-black text-foreground mb-1">Política de Privacidade</h1>
-        <p className="text-sm text-secondary mb-8">Atualizado em 14 de maio de 2026</p>
+        <p className="text-sm text-secondary mb-8">Atualizado em 25 de maio de 2026</p>
 
         <div className="prose prose-sm max-w-none text-foreground space-y-8">
 
@@ -61,6 +61,13 @@ export default function PrivacyPage() {
                 Nenhum dado pessoal identificável é coletado por essas ferramentas.
               </li>
               <li><strong>Fale Conosco:</strong> nome e e-mail informados no formulário de contato.</li>
+              <li>
+                <strong>Publicidade (anúncios em banner):</strong> ao exibir banners de anunciantes, o servidor
+                que hospeda a imagem do anúncio pode registrar seu endereço IP e outros metadados da requisição
+                HTTP. O Boa Tarde MT não controla esse processamento, que ocorre nos sistemas do anunciante.
+                Cliques em anúncios redirecionam para sites de terceiros, regidos pelas suas próprias políticas
+                de privacidade.
+              </li>
             </ul>
           </section>
 
@@ -70,6 +77,12 @@ export default function PrivacyPage() {
               <li>Envio de boletins informativos (newsletter) — base legal: <em>consentimento (Art. 7°, I, LGPD)</em>.</li>
               <li>Análise de audiência e melhoria do serviço — base legal: <em>consentimento explícito (Art. 7°, I, LGPD)</em>.</li>
               <li>Atendimento a solicitações de contato — base legal: <em>execução de procedimentos preliminares</em>.</li>
+              <li>
+                Exibição de publicidade (banners) configurada pela equipe editorial do Boa Tarde MT —
+                base legal: <em>legítimo interesse do controlador (Art. 7°, IX, LGPD)</em>, na viabilização
+                econômica do serviço jornalístico gratuito. Os banners não utilizam perfis comportamentais
+                do usuário para segmentação.
+              </li>
               <li>Cumprimento de obrigações legais quando exigido por autoridade competente.</li>
             </ul>
           </section>
@@ -95,10 +108,19 @@ export default function PrivacyPage() {
                 <strong>Vercel Speed Insights</strong> (Vercel Inc., EUA) — métricas de performance da página
                 (Web Vitals), sem dados pessoais identificáveis.
               </li>
+              <li>
+                <strong>Banners publicitários</strong> — os anúncios exibidos no site são gerenciados pela
+                redação do Boa Tarde MT e não envolvem redes de publicidade comportamental de terceiros
+                (como Google AdSense ou Meta Ads). As imagens dos anúncios podem ser servidas a partir
+                de servidores dos anunciantes; nesses casos, o servidor do anunciante recebe seu endereço IP
+                como parte da requisição HTTP normal do navegador. Esse tratamento ocorre na base legal de
+                <em> legítimo interesse</em> e independe de consentimento de cookies.
+              </li>
             </ul>
             <p className="text-secondary leading-relaxed mt-3">
-              Se você recusar ou ainda não tiver respondido ao banner de cookies, nenhuma dessas ferramentas
-              será carregada e nenhum dado será coletado.
+              Se você recusar ou ainda não tiver respondido ao banner de cookies, as ferramentas analíticas
+              (Google Analytics, Vercel Analytics, Speed Insights) não serão carregadas. Os banners
+              publicitários continuam sendo exibidos, pois fazem parte da estrutura editorial do site.
             </p>
           </section>
 
@@ -107,7 +129,10 @@ export default function PrivacyPage() {
             <p className="text-secondary leading-relaxed">
               Não vendemos, alugamos ou compartilhamos dados pessoais com terceiros para fins comerciais.
               Os dados analíticos são processados pelos provedores listados na seção 4, sob suas próprias
-              políticas de privacidade, apenas quando você consentir.
+              políticas de privacidade, apenas quando você consentir. Os anunciantes cujos banners são
+              exibidos no site podem receber seu endereço IP indiretamente por meio do carregamento das
+              imagens hospedadas em seus servidores; esse processamento é realizado por eles, não pelo
+              Boa Tarde MT, e está sujeito às políticas de privacidade de cada anunciante.
             </p>
           </section>
 
@@ -148,7 +173,43 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">8. Cancelamento da newsletter</h2>
+            <h2 className="text-lg font-black text-foreground mb-2">8. Publicidade e anunciantes</h2>
+            <p className="text-secondary leading-relaxed mb-2">
+              O Boa Tarde MT exibe banners publicitários para viabilizar a oferta gratuita do conteúdo
+              jornalístico. Sobre esses anúncios:
+            </p>
+            <ul className="list-disc pl-5 text-secondary space-y-1 leading-relaxed">
+              <li>
+                Os banners são <strong>selecionados e configurados pela redação</strong>, sem uso de perfis
+                comportamentais de navegação do usuário para segmentação. Não operamos redes de publicidade
+                programática ou comportamental.
+              </li>
+              <li>
+                As imagens dos anúncios podem ser hospedadas em servidores dos próprios anunciantes.
+                Ao carregar a página, seu navegador pode fazer uma requisição direta a esses servidores,
+                transmitindo dados técnicos como endereço IP e cabeçalhos HTTP. Esse processamento
+                é realizado pelo anunciante e não pelo Boa Tarde MT.
+              </li>
+              <li>
+                Ao <strong>clicar em um anúncio</strong>, você será redirecionado para o site do anunciante,
+                que possui sua própria política de privacidade. Recomendamos consultar essas políticas
+                antes de fornecer quaisquer dados pessoais no site de destino.
+              </li>
+              <li>
+                Para <strong>solicitar a remoção de um anúncio</strong> ou relatar conteúdo publicitário
+                inadequado, entre em contato pelo e-mail{' '}
+                <a
+                  href={`mailto:${import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com.br'}`}
+                  className="text-primary hover:underline"
+                >
+                  {import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com.br'}
+                </a>.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-lg font-black text-foreground mb-2">9. Cancelamento da newsletter</h2>
             <p className="text-secondary leading-relaxed mb-2">
               Você pode cancelar a newsletter a qualquer momento, gratuitamente, por qualquer destes meios:
             </p>
@@ -175,7 +236,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">9. Retenção de dados</h2>
+            <h2 className="text-lg font-black text-foreground mb-2">10. Retenção de dados</h2>
             <p className="text-secondary leading-relaxed">
               Os dados são mantidos pelo tempo necessário à finalidade para a qual foram coletados ou enquanto houver
               obrigação legal de guarda. Dados de newsletter são excluídos imediatamente após o cancelamento da inscrição.
@@ -183,7 +244,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">10. Segurança</h2>
+            <h2 className="text-lg font-black text-foreground mb-2">11. Segurança</h2>
             <p className="text-secondary leading-relaxed">
               Adotamos medidas técnicas e administrativas para proteger os dados pessoais contra acesso não autorizado,
               destruição, perda, alteração ou comunicação indevida.
@@ -191,7 +252,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">11. Alterações nesta política</h2>
+            <h2 className="text-lg font-black text-foreground mb-2">12. Alterações nesta política</h2>
             <p className="text-secondary leading-relaxed">
               Esta política pode ser atualizada periodicamente. A data de revisão estará sempre indicada no topo
               desta página. Recomendamos a leitura periódica.
@@ -199,7 +260,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">12. Contato e Encarregado (DPO)</h2>
+            <h2 className="text-lg font-black text-foreground mb-2">13. Contato e Encarregado (DPO)</h2>
             <p className="text-secondary leading-relaxed mb-2">
               Para dúvidas, solicitações de exercício de direitos ou reclamações relacionadas a esta política,
               entre em contato com o Encarregado pelo Tratamento de Dados Pessoais (Art. 41, LGPD):

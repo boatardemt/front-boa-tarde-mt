@@ -13,7 +13,7 @@ export default function TermsPage() {
       />
       <div className="max-w-3xl mx-auto py-10 px-4">
         <h1 className="text-3xl font-black text-foreground mb-1">Termos de Uso</h1>
-        <p className="text-sm text-secondary mb-8">Atualizado em 14 de maio de 2026</p>
+        <p className="text-sm text-secondary mb-8">Atualizado em 25 de maio de 2026</p>
 
         <div className="prose prose-sm max-w-none text-foreground space-y-8">
 
@@ -102,18 +102,55 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">6. Cookies e dados analíticos</h2>
-            <p className="text-secondary leading-relaxed">
+            <h2 className="text-lg font-black text-foreground mb-2">6. Cookies, publicidade e dados analíticos</h2>
+            <p className="text-secondary leading-relaxed mb-2">
               Este site utiliza cookies analíticos (Google Analytics e Vercel Analytics) exclusivamente com seu
-              consentimento prévio, conforme Art. 7°, I, da LGPD. Nenhum dado é coletado antes do seu aceite.
-              Você pode rejeitar ou retirar o consentimento a qualquer momento. Para detalhes completos sobre
-              os cookies utilizados, os dados coletados e como exercer seus direitos, consulte nossa{' '}
+              consentimento prévio, conforme Art. 7°, I, da LGPD. Nenhum dado analítico é coletado antes do
+              seu aceite.
+            </p>
+            <p className="text-secondary leading-relaxed mb-2">
+              O site também exibe <strong>banners publicitários</strong> configurados pela equipe editorial,
+              como meio de viabilizar a oferta gratuita do conteúdo. Esses anúncios não utilizam perfis
+              comportamentais de navegação do usuário. Imagens de anúncios podem ser carregadas diretamente
+              de servidores dos anunciantes, que processam dados técnicos da requisição (como endereço IP)
+              conforme suas próprias políticas de privacidade. Ao clicar em um anúncio, você é redirecionado
+              para o site do anunciante, que possui termos e políticas próprios.
+            </p>
+            <p className="text-secondary leading-relaxed">
+              Você pode rejeitar ou retirar o consentimento de cookies analíticos a qualquer momento.
+              Para detalhes completos sobre cookies, publicidade e como exercer seus direitos, consulte nossa{' '}
               <Link to="/privacidade" className="text-primary hover:underline">Política de Privacidade</Link>.
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">7. Proteção de dados pessoais (LGPD)</h2>
+            <h2 className="text-lg font-black text-foreground mb-2">7. Publicidade</h2>
+            <p className="text-secondary leading-relaxed mb-2">
+              O Boa Tarde MT exibe anúncios em banner como forma de sustentação econômica do veículo.
+              Ao utilizar o site, você declara ciência de que:
+            </p>
+            <ul className="list-disc pl-5 text-secondary space-y-1 leading-relaxed">
+              <li>
+                Os anúncios são <strong>selecionados e publicados pela redação</strong>; o Boa Tarde MT
+                não realiza publicidade programática ou segmentação comportamental.
+              </li>
+              <li>
+                O Boa Tarde MT <strong>não se responsabiliza</strong> pelo conteúdo, produtos, serviços ou
+                práticas de privacidade dos sites de anunciantes acessados via clique nos banners.
+              </li>
+              <li>
+                Caso identifique um anúncio com conteúdo enganoso, ilegal ou inadequado, entre em contato
+                pelo e-mail{' '}
+                <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">
+                  {CONTACT_EMAIL}
+                </a>{' '}
+                para que a situação seja avaliada e, se necessário, o anúncio seja removido.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-lg font-black text-foreground mb-2">8. Proteção de dados pessoais (LGPD)</h2>
             <p className="text-secondary leading-relaxed mb-2">
               O tratamento de dados pessoais realizado pelo Boa Tarde MT obedece à LGPD (Lei nº 13.709/2018).
               Como titular de dados, você tem direito a (Art. 18, LGPD):
@@ -133,7 +170,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">8. Links externos</h2>
+            <h2 className="text-lg font-black text-foreground mb-2">9. Links externos</h2>
             <p className="text-secondary leading-relaxed">
               O Boa Tarde MT pode conter links para sites de terceiros. Não nos responsabilizamos pelo conteúdo,
               políticas de privacidade ou práticas de sites externos, conforme art. 19 do Marco Civil da Internet.
@@ -142,7 +179,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">9. Disponibilidade</h2>
+            <h2 className="text-lg font-black text-foreground mb-2">10. Disponibilidade</h2>
             <p className="text-secondary leading-relaxed">
               O serviço é disponibilizado sem garantia de disponibilidade contínua, ininterrupta ou livre de erros.
               Podemos interromper, modificar ou encerrar funcionalidades a qualquer momento, sem aviso prévio,
@@ -151,7 +188,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">10. Limitação de responsabilidade</h2>
+            <h2 className="text-lg font-black text-foreground mb-2">11. Limitação de responsabilidade</h2>
             <p className="text-secondary leading-relaxed">
               O Boa Tarde MT não se responsabiliza por danos diretos, indiretos, incidentais ou consequentes
               decorrentes do uso ou impossibilidade de uso do site, do conteúdo editorial ou dos serviços
@@ -160,7 +197,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">11. Alterações nestes termos</h2>
+            <h2 className="text-lg font-black text-foreground mb-2">12. Alterações nestes termos</h2>
             <p className="text-secondary leading-relaxed">
               Estes Termos de Uso podem ser revisados periodicamente. Alterações relevantes serão comunicadas
               com destaque no site. A data de atualização estará sempre indicada no topo desta página.
@@ -169,7 +206,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">12. Lei aplicável e foro</h2>
+            <h2 className="text-lg font-black text-foreground mb-2">13. Lei aplicável e foro</h2>
             <p className="text-secondary leading-relaxed">
               Estes termos são regidos pelas leis da República Federativa do Brasil, especialmente a LGPD
               (Lei nº 13.709/2018), o Marco Civil da Internet (Lei nº 12.965/2014) e o Código de Defesa
@@ -180,7 +217,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">13. Contato</h2>
+            <h2 className="text-lg font-black text-foreground mb-2">14. Contato</h2>
             <p className="text-secondary leading-relaxed mb-2">
               Dúvidas sobre estes Termos de Uso ou sobre o tratamento de dados pessoais:
             </p>
