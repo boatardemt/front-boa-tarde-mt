@@ -231,6 +231,23 @@ function slugFallback(slug: string, rawUrl: string): Response {
   // Social bots (WhatsApp, Telegram, etc.) get a fast stub; search bots also
   // benefit vs. falling through to the SPA (which has no SSR title either).
   const derivedTitle = `${titleCaseSlug(slug)} — Boa Tarde MT`;
+  const fallbackSchema = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    '@id': `${rawUrl}#article`,
+    headline: titleCaseSlug(slug),
+    image: [DEFAULT_IMAGE],
+    datePublished: new Date().toISOString(),
+    url: rawUrl,
+    inLanguage: 'pt-BR',
+    isAccessibleForFree: true,
+    publisher: {
+      '@type': 'NewsMediaOrganization',
+      '@id': `${SITE_URL}/#organization`,
+      name: 'Boa Tarde MT',
+      logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png`, width: 512, height: 512 },
+    },
+  });
   const html = `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -245,6 +262,7 @@ function slugFallback(slug: string, rawUrl: string): Response {
 <meta property="og:url" content="${esc(rawUrl)}"/>
 <meta property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
 <link rel="canonical" href="${esc(rawUrl)}"/>
+<script type="application/ld+json">${fallbackSchema}</script>
 </head>
 <body>
 <h1>${esc(derivedTitle)}</h1>
