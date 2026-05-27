@@ -301,6 +301,50 @@ async function listingMeta(request: Request) {
     return `<li><a href="${esc(url)}">${esc(a.title || slug)}</a></li>`;
   }).join('\n');
 
+  const isHomepage = pathname === '/';
+  const orgSchema = isHomepage ? `
+<script type="application/ld+json">
+${JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'NewsMediaOrganization',
+    '@id': `${SITE_URL}/#organization`,
+    name: 'Boa Tarde MT',
+    alternateName: 'Boa Tarde Mato Grosso',
+    url: SITE_URL,
+    logo: {
+      '@type': 'ImageObject',
+      url: `${SITE_URL}/logo.png`,
+      width: 512,
+      height: 512,
+    },
+    sameAs: [
+      'https://www.youtube.com/@BoaTardeMT',
+    ],
+    foundingDate: '2024',
+    description: SITE_DESCRIPTION,
+    inLanguage: 'pt-BR',
+    publishingPrinciples: `${SITE_URL}/conselho-editorial`,
+    ownershipFundingInfo: `${SITE_URL}/about`,
+  })}
+</script>
+<script type="application/ld+json">
+${JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': `${SITE_URL}/#website`,
+    url: SITE_URL,
+    name: 'Boa Tarde MT',
+    description: SITE_DESCRIPTION,
+    publisher: { '@id': `${SITE_URL}/#organization` },
+    inLanguage: 'pt-BR',
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: { '@type': 'EntryPoint', urlTemplate: `${SITE_URL}/search?q={search_term_string}` },
+      'query-input': 'required name=search_term_string',
+    },
+  })}
+</script>` : '';
+
   const html = `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -320,7 +364,7 @@ async function listingMeta(request: Request) {
 <meta name="twitter:title" content="${esc(title)}"/>
 <meta name="twitter:description" content="${esc(SITE_DESCRIPTION)}"/>
 <meta name="twitter:image" content="${esc(DEFAULT_IMAGE)}"/>
-<link rel="canonical" href="${esc(canonical)}"/>
+<link rel="canonical" href="${esc(canonical)}"/>${orgSchema}
 </head>
 <body>
 <h1>${esc(title)}</h1>
