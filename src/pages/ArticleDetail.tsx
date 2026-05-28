@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { imgSrc, imgSrcSet } from '../lib/imgUtils';
+import { processContent } from '../lib/processContent';
 
 const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
 const SITE_NAME = import.meta.env.VITE_SITE_NAME || 'Boa Tarde MT';
@@ -19,54 +20,6 @@ import { isValidEmail } from '../lib/validators';
 import BannerSlot from '../components/BannerSlot';
 import { toISO } from '../lib/dateUtils';
 import toast from 'react-hot-toast';
-
-function processContent(html: string): string {
-  const toEmbed = (_: string, id: string) =>
-    `<div class="yt-embed"><iframe src="https://www.youtube-nocookie.com/embed/${id}" allowfullscreen loading="lazy"></iframe></div>`;
-  const toTweet = (url: string) =>
-    `<blockquote class="twitter-tweet" data-dnt="true"><a href="${url}"></a></blockquote>`;
-
-  // Convert anchor tags wrapping YouTube URLs
-  let out = html.replace(
-    /<a[^>]+href="https?:\/\/(?:www\.)?(?:youtu\.be\/|youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})[^"]*"[^>]*>.*?<\/a>/gi,
-    toEmbed
-  );
-  // Convert bare YouTube URLs in text (skip URLs already inside attribute values)
-  out = out.replace(
-    /https?:\/\/(?:www\.)?(?:youtu\.be\/|youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})[^\s<"']*/gi,
-    (match, id, offset, str) => {
-      const before = str.slice(Math.max(0, offset - 2), offset);
-      if (before.endsWith('="') || before.endsWith("='")) return match;
-      return toEmbed(match, id);
-    }
-  );
-  // Fix existing iframes with non-embed YouTube URL (e.g. Quill saved watch?v= in src)
-  out = out.replace(
-    /<iframe([^>]*)\ssrc="https?:\/\/(?:www\.)?youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})[^"]*"([^>]*)>/gi,
-    (_: string, before: string, id: string, after: string) =>
-      `<iframe${before} src="https://www.youtube-nocookie.com/embed/${id}"${after}>`
-  );
-  // Convert anchor tags wrapping Twitter/X tweet URLs
-  out = out.replace(
-    /<a[^>]+href="(https?:\/\/(?:www\.)?(?:twitter\.com|x\.com)\/\w+\/status\/\d+[^"]*)"[^>]*>.*?<\/a>/gi,
-    (_, url) => toTweet(url)
-  );
-  // Convert bare Twitter/X tweet URLs
-  out = out.replace(
-    /https?:\/\/(?:www\.)?(?:twitter\.com|x\.com)\/\w+\/status\/\d+[^\s<"']*/gi,
-    (match, offset, str) => {
-      const before = str.slice(Math.max(0, offset - 2), offset);
-      if (before.endsWith('="') || before.endsWith("='")) return match;
-      return toTweet(match);
-    }
-  );
-  // Strip soft hyphens (&shy; / ­) — browser uses them to break words
-  out = out.replace(/­/g, '');
-  // Replace &nbsp; and unicode non-breaking spaces with regular spaces
-  // so the browser can break lines at word boundaries normally
-  out = out.replace(/&nbsp;/g, ' ').replace(/ /g, ' ');
-  return out;
-}
 
 export default function ArticleDetail() {
   const { id } = useParams<{ id: string }>();
@@ -170,6 +123,11 @@ export default function ArticleDetail() {
     s.charset = 'utf-8';
     document.body.appendChild(s);
   }, [article?.content]);
+
+  const processedContent = useMemo(
+    () => processContent(article?.content || '<p>Conteúdo não disponível.</p>'),
+    [article?.content]
+  );
 
   if (isLoading && !article) {
     return (
@@ -379,9 +337,7 @@ export default function ArticleDetail() {
         <div className="w-full max-w-full overflow-hidden">
           <article
             className="article-content"
-            dangerouslySetInnerHTML={{
-              __html: processContent(article.content || '<p>Conteúdo não disponível.</p>'),
-            }}
+            dangerouslySetInnerHTML={{ __html: processedContent }}
           />
         </div>
 

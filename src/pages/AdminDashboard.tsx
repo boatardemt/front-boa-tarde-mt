@@ -12,7 +12,8 @@ import { imgSrc } from '../lib/imgUtils';
 import { useConfig } from '../lib/configService';
 import { parseRolePermissions, canAccess, Feature, DEFAULT_ROLE_PERMISSIONS, FEATURE_LABELS, ALL_FEATURES, normalizeRole, KNOWN_ROLES } from '../lib/permissions';
 import { extractApiError, getStatus } from '../lib/apiError';
-import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag, Users, Shield, Lock, Key, AlertTriangle, Image as ImageIcon, HardDrive } from 'lucide-react';
+import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag, Users, Shield, Lock, Key, AlertTriangle, Image as ImageIcon, HardDrive, Search } from 'lucide-react';
+import { processContent } from '../lib/processContent';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import AdminCategories from './AdminCategories';
@@ -720,6 +721,8 @@ export default function AdminDashboard() {
   }, [user, editingId]);
 
   const [sortOrder, setSortOrder] = useState<'dateDesc' | 'dateAsc' | 'category'>('dateDesc');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'published' | 'draft' | 'private' | 'archived'>('all');
 
   const sortedArticles = useMemo(() => {
     return [...articles].sort((a, b) => {
@@ -732,6 +735,14 @@ export default function AdminDashboard() {
       return aCat.localeCompare(bCat);
     });
   }, [articles, sortOrder]);
+
+  const displayedArticles = useMemo(() => {
+    return sortedArticles.filter(a => {
+      const matchesSearch = !searchQuery || a.title.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesStatus = filterStatus === 'all' || a.status === filterStatus;
+      return matchesSearch && matchesStatus;
+    });
+  }, [sortedArticles, searchQuery, filterStatus]);
 
   const handleEdit = async (article: Article) => {
     setEditingId(article.id);
@@ -1384,187 +1395,159 @@ export default function AdminDashboard() {
             </form>
           </div>
 
-          {isPreviewOpen && (
-            <div className="fixed inset-0 z-[100] bg-background overflow-hidden flex flex-col">
-              <div className="flex items-center justify-between p-4 border-b border-border bg-surface shadow-sm z-10 sticky top-0">
-                <h3 className="font-bold text-lg flex items-center gap-2">
-                  <Eye className="w-5 h-5 text-primary" /> Pré-visualização da Notícia
-                </h3>
-                <button 
-                  onClick={() => setIsPreviewOpen(false)} 
-                  className="flex items-center gap-2 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-white rounded-md transition-colors"
-                >
-                  <X className="w-5 h-5" /> Fechar Pré-visualização
-                </button>
-              </div>
-              
-              <div className="p-6 md:p-10 overflow-y-auto overflow-x-hidden flex-1 bg-background custom-scrollbar">
-                <div className="max-w-4xl mx-auto flex flex-col gap-12 lg:flex-row overflow-x-clip">
-                  <main className="flex-1 min-w-0">
-                    <nav className="mb-8 flex items-center gap-2 text-xs text-secondary">
-                        <span className="hover:text-primary transition-colors cursor-pointer">Início</span>
-                        <span>/</span>
-                        <span className="hover:text-primary transition-colors cursor-pointer">{formData.category || 'Categoria'}</span>
-                        <span>/</span>
-                        <span className="font-bold">Artigo</span>
-                      </nav>
+          {isPreviewOpen ? (
+            <aside className="w-full lg:w-[520px] shrink-0 flex flex-col gap-4">
+              <div className="rounded-lg border border-border bg-surface shadow-sm flex flex-col overflow-hidden" style={{ maxHeight: 'calc(100vh - 10rem)' }}>
+                <div className="flex items-center justify-between p-4 border-b border-border bg-surface z-10 shrink-0">
+                  <h3 className="font-bold text-base flex items-center gap-2">
+                    <Eye className="w-4 h-4 text-primary" /> Pré-visualização
+                  </h3>
+                  <button
+                    onClick={() => setIsPreviewOpen(false)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-zinc-800 hover:bg-zinc-700 text-white rounded-md transition-colors"
+                  >
+                    <X className="w-4 h-4" /> Fechar
+                  </button>
+                </div>
 
-                      <header className="mb-8">
-                        {formData.status !== 'published' && (
-                          <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold mb-3 ${
-                            formData.status === 'draft' ? 'bg-zinc-100 text-zinc-600' : 'bg-amber-100 text-amber-700'
-                          }`}>
-                            {formData.status === 'draft' ? 'Rascunho' : 'Privado'}
-                          </span>
-                        )}
-                        <h1 className="mb-4 text-2xl font-black leading-tight sm:text-3xl md:text-4xl lg:text-5xl">{formData.title || 'Título da Notícia'}</h1>
-                        <p className="mb-8 text-lg text-secondary sm:text-xl md:text-2xl">{formData.excerpt || 'Resumo da notícia...'}</p>
-                        
-                        <div className="flex flex-col items-start justify-between gap-4 border-y border-border py-4 sm:flex-row sm:items-center">
-                          <div className="flex items-center gap-4">
-                            {((typeof formData.author === 'object' && (formData.author as User)?.avatar) || user?.avatar) ? (
-                              <img
-                                src={imgSrc(((typeof formData.author === 'object' && (formData.author as User)?.avatar) || user?.avatar) as string, 80)}
-                                alt={(typeof formData.author === 'object' ? (formData.author as User)?.name : formData.author) || 'Autor'}
-                                className="h-10 w-10 rounded-full object-cover"
-                              />
-                            ) : (
-                              <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-lg">
-                                {((typeof formData.author === 'object' ? (formData.author as User)?.name : formData.author) || 'A')[0]?.toUpperCase()}
-                              </div>
-                            )}
-                            <div>
-                              <p className="text-sm font-bold">{(typeof formData.author === 'object' ? (formData.author as User)?.name : formData.author) || 'Nome do Autor'}</p>
-                              <p className="text-xs text-secondary">{formData.authorRole || 'Jornalista'}</p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-6 text-xs text-secondary">
-                            <span className="flex items-center gap-1"><Calendar className="h-4 w-4" /> {formData.date || new Date().toLocaleDateString('pt-BR')}</span>
-                            <span className="flex items-center gap-1"><BookOpen className="h-4 w-4" /> {formData.readTime || '5 min'}</span>
-                          </div>
-                        </div>
-                      </header>
+                <div className="overflow-y-auto overflow-x-hidden flex-1 p-6 custom-scrollbar bg-background">
+                  <nav className="mb-6 flex items-center gap-2 text-xs text-secondary">
+                    <span>Início</span>
+                    <span>/</span>
+                    <span>{formData.category || 'Categoria'}</span>
+                    <span>/</span>
+                    <span className="font-bold">Artigo</span>
+                  </nav>
 
-                      {formData.image && (
-                        <figure className="mb-8">
-                          <img src={formData.image} alt={formData.title} className="w-full rounded-lg shadow-md" />
-                          {formData.imageCaption && <figcaption className="mt-2 text-right text-xs text-secondary">{formData.imageCaption}</figcaption>}
-                        </figure>
-                      )}
+                  <header className="mb-6">
+                    {formData.status !== 'published' && (
+                      <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold mb-3 ${
+                        formData.status === 'draft' ? 'bg-zinc-100 text-zinc-600' : 'bg-amber-100 text-amber-700'
+                      }`}>
+                        {formData.status === 'draft' ? 'Rascunho' : 'Privado'}
+                      </span>
+                    )}
+                    <h1 className="mb-3 text-xl font-black leading-tight sm:text-2xl">{formData.title || 'Título da Notícia'}</h1>
+                    <p className="mb-4 text-base text-secondary">{formData.excerpt || 'Resumo da notícia...'}</p>
+                    <div className="flex flex-wrap items-center gap-4 border-y border-border py-3 text-xs text-secondary">
+                      <span className="font-bold">
+                        {(typeof formData.author === 'object' ? (formData.author as User)?.name : formData.author) || 'Autor'}
+                      </span>
+                      <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> {formData.date || new Date().toLocaleDateString('pt-BR')}</span>
+                      <span className="flex items-center gap-1"><BookOpen className="h-3 w-3" /> {formData.readTime || '5 min'}</span>
+                    </div>
+                  </header>
 
-                      <article
-                        className="article-content max-w-none break-words"
-                        dangerouslySetInnerHTML={{ __html: formData.content || '<p>Conteúdo da notícia será exibido aqui...</p>' }}
-                      />
+                  {formData.image && (
+                    <figure className="mb-6">
+                      <img src={formData.image} alt={formData.title} className="w-full rounded-lg shadow-md" />
+                      {formData.imageCaption && <figcaption className="mt-2 text-right text-xs text-secondary">{formData.imageCaption}</figcaption>}
+                    </figure>
+                  )}
 
-                      <div className="xl:hidden mt-10 rounded-xl border border-border bg-surface p-5">
-                        <p className="text-xs font-black uppercase tracking-widest text-primary mb-1">Newsletter</p>
-                        <p className="text-xs text-secondary mb-3">Receba as principais notícias no seu e-mail.</p>
-                        <div className="flex gap-2">
-                          <input type="email" placeholder="Seu e-mail" disabled className="flex-1 h-9 rounded-md border border-border bg-background px-3 text-xs" />
-                          <button disabled className="h-9 rounded-md bg-primary px-4 text-xs font-bold text-white">Assinar</button>
-                        </div>
-                      </div>
+                  <article
+                    className="article-content max-w-none break-words"
+                    dangerouslySetInnerHTML={{ __html: processContent(formData.content || '<p>Conteúdo da notícia será exibido aqui...</p>') }}
+                  />
 
-                      <footer className="mt-8 flex flex-wrap items-center justify-between gap-6 border-t border-border pt-8">
-                        <div className="flex gap-2 flex-wrap">
-                          {formData.category && (
-                            <span className="rounded-full bg-[#f0f0f0] px-3 py-1 text-xs text-secondary">
-                              {formData.category}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex gap-3">
-                          <button aria-label="Compartilhar artigo" className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-secondary">
-                            <Share2 className="h-5 w-5" />
-                          </button>
-                        </div>
-                      </footer>
-                  </main>
-                  
-                  <aside className="sticky top-4 h-fit shrink-0 xl:w-56 hidden xl:flex flex-col gap-6 opacity-50 pointer-events-none">
-                    <section className="rounded-lg border border-border bg-surface p-4">
-                      <p className="text-[9px] font-black uppercase tracking-widest text-primary mb-1">Newsletter</p>
-                      <p className="mb-3 text-xs text-secondary leading-relaxed">Receba as notícias no seu e-mail.</p>
-                      <div className="flex flex-col gap-2">
-                        <input type="email" placeholder="Seu e-mail" disabled className="h-9 rounded-md border border-border bg-background px-3 text-xs" />
-                        <button disabled className="h-9 rounded-md bg-primary text-xs font-bold text-white">Assinar</button>
-                      </div>
-                    </section>
-                    <section>
-                      <h3 className="mb-3 flex items-center gap-2 border-b border-border pb-2 text-sm font-black uppercase tracking-widest">Mais Lidos</h3>
-                      <p className="text-xs text-secondary">Artigos relacionados aparecerão aqui.</p>
-                    </section>
-                  </aside>
+                  <footer className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-6">
+                    {formData.category && (
+                      <span className="rounded-full bg-[#f0f0f0] px-3 py-1 text-xs text-secondary">
+                        {formData.category}
+                      </span>
+                    )}
+                  </footer>
                 </div>
               </div>
-            </div>
-          )}
+            </aside>
+          ) : (
+            <aside className="w-full lg:w-96 flex flex-col gap-4">
+              <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-bold">Todas as Notícias</h3>
+                  <button type="button" onClick={clearForm} className="flex items-center gap-1 text-xs font-bold bg-primary text-white px-3 py-1.5 rounded hover:bg-primary/90 transition-colors">
+                    <Plus className="w-4 h-4"/> Nova
+                  </button>
+                </div>
 
-          <aside className="w-full lg:w-96 flex flex-col gap-4">
-            <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold">Todas as Notícias</h3>
-                <button type="button" onClick={clearForm} className="flex items-center gap-1 text-xs font-bold bg-primary text-white px-3 py-1.5 rounded hover:bg-primary/90 transition-colors">
-                  <Plus className="w-4 h-4"/> Nova
-                </button>
-              </div>
-              
-              <div className="mb-4 flex items-center gap-2">
-                <span className="text-xs font-semibold text-secondary min-w-max">Ordenar por:</span>
-                <select 
-                  value={sortOrder}
-                  onChange={(e) => setSortOrder(e.target.value as any)}
-                  className="w-full rounded-md border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
-                >
-                   <option value="dateDesc">Mais recentes ({'>'})</option>
-                   <option value="dateAsc">Mais antigas ({'<'})</option>
-                   <option value="category">Editoria (A-Z)</option>
-                </select>
-              </div>
+                <div className="mb-3 relative">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-secondary pointer-events-none" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Buscar por título..."
+                    className="w-full rounded-md border border-border bg-background pl-8 pr-3 py-1.5 text-xs focus:border-primary focus:outline-none"
+                  />
+                </div>
 
-              <div className="flex flex-col gap-4 max-h-[50vh] lg:max-h-[800px] overflow-y-auto pr-2 custom-scrollbar">
-                {sortedArticles.map((article) => (
-                  <div key={article.id} className="flex flex-col gap-2 p-3 rounded-lg border border-border bg-background hover:border-primary/50 transition-colors">
-                    {/* Título + botões */}
-                    <div className="flex items-start gap-2">
-                      <h4 className="flex-1 min-w-0 font-bold text-sm leading-snug line-clamp-2" title={article.title}>{article.title}</h4>
-                      <div className="flex gap-1 shrink-0">
-                        <button type="button" onClick={(e) => { e.preventDefault(); handleEdit(article); }} className="p-1.5 text-secondary hover:text-primary hover:bg-primary/10 rounded transition-colors" title="Editar">
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button type="button" onClick={(e) => { e.preventDefault(); setDeleteConfirm({ id: article.id, title: article.title }); }} className="p-1.5 text-secondary hover:text-red-500 hover:bg-red-500/10 rounded transition-colors" title="Excluir">
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                    {/* Badges */}
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-1.5 py-0.5 rounded">{article.categories?.[0]?.name || 'Notícias'}</span>
-                      <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
-                        article.status === 'published'  ? 'text-green-700 bg-green-100' :
-                        article.status === 'draft'      ? 'text-zinc-500 bg-zinc-100'   :
-                        article.status === 'private'    ? 'text-amber-700 bg-amber-100' :
-                        article.status === 'archived'   ? 'text-red-600 bg-red-100'     :
-                                                          'text-zinc-400 bg-zinc-50'
-                      }`}>
-                        {article.status === 'published' ? 'Publicado' :
-                         article.status === 'draft'     ? 'Rascunho'  :
-                         article.status === 'private'   ? 'Privado'   :
-                         article.status === 'archived'  ? 'Arquivado' :
-                         article.status || 'Desconhecido'}
-                      </span>
-                    </div>
-                    {/* Data — linha própria, nunca some */}
-                    <span className="text-[10px] text-secondary">{fmtDate(article.publishedAt || article.createdAt)}</span>
-                  </div>
-                ))}
-                {sortedArticles.length === 0 && (
-                  <p className="text-center text-secondary text-sm py-4">Nenhuma notícia encontrada.</p>
+                <div className="mb-4 flex items-center gap-2">
+                  <select
+                    value={filterStatus}
+                    onChange={(e) => setFilterStatus(e.target.value as any)}
+                    className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
+                  >
+                    <option value="all">Todos os status</option>
+                    <option value="published">Publicado</option>
+                    <option value="draft">Rascunho</option>
+                    <option value="private">Privado</option>
+                    <option value="archived">Arquivado</option>
+                  </select>
+                  <select
+                    value={sortOrder}
+                    onChange={(e) => setSortOrder(e.target.value as any)}
+                    className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
+                  >
+                    <option value="dateDesc">Mais recentes</option>
+                    <option value="dateAsc">Mais antigas</option>
+                    <option value="category">Editoria (A-Z)</option>
+                  </select>
+                </div>
+
+                {(searchQuery || filterStatus !== 'all') && (
+                  <p className="text-[10px] text-secondary mb-2">{displayedArticles.length} de {articles.length} notícias</p>
                 )}
+
+                <div className="flex flex-col gap-4 max-h-[50vh] lg:max-h-[800px] overflow-y-auto pr-2 custom-scrollbar">
+                  {displayedArticles.map((article) => (
+                    <div key={article.id} className="flex flex-col gap-2 p-3 rounded-lg border border-border bg-background hover:border-primary/50 transition-colors">
+                      <div className="flex items-start gap-2">
+                        <h4 className="flex-1 min-w-0 font-bold text-sm leading-snug line-clamp-2" title={article.title}>{article.title}</h4>
+                        <div className="flex gap-1 shrink-0">
+                          <button type="button" onClick={(e) => { e.preventDefault(); handleEdit(article); }} className="p-1.5 text-secondary hover:text-primary hover:bg-primary/10 rounded transition-colors" title="Editar">
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                          <button type="button" onClick={(e) => { e.preventDefault(); setDeleteConfirm({ id: article.id, title: article.title }); }} className="p-1.5 text-secondary hover:text-red-500 hover:bg-red-500/10 rounded transition-colors" title="Excluir">
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-1.5 py-0.5 rounded">{article.categories?.[0]?.name || 'Notícias'}</span>
+                        <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
+                          article.status === 'published'  ? 'text-green-700 bg-green-100' :
+                          article.status === 'draft'      ? 'text-zinc-500 bg-zinc-100'   :
+                          article.status === 'private'    ? 'text-amber-700 bg-amber-100' :
+                          article.status === 'archived'   ? 'text-red-600 bg-red-100'     :
+                                                            'text-zinc-400 bg-zinc-50'
+                        }`}>
+                          {article.status === 'published' ? 'Publicado' :
+                           article.status === 'draft'     ? 'Rascunho'  :
+                           article.status === 'private'   ? 'Privado'   :
+                           article.status === 'archived'  ? 'Arquivado' :
+                           article.status || 'Desconhecido'}
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-secondary">{fmtDate(article.publishedAt || article.createdAt)}</span>
+                    </div>
+                  ))}
+                  {displayedArticles.length === 0 && (
+                    <p className="text-center text-secondary text-sm py-4">Nenhuma notícia encontrada.</p>
+                  )}
+                </div>
               </div>
-            </div>
-          </aside>
+            </aside>
+          )}
         </div>
       )}
       {/* Modal Confirmar Exclusão de Notícia */}
