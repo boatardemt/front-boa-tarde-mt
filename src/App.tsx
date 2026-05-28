@@ -30,6 +30,7 @@ const LatestPage = lazy(() => import('./pages/LatestPage'));
 const AllNewsPage = lazy(() => import('./pages/AllNewsPage'));
 const AdminLogin = lazy(() => import('./pages/AdminLogin'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const AdminArticlePreview = lazy(() => import('./pages/AdminArticlePreview'));
 const ListingPage = lazy(() => import('./pages/ListingPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
@@ -118,6 +119,14 @@ function AppContent() {
                   element={
                     <ProtectedRoute>
                       <PageWrapper><AdminDashboard /></PageWrapper>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/preview-noticia"
+                  element={
+                    <ProtectedRoute>
+                      <PageWrapper><AdminArticlePreview /></PageWrapper>
                     </ProtectedRoute>
                   }
                 />

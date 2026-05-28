@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { imgSrc, imgSrcSet } from '../lib/imgUtils';
 import { processContent } from '../lib/processContent';
 
@@ -128,6 +128,15 @@ export default function ArticleDetail() {
     () => processContent(article?.content || '<p>Conteúdo não disponível.</p>'),
     [article?.content]
   );
+
+  const contentRef = useRef<HTMLElement>(null);
+  const lastWrittenHtmlRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!contentRef.current) return;
+    if (lastWrittenHtmlRef.current === processedContent) return;
+    contentRef.current.innerHTML = processedContent;
+    lastWrittenHtmlRef.current = processedContent;
+  }, [processedContent]);
 
   if (isLoading && !article) {
     return (
@@ -335,10 +344,7 @@ export default function ArticleDetail() {
         )}
 
         <div className="w-full max-w-full overflow-hidden">
-          <article
-            className="article-content"
-            dangerouslySetInnerHTML={{ __html: processedContent }}
-          />
+          <article ref={contentRef} className="article-content" />
         </div>
 
         {/* Newsletter mobile — aparece apenas abaixo de xl onde o aside fica oculto */}

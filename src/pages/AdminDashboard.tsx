@@ -12,8 +12,7 @@ import { imgSrc } from '../lib/imgUtils';
 import { useConfig } from '../lib/configService';
 import { parseRolePermissions, canAccess, Feature, DEFAULT_ROLE_PERMISSIONS, FEATURE_LABELS, ALL_FEATURES, normalizeRole, KNOWN_ROLES } from '../lib/permissions';
 import { extractApiError, getStatus } from '../lib/apiError';
-import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, Calendar, BookOpen, LogOut, Settings, Upload, Share2, Sparkles, Copy, Check, ShoppingBag, Users, Shield, Lock, Key, AlertTriangle, Image as ImageIcon, HardDrive, Search } from 'lucide-react';
-import { processContent } from '../lib/processContent';
+import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, LogOut, Settings, Upload, Sparkles, Copy, Check, ShoppingBag, Users, Shield, Lock, Key, AlertTriangle, Image as ImageIcon, HardDrive, Search } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import AdminCategories from './AdminCategories';
@@ -570,8 +569,6 @@ export default function AdminDashboard() {
       setActiveTab('news');
     }
   }, [user?.role, activeTab]);
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [profileData, setProfileData] = useState<{name: string, avatar: string}>({ name: '', avatar: '' });
   const [passwordData, setPasswordData] = useState({ current: '', next: '', confirm: '' });
@@ -686,13 +683,13 @@ export default function AdminDashboard() {
 
   // Lock body scroll quando qualquer modal grande está aberta
   useEffect(() => {
-    const anyOpen = isProfileModalOpen || isAiImportOpen || isPreviewOpen;
+    const anyOpen = isProfileModalOpen || isAiImportOpen;
     if (anyOpen) {
       const prev = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       return () => { document.body.style.overflow = prev; };
     }
-  }, [isProfileModalOpen, isAiImportOpen, isPreviewOpen]);
+  }, [isProfileModalOpen, isAiImportOpen]);
 
   const getInitialFormData = (): AdminArticleFormData => ({
     title: '',
@@ -1383,7 +1380,20 @@ export default function AdminDashboard() {
                      <><Save className="w-5 h-5"/> {editingId ? "Salvar Alterações" : "Publicar Notícia"}</>
                    )}
                 </button>
-                <button type="button" onClick={() => setIsPreviewOpen(true)} className="flex-1 flex items-center justify-center gap-2 rounded-md bg-zinc-800 py-3 font-bold text-white transition-all hover:bg-zinc-700 active:scale-95">
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      const payload = { ...formData };
+                      sessionStorage.setItem('admin-article-preview', JSON.stringify(payload));
+                    } catch (e) {
+                      toast.error('Falha ao preparar a pré-visualização.');
+                      return;
+                    }
+                    window.open('/admin/preview-noticia', '_blank', 'noopener,noreferrer');
+                  }}
+                  className="flex-1 flex items-center justify-center gap-2 rounded-md bg-zinc-800 py-3 font-bold text-white transition-all hover:bg-zinc-700 active:scale-95"
+                >
                    <Eye className="w-5 h-5"/> Pré-visualizar
                 </button>
                 {editingId && (
@@ -1395,159 +1405,92 @@ export default function AdminDashboard() {
             </form>
           </div>
 
-          {isPreviewOpen ? (
-            <aside className="w-full lg:w-[520px] shrink-0 flex flex-col gap-4">
-              <div className="rounded-lg border border-border bg-surface shadow-sm flex flex-col overflow-hidden" style={{ maxHeight: 'calc(100vh - 10rem)' }}>
-                <div className="flex items-center justify-between p-4 border-b border-border bg-surface z-10 shrink-0">
-                  <h3 className="font-bold text-base flex items-center gap-2">
-                    <Eye className="w-4 h-4 text-primary" /> Pré-visualização
-                  </h3>
-                  <button
-                    onClick={() => setIsPreviewOpen(false)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-zinc-800 hover:bg-zinc-700 text-white rounded-md transition-colors"
-                  >
-                    <X className="w-4 h-4" /> Fechar
-                  </button>
-                </div>
+          <aside className="w-full lg:w-96 flex flex-col gap-4">
+            <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-bold">Todas as Notícias</h3>
+                <button type="button" onClick={clearForm} className="flex items-center gap-1 text-xs font-bold bg-primary text-white px-3 py-1.5 rounded hover:bg-primary/90 transition-colors">
+                  <Plus className="w-4 h-4"/> Nova
+                </button>
+              </div>
 
-                <div className="overflow-y-auto overflow-x-hidden flex-1 p-6 custom-scrollbar bg-background">
-                  <nav className="mb-6 flex items-center gap-2 text-xs text-secondary">
-                    <span>Início</span>
-                    <span>/</span>
-                    <span>{formData.category || 'Categoria'}</span>
-                    <span>/</span>
-                    <span className="font-bold">Artigo</span>
-                  </nav>
+              <div className="mb-3 relative">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-secondary pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Buscar por título..."
+                  className="w-full rounded-md border border-border bg-background pl-8 pr-3 py-1.5 text-xs focus:border-primary focus:outline-none"
+                />
+              </div>
 
-                  <header className="mb-6">
-                    {formData.status !== 'published' && (
-                      <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold mb-3 ${
-                        formData.status === 'draft' ? 'bg-zinc-100 text-zinc-600' : 'bg-amber-100 text-amber-700'
+              <div className="mb-4 flex items-center gap-2">
+                <select
+                  value={filterStatus}
+                  onChange={(e) => setFilterStatus(e.target.value as any)}
+                  className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
+                >
+                  <option value="all">Todos os status</option>
+                  <option value="published">Publicado</option>
+                  <option value="draft">Rascunho</option>
+                  <option value="private">Privado</option>
+                  <option value="archived">Arquivado</option>
+                </select>
+                <select
+                  value={sortOrder}
+                  onChange={(e) => setSortOrder(e.target.value as any)}
+                  className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
+                >
+                  <option value="dateDesc">Mais recentes</option>
+                  <option value="dateAsc">Mais antigas</option>
+                  <option value="category">Editoria (A-Z)</option>
+                </select>
+              </div>
+
+              {(searchQuery || filterStatus !== 'all') && (
+                <p className="text-[10px] text-secondary mb-2">{displayedArticles.length} de {articles.length} notícias</p>
+              )}
+
+              <div className="flex flex-col gap-4 max-h-[50vh] lg:max-h-[800px] overflow-y-auto pr-2 custom-scrollbar">
+                {displayedArticles.map((article) => (
+                  <div key={article.id} className="flex flex-col gap-2 p-3 rounded-lg border border-border bg-background hover:border-primary/50 transition-colors">
+                    <div className="flex items-start gap-2">
+                      <h4 className="flex-1 min-w-0 font-bold text-sm leading-snug line-clamp-2" title={article.title}>{article.title}</h4>
+                      <div className="flex gap-1 shrink-0">
+                        <button type="button" onClick={(e) => { e.preventDefault(); handleEdit(article); }} className="p-1.5 text-secondary hover:text-primary hover:bg-primary/10 rounded transition-colors" title="Editar">
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button type="button" onClick={(e) => { e.preventDefault(); setDeleteConfirm({ id: article.id, title: article.title }); }} className="p-1.5 text-secondary hover:text-red-500 hover:bg-red-500/10 rounded transition-colors" title="Excluir">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-1.5 py-0.5 rounded">{article.categories?.[0]?.name || 'Notícias'}</span>
+                      <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
+                        article.status === 'published'  ? 'text-green-700 bg-green-100' :
+                        article.status === 'draft'      ? 'text-zinc-500 bg-zinc-100'   :
+                        article.status === 'private'    ? 'text-amber-700 bg-amber-100' :
+                        article.status === 'archived'   ? 'text-red-600 bg-red-100'     :
+                                                          'text-zinc-400 bg-zinc-50'
                       }`}>
-                        {formData.status === 'draft' ? 'Rascunho' : 'Privado'}
+                        {article.status === 'published' ? 'Publicado' :
+                         article.status === 'draft'     ? 'Rascunho'  :
+                         article.status === 'private'   ? 'Privado'   :
+                         article.status === 'archived'  ? 'Arquivado' :
+                         article.status || 'Desconhecido'}
                       </span>
-                    )}
-                    <h1 className="mb-3 text-xl font-black leading-tight sm:text-2xl">{formData.title || 'Título da Notícia'}</h1>
-                    <p className="mb-4 text-base text-secondary">{formData.excerpt || 'Resumo da notícia...'}</p>
-                    <div className="flex flex-wrap items-center gap-4 border-y border-border py-3 text-xs text-secondary">
-                      <span className="font-bold">
-                        {(typeof formData.author === 'object' ? (formData.author as User)?.name : formData.author) || 'Autor'}
-                      </span>
-                      <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> {formData.date || new Date().toLocaleDateString('pt-BR')}</span>
-                      <span className="flex items-center gap-1"><BookOpen className="h-3 w-3" /> {formData.readTime || '5 min'}</span>
                     </div>
-                  </header>
-
-                  {formData.image && (
-                    <figure className="mb-6">
-                      <img src={formData.image} alt={formData.title} className="w-full rounded-lg shadow-md" />
-                      {formData.imageCaption && <figcaption className="mt-2 text-right text-xs text-secondary">{formData.imageCaption}</figcaption>}
-                    </figure>
-                  )}
-
-                  <article
-                    className="article-content max-w-none break-words"
-                    dangerouslySetInnerHTML={{ __html: processContent(formData.content || '<p>Conteúdo da notícia será exibido aqui...</p>') }}
-                  />
-
-                  <footer className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-6">
-                    {formData.category && (
-                      <span className="rounded-full bg-[#f0f0f0] px-3 py-1 text-xs text-secondary">
-                        {formData.category}
-                      </span>
-                    )}
-                  </footer>
-                </div>
-              </div>
-            </aside>
-          ) : (
-            <aside className="w-full lg:w-96 flex flex-col gap-4">
-              <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-bold">Todas as Notícias</h3>
-                  <button type="button" onClick={clearForm} className="flex items-center gap-1 text-xs font-bold bg-primary text-white px-3 py-1.5 rounded hover:bg-primary/90 transition-colors">
-                    <Plus className="w-4 h-4"/> Nova
-                  </button>
-                </div>
-
-                <div className="mb-3 relative">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-secondary pointer-events-none" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Buscar por título..."
-                    className="w-full rounded-md border border-border bg-background pl-8 pr-3 py-1.5 text-xs focus:border-primary focus:outline-none"
-                  />
-                </div>
-
-                <div className="mb-4 flex items-center gap-2">
-                  <select
-                    value={filterStatus}
-                    onChange={(e) => setFilterStatus(e.target.value as any)}
-                    className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
-                  >
-                    <option value="all">Todos os status</option>
-                    <option value="published">Publicado</option>
-                    <option value="draft">Rascunho</option>
-                    <option value="private">Privado</option>
-                    <option value="archived">Arquivado</option>
-                  </select>
-                  <select
-                    value={sortOrder}
-                    onChange={(e) => setSortOrder(e.target.value as any)}
-                    className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
-                  >
-                    <option value="dateDesc">Mais recentes</option>
-                    <option value="dateAsc">Mais antigas</option>
-                    <option value="category">Editoria (A-Z)</option>
-                  </select>
-                </div>
-
-                {(searchQuery || filterStatus !== 'all') && (
-                  <p className="text-[10px] text-secondary mb-2">{displayedArticles.length} de {articles.length} notícias</p>
+                    <span className="text-[10px] text-secondary">{fmtDate(article.publishedAt || article.createdAt)}</span>
+                  </div>
+                ))}
+                {displayedArticles.length === 0 && (
+                  <p className="text-center text-secondary text-sm py-4">Nenhuma notícia encontrada.</p>
                 )}
-
-                <div className="flex flex-col gap-4 max-h-[50vh] lg:max-h-[800px] overflow-y-auto pr-2 custom-scrollbar">
-                  {displayedArticles.map((article) => (
-                    <div key={article.id} className="flex flex-col gap-2 p-3 rounded-lg border border-border bg-background hover:border-primary/50 transition-colors">
-                      <div className="flex items-start gap-2">
-                        <h4 className="flex-1 min-w-0 font-bold text-sm leading-snug line-clamp-2" title={article.title}>{article.title}</h4>
-                        <div className="flex gap-1 shrink-0">
-                          <button type="button" onClick={(e) => { e.preventDefault(); handleEdit(article); }} className="p-1.5 text-secondary hover:text-primary hover:bg-primary/10 rounded transition-colors" title="Editar">
-                            <Edit2 className="w-4 h-4" />
-                          </button>
-                          <button type="button" onClick={(e) => { e.preventDefault(); setDeleteConfirm({ id: article.id, title: article.title }); }} className="p-1.5 text-secondary hover:text-red-500 hover:bg-red-500/10 rounded transition-colors" title="Excluir">
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-1.5 py-0.5 rounded">{article.categories?.[0]?.name || 'Notícias'}</span>
-                        <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
-                          article.status === 'published'  ? 'text-green-700 bg-green-100' :
-                          article.status === 'draft'      ? 'text-zinc-500 bg-zinc-100'   :
-                          article.status === 'private'    ? 'text-amber-700 bg-amber-100' :
-                          article.status === 'archived'   ? 'text-red-600 bg-red-100'     :
-                                                            'text-zinc-400 bg-zinc-50'
-                        }`}>
-                          {article.status === 'published' ? 'Publicado' :
-                           article.status === 'draft'     ? 'Rascunho'  :
-                           article.status === 'private'   ? 'Privado'   :
-                           article.status === 'archived'  ? 'Arquivado' :
-                           article.status || 'Desconhecido'}
-                        </span>
-                      </div>
-                      <span className="text-[10px] text-secondary">{fmtDate(article.publishedAt || article.createdAt)}</span>
-                    </div>
-                  ))}
-                  {displayedArticles.length === 0 && (
-                    <p className="text-center text-secondary text-sm py-4">Nenhuma notícia encontrada.</p>
-                  )}
-                </div>
               </div>
-            </aside>
-          )}
+            </div>
+          </aside>
         </div>
       )}
       {/* Modal Confirmar Exclusão de Notícia */}
