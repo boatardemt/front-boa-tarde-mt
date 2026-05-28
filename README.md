@@ -8,7 +8,7 @@ Portal de n o t í c i a s de Mato Grosso. React 19 + Typ eS cr ipt + V  i t e +
 
 | C a m a d a | T e c n  o l o g i a | 
 |--------|-----------|
-| UI | Reac  t  19 + T ype cript  |
+| UI | Reac  t  19 + T y p e c r i p t  |
 | Estilo |  Ta  il wi nd CSS  4 ( `@theme` CSS  vars) |
 |   mento | Re act R out er v7 |
 | Data f etch  ing | Tan St ack R e act Query v5 |
@@ -70,7 +70,7 @@ npm run lint     # type-check TypeScript
 2. Configure as variáveis de ambiente no painel (Settings → Environment Variables)
 3. O `vercel.json` já configura o rewrite para SPA routing
 
-O backend Go precisa ter CORS liberado para o domínio Vercel.
+O backend Go precisa ter C O RS liberado para o domínio Vercel.
 
 ---
 
