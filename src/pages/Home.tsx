@@ -469,7 +469,7 @@ export default function Home() {
     } catch { return null; }
   })();
 
-  if ((loading && !feed) || poolLoading) {
+  if (loading && !feed) {
     return (
       <div className="flex flex-col gap-12 pt-4 pb-8 md:pb-0 animate-pulse">
         {/* Hero — mirrors HeroCarousel: image + author row */}

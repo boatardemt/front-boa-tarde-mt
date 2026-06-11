@@ -35,6 +35,10 @@
       "destination": "https://site.api.espn.com/apis/v2/sports/soccer/:path*"
     },
     {
+      "source": "/feed.rss",
+      "destination": "https://api.boatardemt.com/api/feed.rss"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://api.boatardemt.com/api/:path*"
     },
