@@ -271,6 +271,20 @@ ${items}
     request.on('error', err => res.status(502).json({ error: err.message }));
   });
 
+  // RSS feed proxy — exposes /feed.rss at the public domain
+  app.get('/feed.rss', (req, res) => {
+    const url = `${targetHost}/api/feed.rss`;
+    const lib = url.startsWith('https') ? https : http;
+    const proxyReq = lib.get(url, { headers: { 'User-Agent': req.headers['user-agent'] || 'Mozilla/5.0' } }, (upstream) => {
+      res.setHeader('Content-Type', 'application/rss+xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=60');
+      res.status(upstream.statusCode || 200);
+      upstream.pipe(res);
+    });
+    proxyReq.setTimeout(10000, () => { proxyReq.destroy(); res.status(504).json({ error: 'timeout' }); });
+    proxyReq.on('error', err => res.status(502).json({ error: err.message }));
+  });
+
   app.use('/api', createProxyMiddleware({
     target: targetHost,
     changeOrigin: true,
