@@ -44,7 +44,8 @@ export default async function middleware(request: Request) {
   if (pathname === '/sitemap.xml') return buildSitemap();
   if (pathname === '/sitemap-news.xml') return buildNewsSitemap();
   if (pathname.startsWith('/article/')) return articleMeta(request);
-  if (pathname === '/' || pathname === '/all' || pathname === '/latest' || pathname.startsWith('/category/')) {
+  if (pathname === '/') return homeMeta(request);
+  if (pathname === '/all' || pathname === '/latest' || pathname.startsWith('/category/')) {
     return listingMeta(request);
   }
 
@@ -275,6 +276,94 @@ function slugFallback(slug: string, rawUrl: string): Response {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 's-maxage=30, stale-while-revalidate=10',
+      'Vary': 'User-Agent',
+    },
+  });
+}
+
+// --- Homepage: hero preload + SSR for everyone ---------------------------
+// Real users get the empty SPA shell unless we intervene: the hero image (LCP)
+// URL only becomes known after JS + /api/feed resolve (~2.3s "resource load
+// delay"). Here we fetch the feed + shell at the edge and splice in:
+//   1. <link rel="preload" as="image"> for the hero so the browser fetches it
+//      immediately, in parallel with the JS bundle.
+//   2. A semantic SSR block (hero + headline links) for instant FCP and so
+//      search bots discover the latest news without executing JS.
+// Same HTML for users and crawlers (no cloaking). main.tsx strips [data-ssr]
+// before React mounts; the preloaded hero image is reused (cache hit).
+async function homeMeta(request: Request) {
+  const reqUrl = new URL(request.url);
+
+  const [feed, shellText] = await Promise.all([
+    fetch(`${API_BASE}/feed`, { signal: AbortSignal.timeout(4000) })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null),
+    fetch(`${reqUrl.origin}/index.html`, { signal: AbortSignal.timeout(3000) })
+      .then((r) => (r.ok ? r.text() : ''))
+      .catch(() => ''),
+  ]);
+
+  // Without the shell there's nothing to splice into — let the SPA serve itself.
+  if (!shellText) return next();
+
+  const hero = feed?.heroArticle;
+  if (!hero?.title) {
+    // No hero yet — serve the shell as-is (still benefits from edge caching).
+    return new Response(shellText, {
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 's-maxage=120, stale-while-revalidate=60',
+        'Vary': 'User-Agent',
+      },
+    });
+  }
+
+  const heroImg = hero.coverImage || DEFAULT_IMAGE;
+  const isStorage = heroImg.includes('images.boatardemt.com');
+  const base = isStorage ? heroImg.split('?')[0] : heroImg;
+  const heroHref = isStorage ? `${base}?w=800` : heroImg;
+  const srcset = isStorage
+    ? `${base}?w=400 400w,${base}?w=600 600w,${base}?w=800 800w,${base}?w=1200 1200w`
+    : '';
+  const sizes = '(max-width:640px) 100vw,(max-width:1024px) 100vw,800px';
+  const preload = isStorage
+    ? `<link rel="preload" as="image" fetchpriority="high" href="${esc(heroHref)}" imagesrcset="${esc(srcset)}" imagesizes="${esc(sizes)}"/>`
+    : `<link rel="preload" as="image" fetchpriority="high" href="${esc(heroHref)}"/>`;
+
+  // Deduplicated headline list (hero + breaking + carousel tops) for crawlers.
+  const seen = new Set<string>();
+  const links: any[] = [];
+  const pushItem = (a: any) => {
+    if (a?.slug && a?.title && !seen.has(a.slug)) {
+      seen.add(a.slug);
+      links.push(a);
+    }
+  };
+  pushItem(hero);
+  (feed.breakingNews || []).forEach(pushItem);
+  Object.values(feed.carousels || {}).forEach((arr: any) =>
+    (arr || []).slice(0, 4).forEach(pushItem),
+  );
+  const linkList = links
+    .slice(0, 30)
+    .map((a) => `<li><a href="/article/${esc(a.slug)}">${esc(a.title)}</a></li>`)
+    .join('');
+
+  const ssrBody = `<div data-ssr="home">
+<h1>${esc(hero.title)}</h1>
+<img src="${esc(heroHref)}"${srcset ? ` srcset="${esc(srcset)}" sizes="${esc(sizes)}"` : ''} alt="${esc(hero.title)}" width="1280" height="720" fetchpriority="high"/>
+${hero.excerpt ? `<p>${esc(hero.excerpt)}</p>` : ''}
+<nav aria-label="Últimas notícias"><ul>${linkList}</ul></nav>
+</div>`;
+
+  const html = shellText
+    .replace(/<\/head>/i, `${preload}\n</head>`)
+    .replace(/<div id="root"><\/div>/i, `<div id="root">${ssrBody}</div>`);
+
+  return new Response(html, {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 's-maxage=120, stale-while-revalidate=60',
       'Vary': 'User-Agent',
     },
   });

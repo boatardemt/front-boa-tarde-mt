@@ -441,6 +441,74 @@ ${bodyText ? `<p>${escapeXml(bodyText)}</p>` : ''}
     }
   });
 
+  // SSR da home — injeta preload da imagem hero (LCP) + bloco semântico com o hero
+  // e links das manchetes. Resolve o "resource load delay" (a URL da hero deixa de
+  // depender do ciclo JS→/api/feed) e dá texto/links crawláveis para os bots.
+  app.get('/', async (req, res, next) => {
+    try {
+      let feed: any;
+      try {
+        feed = await fetchJSON(`${targetHost}/api/feed`);
+      } catch {
+        return next();
+      }
+      const hero = feed?.heroArticle;
+      if (!hero || !hero.title) return next();
+
+      const heroImg = hero.coverImage || DEFAULT_IMAGE;
+      const isStorage = heroImg.includes('images.boatardemt.com');
+      const base = isStorage ? heroImg.split('?')[0] : heroImg;
+      const heroHref = isStorage ? `${base}?w=800` : heroImg;
+      const srcset = isStorage
+        ? `${base}?w=400 400w,${base}?w=600 600w,${base}?w=800 800w,${base}?w=1200 1200w`
+        : '';
+      const sizes = '(max-width:640px) 100vw,(max-width:1024px) 100vw,800px';
+
+      const preload = isStorage
+        ? `<link rel="preload" as="image" fetchpriority="high" href="${escapeXml(heroHref)}" imagesrcset="${escapeXml(srcset)}" imagesizes="${escapeXml(sizes)}">`
+        : `<link rel="preload" as="image" fetchpriority="high" href="${escapeXml(heroHref)}">`;
+
+      // Lista deduplicada de manchetes (hero + breaking + topos dos carousels) para crawlers.
+      const seen = new Set<string>();
+      const links: any[] = [];
+      const pushItem = (a: any) => {
+        if (a && a.slug && a.title && !seen.has(a.slug)) {
+          seen.add(a.slug);
+          links.push(a);
+        }
+      };
+      pushItem(hero);
+      (feed.breakingNews || []).forEach(pushItem);
+      Object.values(feed.carousels || {}).forEach((arr: any) =>
+        (arr || []).slice(0, 4).forEach(pushItem),
+      );
+      const linkList = links
+        .slice(0, 30)
+        .map((a) => `<li><a href="/article/${escapeXml(a.slug)}">${escapeXml(a.title)}</a></li>`)
+        .join('');
+
+      const ssrBody = `<div data-ssr="home">
+<h1>${escapeXml(hero.title)}</h1>
+<img src="${escapeXml(heroHref)}"${srcset ? ` srcset="${escapeXml(srcset)}" sizes="${escapeXml(sizes)}"` : ''} alt="${escapeXml(hero.title)}" width="1280" height="720" fetchpriority="high"/>
+${hero.excerpt ? `<p>${escapeXml(hero.excerpt)}</p>` : ''}
+<nav aria-label="Últimas notícias"><ul>${linkList}</ul></nav>
+</div>`;
+
+      let shell = await getShell(req.originalUrl);
+      shell = shell
+        .replace(/<\/head>/i, `${preload}\n</head>`)
+        .replace(/<div id="root"><\/div>/i, `<div id="root">${ssrBody}</div>`);
+
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 's-maxage=120, stale-while-revalidate=60');
+      res.setHeader('Vary', 'User-Agent');
+      res.send(shell);
+    } catch (err) {
+      console.error('[home-ssr] error', err);
+      next();
+    }
+  });
+
   if (isDev) {
     app.use(viteServer!.middlewares);
     app.get('*', async (req, res, next) => {
