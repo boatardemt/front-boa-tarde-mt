@@ -23,6 +23,20 @@ export async function getActiveBanners(position: BannerPosition, afterSectionId?
   }
 }
 
+// getAllActiveBanners busca todos os banners ativos numa única chamada.
+// A home tem vários slots; um único fetch (dedupado pelo React Query) distribui
+// os banners em memória, evitando ~10 requests por carregamento de página.
+export async function getAllActiveBanners(): Promise<Banner[]> {
+  try {
+    const res = await fetch(`${API_BASE}/banners`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : (data.data ?? []);
+  } catch {
+    return [];
+  }
+}
+
 export interface BannerFormData {
   title: string;
   imageUrl: string;

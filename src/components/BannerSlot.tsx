@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getActiveBanners } from '../services/bannerService';
+import { getAllActiveBanners } from '../services/bannerService';
 import { BannerPosition, BannerSize } from '../types';
 import { imgSrc } from '../lib/imgUtils';
 
@@ -18,13 +18,20 @@ interface Props {
 }
 
 export default function BannerSlot({ position, afterSectionId, className }: Props) {
-  const { data: banners = [] } = useQuery({
-    queryKey: ['banners', position, afterSectionId ?? ''],
-    queryFn: () => getActiveBanners(position, afterSectionId),
+  // Query única compartilhada por todos os slots (React Query dedupa pela queryKey):
+  // 1 fetch por página em vez de 1 por slot. Filtragem por posição é em memória.
+  const { data: allBanners = [] } = useQuery({
+    queryKey: ['banners', 'all'],
+    queryFn: getAllActiveBanners,
     staleTime: 5 * 60 * 1000,
   });
 
-  const banner = banners[0];
+  const banner = allBanners.find(
+    (b) =>
+      b.positions?.includes(position) &&
+      (!afterSectionId || b.afterSectionIds?.includes(afterSectionId)) &&
+      b.sizeByPosition?.[position],
+  );
   if (!banner) return null;
 
   const size = banner.sizeByPosition?.[position];
