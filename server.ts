@@ -452,7 +452,11 @@ ${bodyText ? `<p>${escapeXml(bodyText)}</p>` : ''}
       } catch {
         return next();
       }
-      const hero = feed?.heroArticle;
+      const hero =
+        feed?.heroArticle ||
+        feed?.breakingNews?.[0] ||
+        Object.values(feed?.carousels || {}).flat()[0] ||
+        null;
       if (!hero || !hero.title) return next();
 
       const heroImg = hero.coverImage || DEFAULT_IMAGE;

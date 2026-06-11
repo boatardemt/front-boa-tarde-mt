@@ -306,7 +306,14 @@ async function homeMeta(request: Request) {
   // Without the shell there's nothing to splice into — let the SPA serve itself.
   if (!shellText) return next();
 
-  const hero = feed?.heroArticle;
+  // Hero = featured post, falling back to the latest breaking news / first
+  // carousel item (the backend returns heroArticle=null when nothing is marked
+  // featured, but the SPA still shows breakingNews[0] as the LCP image).
+  const hero =
+    feed?.heroArticle ||
+    feed?.breakingNews?.[0] ||
+    Object.values(feed?.carousels || {}).flat()[0] ||
+    null;
   if (!hero?.title) {
     // No hero yet — serve the shell as-is (still benefits from edge caching).
     return new Response(shellText, {
