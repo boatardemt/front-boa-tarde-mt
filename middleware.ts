@@ -440,7 +440,10 @@ async function listingMeta(request: Request) {
   try {
     let apiUrl = `${API_BASE}/articles?limit=100&status=published`;
     if (pathname.startsWith('/category/')) {
-      const slug = pathname.replace(/^\/category\//, '').replace(/\/$/, '');
+      // pathname is already percent-encoded (e.g. "justi%C3%A7a"); decode first
+      // so encodeURIComponent doesn't double-encode it into "justi%25C3%25A7a"
+      // (which never matches a real category slug on the backend).
+      const slug = decodeURIComponent(pathname.replace(/^\/category\//, '').replace(/\/$/, ''));
       apiUrl = `${API_BASE}/articles?limit=100&status=published&category=${encodeURIComponent(slug)}`;
     }
     const data = await fetchJSON(apiUrl);
