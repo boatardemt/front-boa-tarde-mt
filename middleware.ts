@@ -297,6 +297,12 @@ const HOME_HEADERS = {
   'Vary': 'User-Agent',
 };
 
+// Module-level: persists within one V8 isolate instance on Vercel Edge.
+// Warm isolates inject this into chunk 1 (at TTFB) so the browser starts
+// fetching the hero image in parallel with JS/CSS — no waiting for the feed.
+// Cold isolates fall back to chunk 2 injection (current behavior).
+let heroPreloadCache = '';
+
 // Build the hero <link rel=preload> + SSR body from a resolved feed.
 // Returns empty strings when there's no usable hero (feed missing/empty).
 function buildHomeInjection(feed: any): { preload: string; ssrBody: string } {
@@ -312,9 +318,11 @@ function buildHomeInjection(feed: any): { preload: string; ssrBody: string } {
   const base = isStorage ? heroImg.split('?')[0] : heroImg;
   const heroHref = isStorage ? `${base}?w=800` : heroImg;
   const srcset = isStorage
-    ? `${base}?w=400 400w,${base}?w=600 600w,${base}?w=800 800w,${base}?w=1200 1200w`
+    ? `${base}?w=400 400w, ${base}?w=600 600w, ${base}?w=800 800w, ${base}?w=1200 1200w`
     : '';
-  const sizes = '(max-width:640px) 100vw,(max-width:1024px) 100vw,800px';
+  // Must match HeroCarousel sizes exactly so the browser treats preload and
+  // <img srcset> as the same resource (avoids double download on cache miss).
+  const sizes = '(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 800px';
   const preload = isStorage
     ? `<link rel="preload" as="image" fetchpriority="high" href="${esc(heroHref)}" imagesrcset="${esc(srcset)}" imagesizes="${esc(sizes)}"/>`
     : `<link rel="preload" as="image" fetchpriority="high" href="${esc(heroHref)}"/>`;
@@ -374,6 +382,7 @@ async function homeMeta(request: Request) {
     // No head boundary (unexpected) — fall back to buffered correctness.
     const feed = await feedPromise;
     const { preload, ssrBody } = buildHomeInjection(feed);
+    if (preload) heroPreloadCache = preload;
     const html = shellText
       .replace(/<\/head>/i, `${preload}\n</head>`)
       .replace(/<div id="root"><\/div>/i, ssrBody ? `<div id="root">${ssrBody}</div>` : '<div id="root"></div>');
@@ -387,7 +396,12 @@ async function homeMeta(request: Request) {
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       // 1. Flush <head> now — CSS/JS/font downloads begin on the client.
-      controller.enqueue(encoder.encode(headPart));
+      //    On warm isolates, heroPreloadCache is non-empty: inject the cached
+      //    hero preload here so the browser fetches the hero image in parallel
+      //    with JS/CSS without waiting for the feed round-trip (~800 ms saved).
+      //    On cold isolates the cache is empty; the preload lands in chunk 2.
+      const chunk1 = heroPreloadCache ? `${headPart}\n${heroPreloadCache}` : headPart;
+      controller.enqueue(encoder.encode(chunk1));
 
       // 2. Await the feed (already in flight; overlaps the downloads above), but
       //    bound the wait: the rest of the document (and thus the React mount at
@@ -401,8 +415,14 @@ async function homeMeta(request: Request) {
       ]);
       const { preload, ssrBody } = buildHomeInjection(feed);
 
+      // Update isolate cache so the next request gets the current hero in chunk 1.
+      // If feed timed out (preload = ''), keep the previous cached value.
+      if (preload) heroPreloadCache = preload;
+
       // 3. Flush the rest. The hero preload is injected just before </head> so it
       //    still lives in <head>; the SSR block seeds #root for instant FCP.
+      //    If chunk 1 already had the same preload the browser deduplicates it
+      //    (no double download). If the hero changed, the new URL is preloaded here.
       const tail = tailPart
         .replace(/<\/head>/i, `${preload}\n</head>`)
         .replace(/<div id="root"><\/div>/i, ssrBody ? `<div id="root">${ssrBody}</div>` : '<div id="root"></div>');
