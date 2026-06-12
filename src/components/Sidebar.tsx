@@ -1,8 +1,8 @@
-import * as Icons from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { useCategories } from '../lib/store';
 import { Play } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
+import { getCategoryIcon } from '../lib/categoryIcons';
 
 
 interface LiveConfig {
@@ -85,8 +85,7 @@ export default function Sidebar() {
           .filter(c => c.showInSidebar)
           .sort((a, b) => a.order - b.order)
           .map((cat) => {
-            const formattedIcon = (cat.icon || '').split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('');
-            const Icon = (Icons as any)[formattedIcon] || Icons.LayoutGrid;
+            const Icon = getCategoryIcon(cat.icon)!;
             return (
               <NavLink
                 key={cat.id}

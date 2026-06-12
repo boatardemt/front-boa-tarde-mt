@@ -4,10 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Preconnect origins -->
+    <!-- Preconnect origins. Only the origins the page actually hits before/at LCP:
+         the image CDN (hero/LCP) and open-meteo (clima widget). Google Tag Manager
+         is loaded lazily only after cookie consent (well past LCP), so preconnecting
+         it here just wastes an early connection — Lighthouse flagged it as unused. -->
     <link rel="preconnect" href="%VITE_IMAGE_HOST%" />
     <link rel="preconnect" href="https://api.open-meteo.com" crossorigin />
-    <link rel="preconnect" href="https://www.googletagmanager.com" />
     <!-- Preload self-hosted Work Sans variable font (latin, normal) -->
     <link rel="preload" href="/fonts/work-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Start the homepage feed fetch in parallel with the JS download -->

@@ -26,10 +26,18 @@ export default defineConfig(({mode}) => {
       cssCodeSplit: true,
       rollupOptions: {
         output: {
-          manualChunks: {
-            'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-            'vendor-query': ['@tanstack/react-query'],
-            'vendor-ui': ['lucide-react'],
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) {
+              return 'vendor-react';
+            }
+            if (id.includes('@tanstack')) return 'vendor-query';
+            return undefined;
+            // NOTE: lucide-react is intentionally NOT a manual chunk. Forcing the
+            // whole package into one chunk previously bundled the entire icon set
+            // (~852 kB) onto the critical path. Category icons now resolve through
+            // a curated static map (src/lib/categoryIcons.ts) so only the handful
+            // of icons actually used ship, tree-shaken into their consumers.
           },
         },
       },

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import * as Icons from 'lucide-react';
+import { getCategoryIcon } from '../lib/categoryIcons';
 import NewsCard from '../components/NewsCard';
 import SEO from '../components/SEO';
 import { listArticles } from '../services/articleService';
@@ -71,11 +71,7 @@ export default function CategoryPage() {
     category?.description ||
     `Notícias, análises e atualizações da editoria de ${categoryName.toLowerCase()}.`;
 
-  const formattedIcon = (category?.icon || '')
-    .split('-')
-    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
-    .join('');
-  const CategoryIcon = (Icons as any)[formattedIcon] || null;
+  const CategoryIcon = getCategoryIcon(category?.icon, false);
 
   const categoryUrl = `${SITE_URL}/category/${decodedSlug}`;
   const breadcrumbSchema = {
