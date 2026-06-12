@@ -187,7 +187,15 @@ export default function ArticleDetail() {
     mainEntityOfPage: { '@type': 'WebPage', '@id': articleUrl },
     headline: article.title,
     description: article.excerpt,
-    image: article.image ? [article.image] : [],
+    image: article.image
+      ? [{
+          '@type': 'ImageObject',
+          url: article.image,
+          width: 1280,
+          height: 720,
+          ...(article.imageCaption ? { caption: article.imageCaption } : {}),
+        }]
+      : [],
     datePublished: toISO(article.publishedAt),
     dateModified: toISO(article.publishedAt),
     author: [{
@@ -245,6 +253,7 @@ export default function ArticleDetail() {
         description={article.excerpt}
         type="article"
         image={article.image}
+        imageAlt={article.imageCaption || article.title}
         url={`${SITE_URL}/article/${article.slug}`}
         structuredData={[structuredData, breadcrumbSchema]}
       />
@@ -329,7 +338,7 @@ export default function ArticleDetail() {
                 src={imgSrc(article.image, 900)}
                 srcSet={imgSrcSet(article.image, [480, 900, 1400])}
                 sizes="(max-width: 896px) 100vw, 896px"
-                alt={article.title}
+                alt={article.imageCaption || article.title}
                 loading="eager"
                 fetchPriority="high"
                 className="w-full h-full object-cover"

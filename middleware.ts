@@ -132,6 +132,17 @@ async function articleMeta(request: Request) {
     ];
     const wordCount = bodyText ? bodyText.split(/\s+/).filter(Boolean).length : 0;
 
+    // ImageObject completo (em vez de URL string): caption + dimensões dão ao
+    // Google Images/Discover mais sinais de relevância e atribuição.
+    const imageCaption = article.imageCaption || article.title || '';
+    const imageLd = {
+      '@type': 'ImageObject',
+      url: rawImage,
+      width: 1280,
+      height: 720,
+      ...(imageCaption ? { caption: imageCaption } : {}),
+    };
+
     const jsonLd: Record<string, unknown> = {
       '@context': 'https://schema.org',
       '@type': 'NewsArticle',
@@ -139,7 +150,7 @@ async function articleMeta(request: Request) {
       mainEntityOfPage: { '@type': 'WebPage', '@id': rawUrl },
       headline: article.title || 'Boa Tarde MT',
       description: rawDescription,
-      image: article.coverImage ? [article.coverImage] : [DEFAULT_IMAGE],
+      image: [imageLd],
       thumbnailUrl: rawImage,
       datePublished: published,
       dateModified: modified,
@@ -191,21 +202,28 @@ ${keywordList.length > 0 ? `<meta data-ssr="1" name="news_keywords" content="${e
 <meta data-ssr="1" property="og:image" content="${esc(rawImage)}"/>
 <meta data-ssr="1" property="og:image:width" content="1200"/>
 <meta data-ssr="1" property="og:image:height" content="630"/>
+<meta data-ssr="1" property="og:image:alt" content="${esc(imageCaption || rawTitle)}"/>
 ${published ? `<meta data-ssr="1" property="article:published_time" content="${esc(published)}"/>\n` : ''}${modified ? `<meta data-ssr="1" property="article:modified_time" content="${esc(modified)}"/>\n` : ''}<meta data-ssr="1" property="article:section" content="${esc(categoryName)}"/>
 <meta data-ssr="1" property="article:author" content="${esc(`${SITE_URL}/autor/${authorSlug}`)}"/>
 <meta data-ssr="1" name="twitter:card" content="summary_large_image"/>
 <meta data-ssr="1" name="twitter:title" content="${esc(rawTitle)}"/>
 <meta data-ssr="1" name="twitter:description" content="${esc(rawDescription)}"/>
 <meta data-ssr="1" name="twitter:image" content="${esc(rawImage)}"/>
+<meta data-ssr="1" name="twitter:image:alt" content="${esc(imageCaption || rawTitle)}"/>
 <link data-ssr="1" rel="canonical" href="${esc(rawUrl)}"/>
 <script data-ssr="1" type="application/ld+json">${jsonLdScript(jsonLd)}</script>
 <script data-ssr="1" type="application/ld+json">${jsonLdScript(breadcrumbLd)}</script>`;
 
+    // <figure> com alt + figcaption: o Googlebot Images indexa a imagem com
+    // contexto textual — crucial para aparecer no Google Imagens e Discover.
+    const ssrFigure = article.coverImage
+      ? `<figure><img src="${esc(rawImage)}" alt="${esc(imageCaption || rawTitle)}" width="1280" height="720"/>${imageCaption ? `<figcaption>${esc(imageCaption)}</figcaption>` : ''}</figure>\n`
+      : '';
     const ssrBody = `<article data-ssr="article">
 <nav aria-label="breadcrumb"><a href="/">Início</a>${categorySlug ? ` › <a href="/category/${esc(encodeURIComponent(categorySlug))}">${esc(categoryName)}</a>` : ''}</nav>
 <h1>${esc(article.title || 'Boa Tarde MT')}</h1>
 <p>Por <a href="/autor/${esc(authorSlug)}">${esc(authorName)}</a>${published ? ` — <time datetime="${esc(published)}">${esc(published.split('T')[0])}</time>` : ''}</p>
-<p>${esc(rawDescription)}</p>
+${ssrFigure}<p>${esc(rawDescription)}</p>
 ${bodyText ? `<p>${esc(bodyText)}</p>` : ''}
 </article>`;
 
@@ -688,12 +706,18 @@ const STATIC_URLS = [
   { loc: `${SITE_URL}/autor/luizao`, priority: '0.6', changefreq: 'daily' },
 ];
 
-function renderUrl(u: { loc: string; lastmod?: string; changefreq: string; priority: string }): string {
+function renderUrl(u: { loc: string; lastmod?: string; changefreq: string; priority: string; image?: string; imageTitle?: string; imageCaption?: string }): string {
   const lastmodLine = u.lastmod ? `\n    <lastmod>${u.lastmod}</lastmod>` : '';
+  // Extensão image:image — indexa a capa no Google Imagens vinculada ao artigo.
+  const imageBlock = u.image
+    ? `\n    <image:image>
+      <image:loc>${esc(u.image)}</image:loc>${u.imageTitle ? `\n      <image:title>${esc(u.imageTitle)}</image:title>` : ''}${u.imageCaption ? `\n      <image:caption>${esc(u.imageCaption)}</image:caption>` : ''}
+    </image:image>`
+    : '';
   return `  <url>
     <loc>${esc(u.loc)}</loc>${lastmodLine}
     <changefreq>${u.changefreq}</changefreq>
-    <priority>${u.priority}</priority>
+    <priority>${u.priority}</priority>${imageBlock}
   </url>`;
 }
 
@@ -715,6 +739,9 @@ async function buildSitemap(): Promise<Response> {
     lastmod: (a.updatedAt || a.createdAt || '').split('T')[0] || today,
     priority: '0.9',
     changefreq: 'weekly',
+    image: a.coverImage || undefined,
+    imageTitle: a.title || undefined,
+    imageCaption: a.imageCaption || undefined,
   }));
 
   const categoryUrls = categories
@@ -729,7 +756,8 @@ async function buildSitemap(): Promise<Response> {
   const allUrls = [...staticUrlsWithLastmod, ...categoryUrls, ...articleUrls];
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${allUrls.map(renderUrl).join('\n')}
 </urlset>`;
 
@@ -755,6 +783,12 @@ async function buildNewsSitemap(): Promise<Response> {
   const items = recent.map((a: any) => {
     const pubDate = a.publishedAt || a.createdAt || new Date().toISOString();
     const loc = `${SITE_URL}/article/${a.slug || a.id}`;
+    // image:image dá ao Google News a thumbnail correta do artigo.
+    const imageBlock = a.coverImage
+      ? `\n    <image:image>
+      <image:loc>${esc(a.coverImage)}</image:loc>${a.title ? `\n      <image:title>${esc(a.title)}</image:title>` : ''}
+    </image:image>`
+      : '';
     return `  <url>
     <loc>${esc(loc)}</loc>
     <news:news>
@@ -764,13 +798,14 @@ async function buildNewsSitemap(): Promise<Response> {
       </news:publication>
       <news:publication_date>${esc(pubDate)}</news:publication_date>
       <news:title>${esc(a.title || '')}</news:title>
-    </news:news>
+    </news:news>${imageBlock}
   </url>`;
   }).join('\n');
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
+        xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${items}
 </urlset>`;
 

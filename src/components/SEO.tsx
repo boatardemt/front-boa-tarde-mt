@@ -5,6 +5,7 @@ interface SEOProps {
   description?: string;
   type?: string;
   image?: string;
+  imageAlt?: string;
   url?: string;
   noindex?: boolean;
   structuredData?: Record<string, any> | Record<string, any>[];
@@ -19,6 +20,7 @@ export default function SEO({
   description = DEFAULT_DESCRIPTION,
   type = 'website',
   image = import.meta.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp',
+  imageAlt,
   url = `${BASE_URL}/`,
   noindex = false,
   structuredData
@@ -46,6 +48,7 @@ export default function SEO({
       <meta property="og:title" content={siteTitle} />
       <meta property="og:description" content={description} />
       <meta property="og:image" content={absoluteImage} />
+      <meta property="og:image:alt" content={imageAlt || title} />
 
       {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />
@@ -53,6 +56,7 @@ export default function SEO({
       <meta name="twitter:title" content={siteTitle} />
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content={absoluteImage} />
+      <meta name="twitter:image:alt" content={imageAlt || title} />
 
       {/* JSON-LD */}
       {schemas.map((schema, i) => (
