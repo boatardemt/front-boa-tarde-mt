@@ -389,9 +389,16 @@ async function homeMeta(request: Request) {
       // 1. Flush <head> now — CSS/JS/font downloads begin on the client.
       controller.enqueue(encoder.encode(headPart));
 
-      // 2. Await the feed (already in flight; overlaps the downloads above) and
-      //    build the hero preload + SSR block.
-      const feed = await feedPromise;
+      // 2. Await the feed (already in flight; overlaps the downloads above), but
+      //    bound the wait: the rest of the document (and thus the React mount at
+      //    the end of <body>) can't complete until we flush this second chunk.
+      //    If the feed is cold/slow we'd otherwise hold the stream open for up to
+      //    the 4 s fetch timeout. Cap it at 1.2 s and fall back to an empty #root
+      //    — the client SPA already preloads /api/feed and renders from that.
+      const feed = await Promise.race([
+        feedPromise,
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200)),
+      ]);
       const { preload, ssrBody } = buildHomeInjection(feed);
 
       // 3. Flush the rest. The hero preload is injected just before </head> so it
