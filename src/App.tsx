@@ -161,19 +161,30 @@ function AppContent() {
   );
 }
 
+// GA4 measurement ID + Google Tag (unified — configura GA4, Ads e demais produtos)
+const GA_ID = 'G-VQRB0Y7373';
+const GT_ID = 'GT-55JLKF4C';
+
 function ConditionalAnalytics() {
   const { isAccepted } = useCookieConsent();
 
   useEffect(() => {
     if (!isAccepted) return;
-    const gaId = import.meta.env.VITE_GA_ID;
-    if (!gaId || document.querySelector('script[src*="googletagmanager"]')) return;
+    if (document.querySelector('script[src*="googletagmanager"]')) return;
+    // Carrega o script gtag.js uma única vez (usa o GA4 ID como entry point)
     const s1 = document.createElement('script');
-    s1.src = `https://www.googletagmanager.com/gtag/js?id=${gaId}`;
+    s1.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
     s1.async = true;
     document.head.appendChild(s1);
+    // Inicializa dataLayer, GA4 e Google Tag (GT-)
     const s2 = document.createElement('script');
-    s2.text = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}');`;
+    s2.text = [
+      'window.dataLayer=window.dataLayer||[];',
+      'function gtag(){dataLayer.push(arguments);}',
+      "gtag('js',new Date());",
+      `gtag('config','${GA_ID}');`,
+      `gtag('config','${GT_ID}');`,
+    ].join('');
     document.head.appendChild(s2);
   }, [isAccepted]);
 
