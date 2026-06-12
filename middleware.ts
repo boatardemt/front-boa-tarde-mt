@@ -291,39 +291,21 @@ function slugFallback(slug: string, rawUrl: string): Response {
 //      search bots discover the latest news without executing JS.
 // Same HTML for users and crawlers (no cloaking). main.tsx strips [data-ssr]
 // before React mounts; the preloaded hero image is reused (cache hit).
-async function homeMeta(request: Request) {
-  const reqUrl = new URL(request.url);
+const HOME_HEADERS = {
+  'Content-Type': 'text/html; charset=utf-8',
+  'Cache-Control': 's-maxage=120, stale-while-revalidate=60',
+  'Vary': 'User-Agent',
+};
 
-  const [feed, shellText] = await Promise.all([
-    fetch(`${API_BASE}/feed`, { signal: AbortSignal.timeout(4000) })
-      .then((r) => (r.ok ? r.json() : null))
-      .catch(() => null),
-    fetch(`${reqUrl.origin}/index.html`, { signal: AbortSignal.timeout(3000) })
-      .then((r) => (r.ok ? r.text() : ''))
-      .catch(() => ''),
-  ]);
-
-  // Without the shell there's nothing to splice into — let the SPA serve itself.
-  if (!shellText) return next();
-
-  // Hero = featured post, falling back to the latest breaking news / first
-  // carousel item (the backend returns heroArticle=null when nothing is marked
-  // featured, but the SPA still shows breakingNews[0] as the LCP image).
+// Build the hero <link rel=preload> + SSR body from a resolved feed.
+// Returns empty strings when there's no usable hero (feed missing/empty).
+function buildHomeInjection(feed: any): { preload: string; ssrBody: string } {
   const hero =
     feed?.heroArticle ||
     feed?.breakingNews?.[0] ||
     Object.values(feed?.carousels || {}).flat()[0] ||
     null;
-  if (!hero?.title) {
-    // No hero yet — serve the shell as-is (still benefits from edge caching).
-    return new Response(shellText, {
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 's-maxage=120, stale-while-revalidate=60',
-        'Vary': 'User-Agent',
-      },
-    });
-  }
+  if (!hero?.title) return { preload: '', ssrBody: '' };
 
   const heroImg = hero.coverImage || DEFAULT_IMAGE;
   const isStorage = heroImg.includes('images.boatardemt.com');
@@ -363,17 +345,66 @@ ${hero.excerpt ? `<p>${esc(hero.excerpt)}</p>` : ''}
 <nav aria-label="Últimas notícias"><ul>${linkList}</ul></nav>
 </div>`;
 
-  const html = shellText
-    .replace(/<\/head>/i, `${preload}\n</head>`)
-    .replace(/<div id="root"><\/div>/i, `<div id="root">${ssrBody}</div>`);
+  return { preload, ssrBody };
+}
 
-  return new Response(html, {
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 's-maxage=120, stale-while-revalidate=60',
-      'Vary': 'User-Agent',
+async function homeMeta(request: Request) {
+  const reqUrl = new URL(request.url);
+
+  // Start both fetches immediately. The shell (built index.html) is tiny and
+  // same-origin (fast); the feed is cross-region (~900 ms cold) and is the long
+  // pole. Crucially we do NOT block the document's <head> on the feed — see below.
+  const feedPromise = fetch(`${API_BASE}/feed`, { signal: AbortSignal.timeout(4000) })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+  const shellText = await fetch(`${reqUrl.origin}/index.html`, { signal: AbortSignal.timeout(3000) })
+    .then((r) => (r.ok ? r.text() : ''))
+    .catch(() => '');
+
+  // Without the shell there's nothing to splice into — let the SPA serve itself.
+  if (!shellText) return next();
+
+  // Split the shell at </head>. We stream the head out first so the browser's
+  // preload scanner discovers the hashed CSS, JS module and font links and starts
+  // those (render-blocking) downloads while the edge is still awaiting the feed.
+  // Previously the whole document was buffered behind the ~900 ms feed fetch, so
+  // the CSS wasn't even discovered until ~1.4 s, pushing first paint past 1.7 s.
+  const headEnd = shellText.search(/<\/head>/i);
+  if (headEnd === -1) {
+    // No head boundary (unexpected) — fall back to buffered correctness.
+    const feed = await feedPromise;
+    const { preload, ssrBody } = buildHomeInjection(feed);
+    const html = shellText
+      .replace(/<\/head>/i, `${preload}\n</head>`)
+      .replace(/<div id="root"><\/div>/i, ssrBody ? `<div id="root">${ssrBody}</div>` : '<div id="root"></div>');
+    return new Response(html, { headers: HOME_HEADERS });
+  }
+
+  const headPart = shellText.slice(0, headEnd); // up to, not including, </head>
+  const tailPart = shellText.slice(headEnd);    // </head> … </html>
+
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      // 1. Flush <head> now — CSS/JS/font downloads begin on the client.
+      controller.enqueue(encoder.encode(headPart));
+
+      // 2. Await the feed (already in flight; overlaps the downloads above) and
+      //    build the hero preload + SSR block.
+      const feed = await feedPromise;
+      const { preload, ssrBody } = buildHomeInjection(feed);
+
+      // 3. Flush the rest. The hero preload is injected just before </head> so it
+      //    still lives in <head>; the SSR block seeds #root for instant FCP.
+      const tail = tailPart
+        .replace(/<\/head>/i, `${preload}\n</head>`)
+        .replace(/<div id="root"><\/div>/i, ssrBody ? `<div id="root">${ssrBody}</div>` : '<div id="root"></div>');
+      controller.enqueue(encoder.encode(tail));
+      controller.close();
     },
   });
+
+  return new Response(stream, { headers: HOME_HEADERS });
 }
 
 // --- Listing pages pre-render for search bots ----------------------------
