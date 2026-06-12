@@ -117,10 +117,19 @@ async function articleMeta(request: Request) {
     const authorName = article.author?.name || article.authorName || 'Boa Tarde MT';
 
     const authorSlug = article.author?.slug || 'luizao';
-    const categoryName = article.category?.name || article.category?.label || 'Notícias';
-    const keywordList = Array.isArray(article.tags)
-      ? article.tags.map((t: any) => (typeof t === 'string' ? t : t?.name)).filter(Boolean)
-      : [];
+    // API returns `categories` as an array; legacy fallbacks kept for safety.
+    const cats: any[] = Array.isArray(article.categories)
+      ? article.categories
+      : article.categories ? [article.categories] : [];
+    const primaryCat = cats[0] || article.category || null;
+    const categoryName = primaryCat?.name || primaryCat?.label || 'Notícias';
+    const categorySlug = primaryCat?.slug || '';
+    const keywordList = [
+      ...cats.map((c: any) => c?.name).filter(Boolean),
+      ...(Array.isArray(article.tags)
+        ? article.tags.map((t: any) => (typeof t === 'string' ? t : t?.name)).filter(Boolean)
+        : []),
+    ];
     const wordCount = bodyText ? bodyText.split(/\s+/).filter(Boolean).length : 0;
 
     const jsonLd: Record<string, unknown> = {
@@ -153,13 +162,28 @@ async function articleMeta(request: Request) {
     if (keywordList.length > 0) jsonLd.keywords = keywordList.join(', ');
     if (wordCount > 0) jsonLd.wordCount = wordCount;
 
+    // BreadcrumbList — rich result eligibility + clearer SERP path
+    // (Início > Categoria > Artigo, matching the visible breadcrumb in the SPA).
+    const breadcrumbLd: Record<string, unknown> = {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
+        ...(categorySlug
+          ? [{ '@type': 'ListItem', position: 2, name: categoryName, item: `${SITE_URL}/category/${encodeURIComponent(categorySlug)}` }]
+          : []),
+        { '@type': 'ListItem', position: categorySlug ? 3 : 2, name: article.title || 'Artigo', item: rawUrl },
+      ],
+    };
+
     // Every tag is marked data-ssr="1" so main.tsx can strip them before
     // react-helmet-async mounts. Without this, the head ends up with two
     // <title>s, two canonicals, and two NewsArticle JSON-LD blocks (one from
     // SSR, one from Helmet) which confuses crawlers.
     const dynamicHead = `<title data-ssr="1">${esc(rawTitle)}</title>
 <meta data-ssr="1" name="description" content="${esc(rawDescription)}"/>
-<meta data-ssr="1" property="og:type" content="article"/>
+${keywordList.length > 0 ? `<meta data-ssr="1" name="news_keywords" content="${esc(keywordList.slice(0, 10).join(', '))}"/>\n` : ''}<meta data-ssr="1" property="og:type" content="article"/>
+<meta data-ssr="1" property="og:locale" content="pt_BR"/>
 <meta data-ssr="1" property="og:site_name" content="Boa Tarde MT"/>
 <meta data-ssr="1" property="og:title" content="${esc(rawTitle)}"/>
 <meta data-ssr="1" property="og:description" content="${esc(rawDescription)}"/>
@@ -167,16 +191,20 @@ async function articleMeta(request: Request) {
 <meta data-ssr="1" property="og:image" content="${esc(rawImage)}"/>
 <meta data-ssr="1" property="og:image:width" content="1200"/>
 <meta data-ssr="1" property="og:image:height" content="630"/>
+${published ? `<meta data-ssr="1" property="article:published_time" content="${esc(published)}"/>\n` : ''}${modified ? `<meta data-ssr="1" property="article:modified_time" content="${esc(modified)}"/>\n` : ''}<meta data-ssr="1" property="article:section" content="${esc(categoryName)}"/>
+<meta data-ssr="1" property="article:author" content="${esc(`${SITE_URL}/autor/${authorSlug}`)}"/>
 <meta data-ssr="1" name="twitter:card" content="summary_large_image"/>
 <meta data-ssr="1" name="twitter:title" content="${esc(rawTitle)}"/>
 <meta data-ssr="1" name="twitter:description" content="${esc(rawDescription)}"/>
 <meta data-ssr="1" name="twitter:image" content="${esc(rawImage)}"/>
 <link data-ssr="1" rel="canonical" href="${esc(rawUrl)}"/>
-<script data-ssr="1" type="application/ld+json">${jsonLdScript(jsonLd)}</script>`;
+<script data-ssr="1" type="application/ld+json">${jsonLdScript(jsonLd)}</script>
+<script data-ssr="1" type="application/ld+json">${jsonLdScript(breadcrumbLd)}</script>`;
 
     const ssrBody = `<article data-ssr="article">
+<nav aria-label="breadcrumb"><a href="/">Início</a>${categorySlug ? ` › <a href="/category/${esc(encodeURIComponent(categorySlug))}">${esc(categoryName)}</a>` : ''}</nav>
 <h1>${esc(article.title || 'Boa Tarde MT')}</h1>
-<p>Por ${esc(authorName)}${published ? ` — <time datetime="${esc(published)}">${esc(published.split('T')[0])}</time>` : ''}</p>
+<p>Por <a href="/autor/${esc(authorSlug)}">${esc(authorName)}</a>${published ? ` — <time datetime="${esc(published)}">${esc(published.split('T')[0])}</time>` : ''}</p>
 <p>${esc(rawDescription)}</p>
 ${bodyText ? `<p>${esc(bodyText)}</p>` : ''}
 </article>`;
@@ -256,6 +284,7 @@ function slugFallback(slug: string, rawUrl: string): Response {
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>${esc(derivedTitle)}</title>
 <meta name="description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta name="robots" content="index, follow, max-image-preview:large"/>
 <meta property="og:type" content="article"/>
 <meta property="og:site_name" content="Boa Tarde MT"/>
 <meta property="og:title" content="${esc(derivedTitle)}"/>
@@ -527,7 +556,9 @@ ${JSON.stringify({
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1"/>
 <meta property="og:type" content="website"/>
+<meta property="og:locale" content="pt_BR"/>
 <meta property="og:site_name" content="Boa Tarde MT"/>
 <meta property="og:title" content="${esc(title)}"/>
 <meta property="og:description" content="${esc(SITE_DESCRIPTION)}"/>
@@ -581,7 +612,9 @@ async function genericMeta(request: Request) {
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1"/>
 <meta property="og:type" content="website"/>
+<meta property="og:locale" content="pt_BR"/>
 <meta property="og:site_name" content="Boa Tarde MT"/>
 <meta property="og:title" content="${esc(title)}"/>
 <meta property="og:description" content="${esc(SITE_DESCRIPTION)}"/>

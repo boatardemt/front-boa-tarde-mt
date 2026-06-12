@@ -40,6 +40,7 @@ export default function SEO({
 
       {/* Open Graph */}
       <meta property="og:type" content={type} />
+      <meta property="og:locale" content="pt_BR" />
       <meta property="og:site_name" content={SITE_NAME} />
       <meta property="og:url" content={absoluteUrl} />
       <meta property="og:title" content={siteTitle} />
