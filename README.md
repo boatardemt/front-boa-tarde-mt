@@ -1,6 +1,6 @@
 # B oa Ta rde M T — Front  end  
 
-Portal de n o t í c i a s de Mato Grosso. React 19 + Typ eS cr ipt + V  i t e + Tail wind C SS 4.
+Portal de n o t í c i a s de  M  t o  G r o s s o . React 19 + Typ eS cr ipt + V  i t e + Tail wind C SS 4.
 
 ---
 
