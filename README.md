@@ -27,7 +27,7 @@ Portal de n o t í c i a s de  M  t o  G r o s s o . React 19 + Typ eS cr ipt + 
 
 ---
 
-## Instalaçã           o local
+## Inst alaçã           o local
 
 ```bas h
 npm install
