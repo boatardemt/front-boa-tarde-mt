@@ -99,7 +99,7 @@ async function articleMeta(request: Request) {
       }
     }
 
-    if (!articleRes.ok) return slugFallback(slug, rawUrl);
+    if (!articleRes.ok) return slugFallback(slug, rawUrl, articleRes.status);
 
     const json = await articleRes.json();
     const article = json.data ?? json;
@@ -272,29 +272,19 @@ ${dynamicHead}
   }
 }
 
-// When the API is unreachable/slow, serve a minimal page with a title derived
-// from the URL slug so bots don't index the generic site title.
-function slugFallback(slug: string, rawUrl: string): Response {
-  // Social bots (WhatsApp, Telegram, etc.) get a fast stub; search bots also
-  // benefit vs. falling through to the SPA (which has no SSR title either).
-  const derivedTitle = `${titleCaseSlug(slug)} — Boa Tarde MT`;
-  const fallbackSchema = JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'NewsArticle',
-    '@id': `${rawUrl}#article`,
-    headline: titleCaseSlug(slug),
-    image: [DEFAULT_IMAGE],
-    datePublished: new Date().toISOString(),
-    url: rawUrl,
-    inLanguage: 'pt-BR',
-    isAccessibleForFree: true,
-    publisher: {
-      '@type': 'NewsMediaOrganization',
-      '@id': `${SITE_URL}/#organization`,
-      name: 'Boa Tarde MT',
-      logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png`, width: 512, height: 512 },
-    },
-  });
+// Fallback when the article API didn't return the article.
+// - apiStatus 404/410: the backend confirmed the slug does not exist. Serve a
+//   real 404 with noindex. Serving 200 + index + fabricated NewsArticle here
+//   (the old behavior) created infinite indexable soft-404 "news" pages —
+//   poison for Google News trust in the whole site.
+// - No apiStatus (timeout/network) or 5xx: transient failure. Serve 503 +
+//   Retry-After so crawlers keep the previously indexed version and re-fetch
+//   later, instead of indexing a stub.
+function slugFallback(slug: string, rawUrl: string, apiStatus?: number): Response {
+  const isNotFound = apiStatus === 404 || apiStatus === 410;
+  const derivedTitle = isNotFound
+    ? 'Notícia não encontrada — Boa Tarde MT'
+    : `${titleCaseSlug(slug)} — Boa Tarde MT`;
   const html = `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -302,27 +292,29 @@ function slugFallback(slug: string, rawUrl: string): Response {
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>${esc(derivedTitle)}</title>
 <meta name="description" content="${esc(SITE_DESCRIPTION)}"/>
-<meta name="robots" content="index, follow, max-image-preview:large"/>
+<meta name="robots" content="noindex, follow"/>
 <meta property="og:type" content="article"/>
 <meta property="og:site_name" content="Boa Tarde MT"/>
 <meta property="og:title" content="${esc(derivedTitle)}"/>
 <meta property="og:description" content="${esc(SITE_DESCRIPTION)}"/>
 <meta property="og:url" content="${esc(rawUrl)}"/>
 <meta property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
-<link rel="canonical" href="${esc(rawUrl)}"/>
-<script type="application/ld+json">${fallbackSchema}</script>
 </head>
 <body>
 <h1>${esc(derivedTitle)}</h1>
 <p>${esc(SITE_DESCRIPTION)}</p>
-<a href="${esc(rawUrl)}">${esc(rawUrl)}</a>
+<a href="${esc(SITE_URL)}/">Voltar para Boa Tarde MT</a>
 </body>
 </html>`;
-  // Short cache — lets Googlebot re-fetch later when the API recovers.
   return new Response(html, {
+    status: isNotFound ? 404 : 503,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 's-maxage=30, stale-while-revalidate=10',
+      'X-Robots-Tag': 'noindex',
+      'Cache-Control': isNotFound
+        ? 's-maxage=300, stale-while-revalidate=60'
+        : 's-maxage=30, stale-while-revalidate=10',
+      ...(isNotFound ? {} : { 'Retry-After': '60' }),
       'Vary': 'User-Agent',
     },
   });
@@ -343,6 +335,10 @@ const HOME_HEADERS = {
   'Cache-Control': 's-maxage=120, stale-while-revalidate=60',
   'Vary': 'User-Agent',
 };
+
+// Self-referencing canonical for the homepage. data-ssr="1" so main.tsx strips
+// it before react-helmet-async mounts its own (avoids duplicates post-hydration).
+const HOME_CANONICAL = `<link data-ssr="1" rel="canonical" href="${SITE_URL}/"/>`;
 
 // Module-level: persists within one V8 isolate instance on Vercel Edge.
 // Warm isolates inject this into chunk 1 (at TTFB) so the browser starts
@@ -431,7 +427,7 @@ async function homeMeta(request: Request) {
     const { preload, ssrBody } = buildHomeInjection(feed);
     if (preload) heroPreloadCache = preload;
     const html = shellText
-      .replace(/<\/head>/i, `${preload}\n</head>`)
+      .replace(/<\/head>/i, `${HOME_CANONICAL}\n${preload}\n</head>`)
       .replace(/<div id="root"><\/div>/i, ssrBody ? `<div id="root">${ssrBody}</div>` : '<div id="root"></div>');
     return new Response(html, { headers: HOME_HEADERS });
   }
@@ -447,7 +443,9 @@ async function homeMeta(request: Request) {
       //    hero preload here so the browser fetches the hero image in parallel
       //    with JS/CSS without waiting for the feed round-trip (~800 ms saved).
       //    On cold isolates the cache is empty; the preload lands in chunk 2.
-      const chunk1 = heroPreloadCache ? `${headPart}\n${heroPreloadCache}` : headPart;
+      const chunk1 = heroPreloadCache
+        ? `${headPart}\n${HOME_CANONICAL}\n${heroPreloadCache}`
+        : `${headPart}\n${HOME_CANONICAL}`;
       controller.enqueue(encoder.encode(chunk1));
 
       // 2. Await the feed (already in flight; overlaps the downloads above), but

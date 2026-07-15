@@ -350,6 +350,19 @@ ${items}
         }
       }
 
+      // Backend confirmed the slug doesn't exist — serve the shell with a real
+      // 404 + noindex so crawlers never index a soft-404 (React still renders
+      // the "não encontrada" state on top of it).
+      if (articleResp.status === 404 || articleResp.status === 410) {
+        let shell = await getShell(req.originalUrl);
+        shell = shell.replace(/<\/head>/i, `<meta data-ssr="1" name="robots" content="noindex, follow"/>\n</head>`);
+        res.status(404);
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=60');
+        res.setHeader('X-Robots-Tag', 'noindex');
+        return res.send(shell);
+      }
+
       const article = articleResp.body?.data ?? articleResp.body;
       if (!article || !article.title) {
         // Fall through to SPA shell — React will handle 404.
@@ -500,7 +513,7 @@ ${hero.excerpt ? `<p>${escapeXml(hero.excerpt)}</p>` : ''}
 
       let shell = await getShell(req.originalUrl);
       shell = shell
-        .replace(/<\/head>/i, `${preload}\n</head>`)
+        .replace(/<\/head>/i, `<link data-ssr="1" rel="canonical" href="${SITE_URL}/"/>\n${preload}\n</head>`)
         .replace(/<div id="root"><\/div>/i, `<div id="root">${ssrBody}</div>`);
 
       res.setHeader('Content-Type', 'text/html; charset=utf-8');

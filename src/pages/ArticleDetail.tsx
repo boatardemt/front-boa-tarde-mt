@@ -156,6 +156,9 @@ export default function ArticleDetail() {
   if (!article) {
     return (
       <div className="flex justify-center p-12 text-secondary">
+        {/* Sem este SEO, o Helmet retém o canonical/title da página anterior
+            na navegação SPA — canonical stale apontando pra outra URL. */}
+        <SEO noindex title="Notícia não encontrada" url={`/article/${id}`} />
         Notícia não encontrada.
       </div>
     );
