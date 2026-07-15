@@ -76,6 +76,28 @@ interface AdminArticleFormData {
   status: 'published' | 'draft' | 'private';
 }
 
+// Limites de SEO — os mesmos usados no AI_PROMPT_TEMPLATE abaixo e validados
+// no backend (tags: máx 15 termos, 60 caracteres cada).
+const TITLE_MAX = 70;
+const TITLE_IDEAL_MIN = 30;
+const EXCERPT_MAX = 160;
+const EXCERPT_IDEAL_MIN = 140;
+const IMAGE_CAPTION_MAX = 160;
+const TAGS_MAX = 15;
+const TAG_LEN_MAX = 60;
+
+function CharCounter({ length, max, idealMin, hint }: { length: number; max: number; idealMin?: number; hint?: string }) {
+  const overIdeal = idealMin !== undefined && length < idealMin;
+  const nearMax = length >= max * 0.9;
+  const color = length >= max ? 'text-red-600' : nearMax ? 'text-amber-600' : overIdeal ? 'text-secondary' : 'text-green-600';
+  return (
+    <p className={`mt-1 text-xs ${color}`}>
+      {length}/{max}
+      {hint ? ` — ${hint}` : ''}
+    </p>
+  );
+}
+
 const AI_PROMPT_TEMPLATE = `Formate a notícia abaixo como JSON no seguinte formato exato:
 
 {
@@ -873,8 +895,9 @@ export default function AdminDashboard() {
       // Tags viram news_keywords + keywords do JSON-LD no SSR (Google Notícias).
       const tagList = (formData.tags || '')
         .split(',')
-        .map(t => t.trim())
-        .filter(Boolean);
+        .map(t => t.trim().slice(0, TAG_LEN_MAX))
+        .filter(Boolean)
+        .slice(0, TAGS_MAX);
       if (tagList.length > 0) {
         payload.tags = tagList;
       }
@@ -1194,26 +1217,32 @@ export default function AdminDashboard() {
 
               <div>
                 <label className="block text-sm font-medium text-[#313131] mb-1">Título</label>
-                <input 
+                <input
                   ref={titleInputRef}
                   required
-                  type="text" 
-                  value={formData.title || ''} 
+                  type="text"
+                  maxLength={TITLE_MAX}
+                  value={formData.title || ''}
                   onChange={e => setFormData(prev => ({...prev, title: e.target.value}))}
                   className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
                   placeholder="Digite o título da notícia..."
                 />
+                <CharCounter length={(formData.title || '').length} max={TITLE_MAX} idealMin={TITLE_IDEAL_MIN}
+                  hint="Google corta títulos maiores na busca" />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-[#313131] mb-1">Resumo (opcional)</label>
-                <textarea 
-                  value={formData.excerpt || ''} 
+                <textarea
+                  maxLength={EXCERPT_MAX}
+                  value={formData.excerpt || ''}
                   onChange={e => setFormData(prev => ({...prev, excerpt: e.target.value}))}
                   className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
                   placeholder="Um breve resumo que aparecerá na capa..."
                   rows={3}
                 />
+                <CharCounter length={(formData.excerpt || '').length} max={EXCERPT_MAX} idealMin={EXCERPT_IDEAL_MIN}
+                  hint="Ideal 140-160 — é a descrição exibida no Google" />
               </div>
 
               <div className="flex flex-col sm:flex-row gap-4">
@@ -1365,11 +1394,13 @@ export default function AdminDashboard() {
                   </label>
                   <input
                     type="text"
+                    maxLength={IMAGE_CAPTION_MAX}
                     value={formData.imageCaption || ''}
                     onChange={e => setFormData(prev => ({ ...prev, imageCaption: e.target.value }))}
                     placeholder="Fonte / legenda da imagem de capa (opcional)"
                     className="w-full rounded-md border border-border bg-background px-4 py-2 text-sm focus:border-primary focus:outline-none"
                   />
+                  <CharCounter length={(formData.imageCaption || '').length} max={IMAGE_CAPTION_MAX} />
                 </div>
               </div>
 
@@ -1384,9 +1415,19 @@ export default function AdminDashboard() {
                   placeholder="Separadas por vírgula: nomes, órgãos, cidades, temas (ex: AL-MT, Cuiabá, empréstimos)"
                   className="w-full rounded-md border border-border bg-background px-4 py-2 text-sm focus:border-primary focus:outline-none"
                 />
-                <p className="mt-1 text-xs text-secondary">
-                  4 a 8 termos citados na notícia — vão para o news_keywords do Google Notícias.
-                </p>
+                {(() => {
+                  const parsed = (formData.tags || '').split(',').map(t => t.trim()).filter(Boolean);
+                  const over = parsed.length > TAGS_MAX;
+                  const longOnes = parsed.filter(t => t.length > TAG_LEN_MAX);
+                  return (
+                    <p className={`mt-1 text-xs ${over ? 'text-red-600 font-semibold' : 'text-secondary'}`}>
+                      {parsed.length}/{TAGS_MAX} termos — 4 a 8 é o ideal (nomes, órgãos, cidades, temas citados na
+                      notícia). Vão para o news_keywords do Google Notícias.
+                      {over && ` Só os primeiros ${TAGS_MAX} serão salvos.`}
+                      {longOnes.length > 0 && ` ${longOnes.length} termo(s) passam de ${TAG_LEN_MAX} caracteres e serão cortados.`}
+                    </p>
+                  );
+                })()}
               </div>
 
               <div>
