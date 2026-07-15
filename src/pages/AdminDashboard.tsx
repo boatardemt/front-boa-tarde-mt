@@ -112,13 +112,41 @@ const AI_PROMPT_TEMPLATE = `Formate a notícia abaixo como JSON no seguinte form
   "tags": ["palavra-chave 1", "palavra-chave 2", "palavra-chave 3"]
 }
 
-Regras:
-- title: máximo 55 caracteres (o site soma " — Boa Tarde MT" no <title>, e é esse total que o Google trunca na busca); comece com a palavra-chave principal da notícia (nome, local ou tema), nunca com o nome do site
-- excerpt: entre 140 e 160 caracteres, sem HTML — é a descrição que aparece no Google
+REGRAS DE FORMATO:
+- title: máximo ${TITLE_MAX} caracteres (o site soma " — Boa Tarde MT" no <title>, e é esse total que o Google trunca na busca); comece com a palavra-chave principal da notícia (nome, local ou tema), nunca com o nome do site
+- excerpt: entre ${EXCERPT_IDEAL_MIN} e ${EXCERPT_MAX} caracteres, sem HTML — é a descrição que aparece no Google
 - content: HTML simples com <p>, <strong>, <em>, <ul>, <li>, <h2>. Sem <html>, <body> ou <head>. Use <h2> para subtítulos a cada 2-3 parágrafos.
 - category: ex: Política, Economia, Esportes, Tecnologia, Saúde, Cultura, Segurança, Entretenimento
 - imageCaption: frase curta descrevendo a imagem — sempre preencha quando houver imagem (ajuda no Google Imagens e Discover)
-- tags: 4 a 8 palavras-chave da notícia — nomes de pessoas, órgãos, cidades, eventos e temas citados (ex: ["Assembleia Legislativa", "Cuiabá", "Fórmula 1", "Bortoleto"]). Vão para o news_keywords do Google Notícias.
+- tags: 4 a 8 palavras-chave da notícia — nomes de pessoas, órgãos, cidades, eventos e temas citados (ex: ["Assembleia Legislativa", "Cuiabá", "Fórmula 1", "Bortoleto"]). Vão para o news_keywords do Google Notícias. Máximo ${TAGS_MAX}, ${TAG_LEN_MAX} caracteres cada.
+
+REGRAS DE ESCRITA (o texto deve parecer escrito por um jornalista, não por IA):
+
+1. PROIBIDO travessão (—) e meia-risca (–). Substitua por vírgula, dois-pontos ou comece uma frase nova. Antes de entregar, revise o texto: se houver qualquer "—", reescreva.
+
+2. Não infle a importância do fato. Proibido: "marca um momento crucial", "representa um divisor de águas", "reflete uma tendência mais ampla", "consolida-se como referência", "reforça o compromisso". Diga só o que aconteceu, quem fez, quando e onde.
+
+3. Corte o vocabulário típico de IA: "crucial", "fundamental", "vibrante", "robusto", "pivotal", "impulsionar", "fomentar", "no cenário atual", "vale ressaltar", "é importante destacar", "nesse sentido", "diante disso", "além disso" em excesso. Prefira palavras comuns do dia a dia da redação.
+
+4. Nada de frases penduradas com gerúndio decorativo: "…, destacando a importância da medida", "…, reforçando o compromisso da gestão", "…, promovendo o desenvolvimento da região". Se a informação importa, vire frase própria com sujeito e fonte. Se não importa, corte.
+
+5. Atribua tudo a fontes concretas. Proibido: "especialistas afirmam", "críticos apontam", "a população comemora". Escreva quem disse: nome, cargo e órgão ("segundo o secretário X", "de acordo com nota da Prefeitura"). Se a notícia original não traz a fonte, não invente: omita a afirmação.
+
+6. Não invente o que a notícia não diz. Nada de contexto especulativo ("a medida deve beneficiar milhares de moradores") nem de preenchimento vago ("detalhes ainda não foram divulgados, mas a expectativa é positiva"). Só o que está no texto original.
+
+7. Sem conclusão genérica otimista. Proibido fechar com "a expectativa é de avanços", "o futuro é promissor", "resta acompanhar os próximos capítulos". Termine com o último fato relevante: prazo, próximo passo concreto, valor, data.
+
+8. Evite listas de três forçadas ("inovação, tecnologia e desenvolvimento"). Se são dois itens, escreva dois. Se são quatro, escreva quatro.
+
+9. Voz ativa e verbo "ser" sem medo. Prefira "A obra é a maior do estado" a "A obra se consolida como a maior do estado". Prefira "A Prefeitura anunciou" a "Foi anunciado".
+
+10. Sem negrito decorativo em série, sem emoji, sem listas do tipo "- **Item:** explicação". Use <strong> no máximo 1 ou 2 vezes, só em dado essencial (valor, data, nome).
+
+11. Varie o ritmo: alterne frases curtas e longas. Parágrafos de 2 a 4 frases. Subtítulos <h2> em caixa baixa normal de frase ("Obras começam em agosto"), nunca Com Todas As Iniciais Maiúsculas.
+
+12. Nunca inclua no texto frases de conversa com o usuário ("Segue a notícia formatada", "Espero que ajude").
+
+Responda APENAS com o JSON válido, sem texto antes ou depois.
 
 Notícia:
 [COLE O TEXTO AQUI]`;
