@@ -11,6 +11,12 @@ const SOCIAL_BOT_UA =
 const SEARCH_BOT_UA =
   /googlebot|googlebot-news|google-inspectiontool|bingbot/i;
 
+// AI search/answer-engine crawlers (ChatGPT, Claude, Perplexity, Gemini grounding).
+// None of them execute JavaScript — without pre-rendered HTML the site is
+// invisible to AI answers, which is where a growing share of news queries land.
+const AI_BOT_UA =
+  /gptbot|oai-searchbot|chatgpt-user|claudebot|claude-web|claude-user|claude-searchbot|perplexitybot|perplexity-user|google-extended|meta-externalagent|amazonbot|duckassistbot|youbot|cohere-ai|mistralai/i;
+
 const API_BASE = process.env.API_BASE_URL ?? 'https://api.boatardemt.com/api';
 const SITE_URL = process.env.VITE_SITE_URL ?? 'https://www.boatardemt.com';
 const DEFAULT_IMAGE = process.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp';
@@ -56,7 +62,7 @@ export default async function middleware(request: Request) {
 
 async function articleMeta(request: Request) {
   const ua = request.headers.get('user-agent') || '';
-  const isCrawler = SOCIAL_BOT_UA.test(ua) || SEARCH_BOT_UA.test(ua);
+  const isCrawler = SOCIAL_BOT_UA.test(ua) || SEARCH_BOT_UA.test(ua) || AI_BOT_UA.test(ua);
 
   // Decode any percent-encoded chars in the slug before re-encoding for the API
   // so we never double-encode (e.g. %C3%A1 → á → %C3%A1, not %25C3%25A1).
@@ -169,6 +175,12 @@ async function articleMeta(request: Request) {
       inLanguage: 'pt-BR',
       isAccessibleForFree: true,
       articleSection: categoryName,
+      // AEO: marca headline + lead como trechos "faláveis" para assistentes
+      // de voz e answer engines (Google suporta speakable em NewsArticle).
+      speakable: {
+        '@type': 'SpeakableSpecification',
+        cssSelector: ['article h1', 'article > p'],
+      },
     };
     if (keywordList.length > 0) jsonLd.keywords = keywordList.join(', ');
     if (wordCount > 0) jsonLd.wordCount = wordCount;
@@ -485,7 +497,7 @@ async function homeMeta(request: Request) {
 
 async function listingMeta(request: Request) {
   const ua = request.headers.get('user-agent') || '';
-  const isCrawler = SOCIAL_BOT_UA.test(ua) || SEARCH_BOT_UA.test(ua);
+  const isCrawler = SOCIAL_BOT_UA.test(ua) || SEARCH_BOT_UA.test(ua) || AI_BOT_UA.test(ua);
   if (!isCrawler) return next();
 
   const pathname = new URL(request.url).pathname;
@@ -608,9 +620,9 @@ ${articleLinks ? `<ul>\n${articleLinks}\n</ul>` : ''}
 
 async function genericMeta(request: Request) {
   const ua = request.headers.get('user-agent') || '';
-  // Social crawlers only. Search bots are left to render the real SPA so they
-  // discover article links on listing pages instead of a thin stub.
-  if (!SOCIAL_BOT_UA.test(ua)) return next();
+  // Social crawlers + AI crawlers (no JS execution). Search bots are left to
+  // render the real SPA so they discover article links instead of a thin stub.
+  if (!SOCIAL_BOT_UA.test(ua) && !AI_BOT_UA.test(ua)) return next();
 
   const pathname = new URL(request.url).pathname;
   const canonical = `${SITE_URL}${pathname}`;

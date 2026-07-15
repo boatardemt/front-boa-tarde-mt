@@ -216,6 +216,10 @@ export default function ArticleDetail() {
     keywords: article.categories.map(c => c.name).join(', '),
     articleSection: article.primaryCategory.name,
     inLanguage: 'pt-BR',
+    speakable: {
+      '@type': 'SpeakableSpecification',
+      cssSelector: ['article h1', 'article > p'],
+    },
   };
 
   const breadcrumbSchema = {

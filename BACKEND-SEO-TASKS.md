@@ -146,6 +146,44 @@ After deploy, frontend will add:
 ```
 in `index.html` and submit the URL to Google News Publisher Center.
 
+### 9. Article `tags` — persist and return keyword list
+
+**Problem:** the admin form now sends `tags` (array of strings) on article
+create/update, and the SSR layer already consumes `article.tags` to build
+`<meta name="news_keywords">` and the JSON-LD `keywords` field — both signals
+for Google News topic matching. Today the API returns `tags: null` for every
+article, so news_keywords ends up with only the category name (1 term instead
+of 5-9 rich terms: people, places, entities).
+
+**Fix:**
+
+1. Accept `tags` on `POST /api/articles` and `PUT/PATCH /api/articles/:id`:
+   ```json
+   { "title": "...", "tags": ["AL-MT", "Cuiabá", "empréstimos fraudulentos", "Assembleia Legislativa"] }
+   ```
+2. Persist per article (JSON column or join table — implementer's choice;
+   frontend only needs read/write round-trip).
+3. Return `tags` as an array of strings in:
+   - `GET /api/articles/:slug` (used by SSR — the critical one)
+   - `GET /api/admin/articles/:id` (used by the admin edit form to re-populate the field)
+4. Validation: max 15 tags, each 1-60 chars, trim whitespace, drop empties.
+   No HTML. Reject silently (filter) rather than 422 — tags are best-effort.
+5. `imageCaption`: confirm it persists on create/update too — the admin form
+   now sends it (it existed in responses but every article has it empty,
+   suggesting the write path may have been dropping it).
+
+**Acceptance:**
+```bash
+# create/update with tags, then:
+curl -s https://api.boatardemt.com/api/articles/<slug> | jq '.tags // .data.tags'
+# expect: ["AL-MT","Cuiabá",...]
+curl -s https://api.boatardemt.com/api/articles/<slug> | jq '.imageCaption // .data.imageCaption'
+# expect: non-empty when set in the admin form
+```
+
+Frontend is already live: once this ships, published articles get
+`news_keywords` + JSON-LD `keywords` automatically, no frontend change needed.
+
 ## Priority 4 — Cleanup
 
 ### 7. Remove `ngrok-skip-browser-warning` from CORS allow-headers

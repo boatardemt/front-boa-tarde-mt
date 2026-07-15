@@ -407,6 +407,10 @@ ${items}
         inLanguage: 'pt-BR',
         isAccessibleForFree: true,
         articleSection: categoryName,
+        speakable: {
+          '@type': 'SpeakableSpecification',
+          cssSelector: ['article h1', 'article > p'],
+        },
       };
       if (keywordList.length > 0) jsonLd.keywords = keywordList.join(', ');
       if (wordCount > 0) jsonLd.wordCount = wordCount;

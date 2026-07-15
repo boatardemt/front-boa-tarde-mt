@@ -71,6 +71,7 @@ interface AdminArticleFormData {
   category: string;
   image: string;
   imageCaption: string;
+  tags: string;
   readTime?: string;
   status: 'published' | 'draft' | 'private';
 }
@@ -82,15 +83,17 @@ const AI_PROMPT_TEMPLATE = `Formate a notícia abaixo como JSON no seguinte form
   "excerpt": "Resumo de 1 a 2 frases que aparece abaixo do título.",
   "content": "<p>Primeiro parágrafo...</p><p>Segundo parágrafo...</p>",
   "category": "Nome da categoria (ex: Política, Esportes, Tecnologia)",
-  "imageCaption": "Legenda da imagem principal (opcional)"
+  "imageCaption": "Legenda da imagem principal (opcional)",
+  "tags": ["palavra-chave 1", "palavra-chave 2", "palavra-chave 3"]
 }
 
 Regras:
-- title: máximo 100 caracteres
-- excerpt: máximo 200 caracteres, sem HTML
-- content: HTML simples com <p>, <strong>, <em>, <ul>, <li>, <h2>. Sem <html>, <body> ou <head>.
+- title: máximo 70 caracteres (Google corta títulos maiores na busca); comece com a palavra-chave principal da notícia (nome, local ou tema), nunca com o nome do site
+- excerpt: entre 140 e 160 caracteres, sem HTML — é a descrição que aparece no Google
+- content: HTML simples com <p>, <strong>, <em>, <ul>, <li>, <h2>. Sem <html>, <body> ou <head>. Use <h2> para subtítulos a cada 2-3 parágrafos.
 - category: ex: Política, Economia, Esportes, Tecnologia, Saúde, Cultura, Segurança, Entretenimento
-- imageCaption: frase curta descrevendo a imagem (pode omitir se não houver)
+- imageCaption: frase curta descrevendo a imagem — sempre preencha quando houver imagem (ajuda no Google Imagens e Discover)
+- tags: 4 a 8 palavras-chave da notícia — nomes de pessoas, órgãos, cidades, eventos e temas citados (ex: ["Assembleia Legislativa", "Cuiabá", "Fórmula 1", "Bortoleto"]). Vão para o news_keywords do Google Notícias.
 
 Notícia:
 [COLE O TEXTO AQUI]`;
@@ -702,6 +705,7 @@ export default function AdminDashboard() {
     category: categories[0]?.name || 'Mundo',
     image: '',
     imageCaption: '',
+    tags: '',
     status: 'published',
   });
 
@@ -765,6 +769,9 @@ export default function AdminDashboard() {
       category: full.categories?.[0]?.name || 'Mundo',
       image: full.coverImage || '',
       imageCaption: full.imageCaption || '',
+      tags: Array.isArray(full.tags)
+        ? full.tags.map((t: any) => (typeof t === 'string' ? t : t?.name)).filter(Boolean).join(', ')
+        : '',
       status: (full.status === 'private' || full.status === 'draft' ? full.status : 'published') as AdminArticleFormData['status'],
     });
   };
@@ -814,6 +821,7 @@ export default function AdminDashboard() {
         excerpt:      json.excerpt      || prev.excerpt,
         content:      json.content      || prev.content,
         imageCaption: json.imageCaption || prev.imageCaption,
+        tags: Array.isArray(json.tags) ? json.tags.filter(Boolean).join(', ') : prev.tags,
         category: categories.find(c =>
           c.name.toLowerCase() === (json.category || '').toLowerCase()
         )?.name || json.category || prev.category,
@@ -854,6 +862,21 @@ export default function AdminDashboard() {
       if (formData.image) {
         payload.coverImage = formData.image;
         payload.image = formData.image;
+      }
+
+      // imageCaption existia no form mas nunca era enviado — sem ele o SSR perde
+      // figcaption, og:image:alt e ImageObject.caption (Google Imagens/Discover).
+      if (formData.imageCaption) {
+        payload.imageCaption = formData.imageCaption;
+      }
+
+      // Tags viram news_keywords + keywords do JSON-LD no SSR (Google Notícias).
+      const tagList = (formData.tags || '')
+        .split(',')
+        .map(t => t.trim())
+        .filter(Boolean);
+      if (tagList.length > 0) {
+        payload.tags = tagList;
       }
 
       if (formData.authorRole) {
@@ -1348,6 +1371,22 @@ export default function AdminDashboard() {
                     className="w-full rounded-md border border-border bg-background px-4 py-2 text-sm focus:border-primary focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[#313131] mb-1">
+                  Palavras-chave (SEO)
+                </label>
+                <input
+                  type="text"
+                  value={formData.tags || ''}
+                  onChange={e => setFormData(prev => ({ ...prev, tags: e.target.value }))}
+                  placeholder="Separadas por vírgula: nomes, órgãos, cidades, temas (ex: AL-MT, Cuiabá, empréstimos)"
+                  className="w-full rounded-md border border-border bg-background px-4 py-2 text-sm focus:border-primary focus:outline-none"
+                />
+                <p className="mt-1 text-xs text-secondary">
+                  4 a 8 termos citados na notícia — vão para o news_keywords do Google Notícias.
+                </p>
               </div>
 
               <div>
