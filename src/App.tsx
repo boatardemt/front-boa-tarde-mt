@@ -164,6 +164,8 @@ function AppContent() {
 // GA4 measurement ID + Google Tag (unified — configura GA4, Ads e demais produtos)
 const GA_ID = 'G-VQRB0Y7373';
 const GT_ID = 'GT-55JLKF4C';
+// Microsoft Clarity project ID
+const CLARITY_ID = 'xmwnsimfly';
 
 function ConditionalAnalytics() {
   const { isAccepted } = useCookieConsent();
@@ -186,6 +188,21 @@ function ConditionalAnalytics() {
       `gtag('config','${GT_ID}');`,
     ].join('');
     document.head.appendChild(s2);
+  }, [isAccepted]);
+
+  // Microsoft Clarity — só carrega depois de "Aceitar" no CookieBanner.
+  useEffect(() => {
+    if (!isAccepted) return;
+    if ((window as any).clarity) return;
+    const s = document.createElement('script');
+    s.text = [
+      '(function(c,l,a,r,i,t,y){',
+      '  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};',
+      '  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i+"?ref=bwt";',
+      '  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);',
+      `})(window, document, "clarity", "script", "${CLARITY_ID}");`,
+    ].join('\n');
+    document.head.appendChild(s);
   }, [isAccepted]);
 
   if (!isAccepted) return null;

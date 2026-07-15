@@ -352,6 +352,13 @@ const HOME_HEADERS = {
 // it before react-helmet-async mounts its own (avoids duplicates post-hydration).
 const HOME_CANONICAL = `<link data-ssr="1" rel="canonical" href="${SITE_URL}/"/>`;
 
+// Static meta description for the homepage. index.html ships with none (it's
+// normally set by Helmet client-side); non-JS crawlers — Bingbot included,
+// its renderer is far less reliable than Googlebot's — got an empty SERP
+// snippet without this.
+const HOME_DESCRIPTION_META = `<meta data-ssr="1" name="description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta data-ssr="1" property="og:description" content="${esc(SITE_DESCRIPTION)}"/>`;
+
 // Module-level: persists within one V8 isolate instance on Vercel Edge.
 // Warm isolates inject this into chunk 1 (at TTFB) so the browser starts
 // fetching the hero image in parallel with JS/CSS — no waiting for the feed.
@@ -439,7 +446,7 @@ async function homeMeta(request: Request) {
     const { preload, ssrBody } = buildHomeInjection(feed);
     if (preload) heroPreloadCache = preload;
     const html = shellText
-      .replace(/<\/head>/i, `${HOME_CANONICAL}\n${preload}\n</head>`)
+      .replace(/<\/head>/i, `${HOME_CANONICAL}\n${HOME_DESCRIPTION_META}\n${preload}\n</head>`)
       .replace(/<div id="root"><\/div>/i, ssrBody ? `<div id="root">${ssrBody}</div>` : '<div id="root"></div>');
     return new Response(html, { headers: HOME_HEADERS });
   }
@@ -456,8 +463,8 @@ async function homeMeta(request: Request) {
       //    with JS/CSS without waiting for the feed round-trip (~800 ms saved).
       //    On cold isolates the cache is empty; the preload lands in chunk 2.
       const chunk1 = heroPreloadCache
-        ? `${headPart}\n${HOME_CANONICAL}\n${heroPreloadCache}`
-        : `${headPart}\n${HOME_CANONICAL}`;
+        ? `${headPart}\n${HOME_CANONICAL}\n${HOME_DESCRIPTION_META}\n${heroPreloadCache}`
+        : `${headPart}\n${HOME_CANONICAL}\n${HOME_DESCRIPTION_META}`;
       controller.enqueue(encoder.encode(chunk1));
 
       // 2. Await the feed (already in flight; overlaps the downloads above), but

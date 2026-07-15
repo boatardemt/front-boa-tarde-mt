@@ -105,6 +105,13 @@ export default function PrivacyPage() {
                 sem cookies persistentes.
               </li>
               <li>
+                <strong>Microsoft Clarity</strong> (Microsoft Corporation, EUA) — mapas de calor e gravações de
+                sessão anonimizadas para entender como visitantes navegam pelo site. Mais informações:&nbsp;
+                <a href="https://privacy.microsoft.com/pt-br/privacystatement" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                  privacy.microsoft.com
+                </a>.
+              </li>
+              <li>
                 <strong>Vercel Speed Insights</strong> (Vercel Inc., EUA) — métricas de performance da página
                 (Web Vitals), sem dados pessoais identificáveis.
               </li>
@@ -119,7 +126,7 @@ export default function PrivacyPage() {
             </ul>
             <p className="text-secondary leading-relaxed mt-3">
               Se você recusar ou ainda não tiver respondido ao banner de cookies, as ferramentas analíticas
-              (Google Analytics, Vercel Analytics, Speed Insights) não serão carregadas. Os banners
+              (Google Analytics, Vercel Analytics, Speed Insights, Microsoft Clarity) não serão carregadas. Os banners
               publicitários continuam sendo exibidos, pois fazem parte da estrutura editorial do site.
             </p>
           </section>
@@ -162,7 +169,7 @@ export default function PrivacyPage() {
             <h2 className="text-lg font-black text-foreground mb-2">7. Retirada de consentimento de cookies</h2>
             <p className="text-secondary leading-relaxed mb-3">
               Você pode retirar seu consentimento para cookies analíticos a qualquer momento. Após retirar,
-              Google Analytics, Vercel Analytics e Speed Insights não serão mais carregados.
+              Google Analytics, Vercel Analytics, Speed Insights e Microsoft Clarity não serão mais carregados.
             </p>
             <button
               onClick={handleWithdraw}

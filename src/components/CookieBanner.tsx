@@ -10,7 +10,8 @@ export default function CookieBanner() {
       <div className="mx-auto max-w-[1600px] flex flex-col sm:flex-row items-start sm:items-center gap-4 px-4 py-4">
         <p className="flex-1 text-xs text-white/80 leading-relaxed">
           <span className="font-bold text-white block mb-0.5">Este site usa cookies analíticos</span>
-          Utilizamos Google Analytics (Google LLC, EUA) e Vercel Analytics (Vercel Inc., EUA) para entender o uso do site.
+          Utilizamos Google Analytics (Google LLC, EUA), Vercel Analytics (Vercel Inc., EUA) e Microsoft Clarity
+          (Microsoft Corporation, EUA) para entender o uso do site.
           Se recusar, nenhum dado será coletado.{' '}
           <Link to="/privacidade" className="underline text-white/90 hover:text-white">
             Política de Privacidade

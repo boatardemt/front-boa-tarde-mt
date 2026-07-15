@@ -25,6 +25,8 @@ async function startServer() {
   console.log('Using API target:', targetHost);
 
   const SITE_URL = process.env.VITE_SITE_URL || 'https://www.boatardemt.com';
+  const SITE_DESCRIPTION =
+    'Portal de notícias de Mato Grosso. Acompanhe as últimas notícias de política, economia, esportes, cultura e muito mais do estado e do Brasil.';
 
   // Helper: fetch JSON from internal Go API
   function fetchJSON(url: string): Promise<any> {
@@ -517,7 +519,7 @@ ${hero.excerpt ? `<p>${escapeXml(hero.excerpt)}</p>` : ''}
 
       let shell = await getShell(req.originalUrl);
       shell = shell
-        .replace(/<\/head>/i, `<link data-ssr="1" rel="canonical" href="${SITE_URL}/"/>\n${preload}\n</head>`)
+        .replace(/<\/head>/i, `<link data-ssr="1" rel="canonical" href="${SITE_URL}/"/>\n<meta data-ssr="1" name="description" content="${escapeXml(SITE_DESCRIPTION)}"/>\n<meta data-ssr="1" property="og:description" content="${escapeXml(SITE_DESCRIPTION)}"/>\n${preload}\n</head>`)
         .replace(/<div id="root"><\/div>/i, `<div id="root">${ssrBody}</div>`);
 
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
