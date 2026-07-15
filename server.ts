@@ -120,6 +120,34 @@ async function startServer() {
     return JSON.stringify(obj).replace(/</g, '\\u003c');
   }
 
+  // Structural tags kept by sanitizeArticleHtml — see middleware.ts for the
+  // full rationale (keeps h2/ul/li in the SSR body instead of flattening
+  // everything to one <p> via stripTags).
+  const ARTICLE_BODY_TAGS = new Set([
+    'p', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'strong', 'em', 'b', 'i', 'blockquote', 'br', 'a',
+  ]);
+
+  function sanitizeArticleHtml(html: string): string {
+    const src = String(html || '')
+      .replace(/<(script|style|iframe|object|embed)[^>]*>[\s\S]*?<\/\1>/gi, '')
+      // Source content peppers &nbsp; between every word (CMS/paste artifact).
+      // A literal space renders identically and doesn't burn the slice budget.
+      .replace(/&nbsp;/g, ' ');
+    const out = src.replace(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)([^>]*)>/g, (_m, closing, tagRaw, attrs) => {
+      const tag = tagRaw.toLowerCase();
+      if (!ARTICLE_BODY_TAGS.has(tag)) return '';
+      if (tag === 'a' && !closing) {
+        const hrefMatch = /href\s*=\s*"([^"]*)"|href\s*=\s*'([^']*)'/i.exec(attrs);
+        const href = hrefMatch ? (hrefMatch[1] ?? hrefMatch[2] ?? '') : '';
+        return /^https?:\/\//i.test(href)
+          ? `<a href="${href.replace(/"/g, '&quot;')}" rel="noopener noreferrer">`
+          : '<a>';
+      }
+      return `<${closing}${tag}>`;
+    });
+    return out.trim().slice(0, 8000);
+  }
+
   const DEFAULT_IMAGE = process.env.VITE_DEFAULT_IMAGE || 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp';
 
   const STATIC_URLS = [
@@ -377,6 +405,9 @@ ${items}
       const bodyText = typeof article.contentText === 'string' && article.contentText.trim()
         ? article.contentText.trim().slice(0, 5000)
         : decodeEntities(stripTags(article.content || article.body || ''));
+      // Structural HTML (h2/ul/li survive) for the visible SSR body — bodyText
+      // above stays plain-text-only for wordCount and the JSON-LD description.
+      const bodyHtml = sanitizeArticleHtml(article.content || article.body || '');
       const published = article.publishedAt || article.createdAt || '';
       const modified = article.updatedAt || published;
       const authorName = article.author?.name || article.authorName || 'Boa Tarde MT';
@@ -427,8 +458,8 @@ ${items}
 <meta data-ssr="1" property="og:description" content="${escapeXml(rawDescription)}"/>
 <meta data-ssr="1" property="og:url" content="${escapeXml(rawUrl)}"/>
 <meta data-ssr="1" property="og:image" content="${escapeXml(rawImage)}"/>
-<meta data-ssr="1" property="og:image:width" content="1200"/>
-<meta data-ssr="1" property="og:image:height" content="630"/>
+<meta data-ssr="1" property="og:image:width" content="1280"/>
+<meta data-ssr="1" property="og:image:height" content="720"/>
 <meta data-ssr="1" name="twitter:card" content="summary_large_image"/>
 <meta data-ssr="1" name="twitter:title" content="${escapeXml(rawTitle)}"/>
 <meta data-ssr="1" name="twitter:description" content="${escapeXml(rawDescription)}"/>
@@ -436,11 +467,15 @@ ${items}
 <link data-ssr="1" rel="canonical" href="${escapeXml(rawUrl)}"/>
 <script data-ssr="1" type="application/ld+json">${jsonLdScript(jsonLd)}</script>`;
 
+      const ssrFigure = article.coverImage
+        ? `<figure><img src="${escapeXml(rawImage)}" alt="${escapeXml(rawTitle)}" width="1280" height="720" fetchpriority="high"/></figure>\n`
+        : '';
+
       const ssrBody = `<article data-ssr="article">
 <h1>${escapeXml(article.title)}</h1>
 <p>Por ${escapeXml(authorName)}${published ? ` — <time datetime="${escapeXml(published)}">${escapeXml(published.split('T')[0])}</time>` : ''}</p>
-<p>${escapeXml(rawDescription)}</p>
-${bodyText ? `<p>${escapeXml(bodyText)}</p>` : ''}
+${ssrFigure}<p>${escapeXml(rawDescription)}</p>
+${bodyHtml || (bodyText ? `<p>${escapeXml(bodyText)}</p>` : '')}
 </article>`;
 
       let shell = await getShell(req.originalUrl);

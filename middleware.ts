@@ -20,6 +20,11 @@ const AI_BOT_UA =
 const API_BASE = process.env.API_BASE_URL ?? 'https://api.boatardemt.com/api';
 const SITE_URL = process.env.VITE_SITE_URL ?? 'https://www.boatardemt.com';
 const DEFAULT_IMAGE = process.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp';
+// Real pixel dimensions of the default fallback image above (measured from its
+// WebP VP8X header). Used for og:image:width/height on pages with no article
+// image — 1200x630 was hardcoded here before and didn't match the real file.
+const DEFAULT_IMAGE_WIDTH = 856;
+const DEFAULT_IMAGE_HEIGHT = 856;
 
 const SITE_TITLE = 'Boa Tarde MT - Portal de Notícias de Mato Grosso';
 const SITE_DESCRIPTION =
@@ -118,6 +123,9 @@ async function articleMeta(request: Request) {
     const bodyText = typeof article.contentText === 'string' && article.contentText.trim()
       ? article.contentText.trim().slice(0, 5000)
       : decodeEntities(stripTags(article.content || article.body || ''));
+    // Structural HTML (h2/ul/li survive) for the visible SSR body — bodyText
+    // above stays plain-text-only for wordCount and the JSON-LD description.
+    const bodyHtml = sanitizeArticleHtml(article.content || article.body || '');
     const published = article.publishedAt || article.createdAt || '';
     const modified = article.updatedAt || published;
     const authorName = article.author?.name || article.authorName || 'Boa Tarde MT';
@@ -212,8 +220,8 @@ ${keywordList.length > 0 ? `<meta data-ssr="1" name="news_keywords" content="${e
 <meta data-ssr="1" property="og:description" content="${esc(rawDescription)}"/>
 <meta data-ssr="1" property="og:url" content="${esc(rawUrl)}"/>
 <meta data-ssr="1" property="og:image" content="${esc(rawImage)}"/>
-<meta data-ssr="1" property="og:image:width" content="1200"/>
-<meta data-ssr="1" property="og:image:height" content="630"/>
+<meta data-ssr="1" property="og:image:width" content="1280"/>
+<meta data-ssr="1" property="og:image:height" content="720"/>
 <meta data-ssr="1" property="og:image:alt" content="${esc(imageCaption || rawTitle)}"/>
 ${published ? `<meta data-ssr="1" property="article:published_time" content="${esc(published)}"/>\n` : ''}${modified ? `<meta data-ssr="1" property="article:modified_time" content="${esc(modified)}"/>\n` : ''}<meta data-ssr="1" property="article:section" content="${esc(categoryName)}"/>
 <meta data-ssr="1" property="article:author" content="${esc(`${SITE_URL}/autor/${authorSlug}`)}"/>
@@ -229,14 +237,14 @@ ${published ? `<meta data-ssr="1" property="article:published_time" content="${e
     // <figure> com alt + figcaption: o Googlebot Images indexa a imagem com
     // contexto textual — crucial para aparecer no Google Imagens e Discover.
     const ssrFigure = article.coverImage
-      ? `<figure><img src="${esc(rawImage)}" alt="${esc(imageCaption || rawTitle)}" width="1280" height="720"/>${imageCaption ? `<figcaption>${esc(imageCaption)}</figcaption>` : ''}</figure>\n`
+      ? `<figure><img src="${esc(rawImage)}" alt="${esc(imageCaption || rawTitle)}" width="1280" height="720" fetchpriority="high"/>${imageCaption ? `<figcaption>${esc(imageCaption)}</figcaption>` : ''}</figure>\n`
       : '';
     const ssrBody = `<article data-ssr="article">
 <nav aria-label="breadcrumb"><a href="/">Início</a>${categorySlug ? ` › <a href="/category/${esc(encodeURIComponent(categorySlug))}">${esc(categoryName)}</a>` : ''}</nav>
 <h1>${esc(article.title || 'Boa Tarde MT')}</h1>
 <p>Por <a href="/autor/${esc(authorSlug)}">${esc(authorName)}</a>${published ? ` — <time datetime="${esc(published)}">${esc(published.split('T')[0])}</time>` : ''}</p>
 ${ssrFigure}<p>${esc(rawDescription)}</p>
-${bodyText ? `<p>${esc(bodyText)}</p>` : ''}
+${bodyHtml || (bodyText ? `<p>${esc(bodyText)}</p>` : '')}
 </article>`;
 
     const shellText = shellRes && shellRes.ok ? await shellRes.text() : '';
@@ -599,8 +607,8 @@ ${JSON.stringify({
 <meta property="og:description" content="${esc(SITE_DESCRIPTION)}"/>
 <meta property="og:url" content="${esc(canonical)}"/>
 <meta property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
-<meta property="og:image:width" content="1200"/>
-<meta property="og:image:height" content="630"/>
+<meta property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}"/>
+<meta property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="${esc(title)}"/>
 <meta name="twitter:description" content="${esc(SITE_DESCRIPTION)}"/>
@@ -655,8 +663,8 @@ async function genericMeta(request: Request) {
 <meta property="og:description" content="${esc(SITE_DESCRIPTION)}"/>
 <meta property="og:url" content="${esc(canonical)}"/>
 <meta property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
-<meta property="og:image:width" content="1200"/>
-<meta property="og:image:height" content="630"/>
+<meta property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}"/>
+<meta property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="${esc(title)}"/>
 <meta name="twitter:description" content="${esc(SITE_DESCRIPTION)}"/>
@@ -852,6 +860,39 @@ function stripTags(html: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 5000);
+}
+
+// Structural tags kept by sanitizeArticleHtml — enough for headings/lists to
+// survive into the SSR body without allowing scripts, styles or arbitrary
+// attributes through. Entities are left untouched (source HTML from the CMS
+// already has them correctly encoded); nothing here gets re-escaped.
+const ARTICLE_BODY_TAGS = new Set([
+  'p', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'strong', 'em', 'b', 'i', 'blockquote', 'br', 'a',
+]);
+
+// Keeps heading/list structure from article.content in the SSR body — plain
+// stripTags() flattened everything (including h2/ul) into one <p>, which left
+// non-JS crawlers (Bing, AI bots) and Google's initial-HTML pass with zero
+// heading hierarchy even when the editor formatted the piece properly.
+function sanitizeArticleHtml(html: string): string {
+  const src = String(html || '')
+    .replace(/<(script|style|iframe|object|embed)[^>]*>[\s\S]*?<\/\1>/gi, '')
+    // Source content peppers &nbsp; between every word (CMS/paste artifact).
+    // A literal space renders identically and doesn't burn the slice budget.
+    .replace(/&nbsp;/g, ' ');
+  const out = src.replace(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)([^>]*)>/g, (_m, closing, tagRaw, attrs) => {
+    const tag = tagRaw.toLowerCase();
+    if (!ARTICLE_BODY_TAGS.has(tag)) return '';
+    if (tag === 'a' && !closing) {
+      const hrefMatch = /href\s*=\s*"([^"]*)"|href\s*=\s*'([^']*)'/i.exec(attrs);
+      const href = hrefMatch ? (hrefMatch[1] ?? hrefMatch[2] ?? '') : '';
+      return /^https?:\/\//i.test(href)
+        ? `<a href="${href.replace(/"/g, '&quot;')}" rel="noopener noreferrer">`
+        : '<a>';
+    }
+    return `<${closing}${tag}>`;
+  });
+  return out.trim().slice(0, 8000);
 }
 
 // Decode HTML entities so esc() does not double-escape (e.g. &nbsp; -> ' '

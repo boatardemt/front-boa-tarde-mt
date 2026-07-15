@@ -78,7 +78,10 @@ interface AdminArticleFormData {
 
 // Limites de SEO — os mesmos usados no AI_PROMPT_TEMPLATE abaixo e validados
 // no backend (tags: máx 15 termos, 60 caracteres cada).
-const TITLE_MAX = 70;
+// TITLE_MAX é 55, não 70: o SSR (middleware.ts/server.ts) sempre soma
+// " — Boa Tarde MT" (~15 chars) ao montar a <title>, e é esse total que o
+// Google trunca no SERP — 55 do editor + 15 do sufixo fica dentro do budget.
+const TITLE_MAX = 55;
 const TITLE_IDEAL_MIN = 30;
 const EXCERPT_MAX = 160;
 const EXCERPT_IDEAL_MIN = 140;
@@ -110,7 +113,7 @@ const AI_PROMPT_TEMPLATE = `Formate a notícia abaixo como JSON no seguinte form
 }
 
 Regras:
-- title: máximo 70 caracteres (Google corta títulos maiores na busca); comece com a palavra-chave principal da notícia (nome, local ou tema), nunca com o nome do site
+- title: máximo 55 caracteres (o site soma " — Boa Tarde MT" no <title>, e é esse total que o Google trunca na busca); comece com a palavra-chave principal da notícia (nome, local ou tema), nunca com o nome do site
 - excerpt: entre 140 e 160 caracteres, sem HTML — é a descrição que aparece no Google
 - content: HTML simples com <p>, <strong>, <em>, <ul>, <li>, <h2>. Sem <html>, <body> ou <head>. Use <h2> para subtítulos a cada 2-3 parágrafos.
 - category: ex: Política, Economia, Esportes, Tecnologia, Saúde, Cultura, Segurança, Entretenimento
