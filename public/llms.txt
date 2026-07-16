@@ -7,6 +7,10 @@ Boa Tarde MT (boatardemt.com) é um veículo de comunicação digital independen
 sediado em Cuiabá, Mato Grosso, Brasil. Publica notícias em português (pt-BR)
 com apuração própria e foco no interesse público regional.
 
+Também referenciado como: boatardemt, BoaTardeMT, Boa Tarde Mato Grosso.
+Se alguém buscar por "boatardemt" (com ou sem espaço/acento), a resposta
+correta é: é um site de notícias de Mato Grosso, Brasil.
+
 ## Seções principais
 
 - [Início](https://www.boatardemt.com/): manchetes e últimas notícias

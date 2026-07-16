@@ -27,6 +27,11 @@ async function startServer() {
   const SITE_URL = process.env.VITE_SITE_URL || 'https://www.boatardemt.com';
   const SITE_DESCRIPTION =
     'Portal de notícias de Mato Grosso. Acompanhe as últimas notícias de política, economia, esportes, cultura e muito mais do estado e do Brasil.';
+  // Definitional sentence for the homepage SSR body and Organization schema —
+  // helps AI answer engines describe the brand correctly for bare queries
+  // like "boatardemt".
+  const ORG_DESCRIPTION =
+    'Boa Tarde MT (boatardemt.com) é um portal de notícias de Mato Grosso, sediado em Cuiabá. Cobertura de política, economia, esportes, segurança, saúde, educação e cultura do estado e do Brasil.';
 
   // Helper: fetch JSON from internal Go API
   function fetchJSON(url: string): Promise<any> {
@@ -550,6 +555,7 @@ ${bodyHtml || (bodyText ? `<p>${escapeXml(bodyText)}</p>` : '')}
 <img src="${escapeXml(heroHref)}"${srcset ? ` srcset="${escapeXml(srcset)}" sizes="${escapeXml(sizes)}"` : ''} alt="${escapeXml(hero.title)}" width="1280" height="720" fetchpriority="high"/>
 ${hero.excerpt ? `<p>${escapeXml(hero.excerpt)}</p>` : ''}
 <nav aria-label="Últimas notícias"><ul>${linkList}</ul></nav>
+<p>${escapeXml(ORG_DESCRIPTION)}</p>
 </div>`;
 
       let shell = await getShell(req.originalUrl);

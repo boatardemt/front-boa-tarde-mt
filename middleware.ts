@@ -29,6 +29,13 @@ const DEFAULT_IMAGE_HEIGHT = 856;
 const SITE_TITLE = 'Boa Tarde MT - Portal de Notícias de Mato Grosso';
 const SITE_DESCRIPTION =
   'Portal de notícias de Mato Grosso. Acompanhe as últimas notícias de política, economia, esportes, cultura e muito mais do estado e do Brasil.';
+// Longer, definitional description for the Organization schema — no SERP
+// snippet length constraint there, so it spells out what/where explicitly
+// (helps AI answer engines describe the brand correctly for bare queries
+// like "boatardemt"). alternateName covers common spelling/typing variants.
+const ORG_DESCRIPTION =
+  'Boa Tarde MT (boatardemt.com) é um portal de notícias de Mato Grosso, sediado em Cuiabá. Cobertura de política, economia, esportes, segurança, saúde, educação e cultura do estado e do Brasil.';
+const ORG_ALTERNATE_NAMES = ['boatardemt', 'BoaTardeMT', 'Boa Tarde Mato Grosso'];
 
 export const config = {
   matcher: [
@@ -421,6 +428,7 @@ function buildHomeInjection(feed: any): { preload: string; ssrBody: string } {
 <img src="${esc(heroHref)}"${srcset ? ` srcset="${esc(srcset)}" sizes="${esc(sizes)}"` : ''} alt="${esc(hero.title)}" width="1280" height="720" fetchpriority="high"/>
 ${hero.excerpt ? `<p>${esc(hero.excerpt)}</p>` : ''}
 <nav aria-label="Últimas notícias"><ul>${linkList}</ul></nav>
+<p>${esc(ORG_DESCRIPTION)}</p>
 </div>`;
 
   return { preload, ssrBody };
@@ -556,7 +564,7 @@ ${JSON.stringify({
     '@type': 'NewsMediaOrganization',
     '@id': `${SITE_URL}/#organization`,
     name: 'Boa Tarde MT',
-    alternateName: 'Boa Tarde Mato Grosso',
+    alternateName: ORG_ALTERNATE_NAMES,
     url: SITE_URL,
     logo: {
       '@type': 'ImageObject',
@@ -568,7 +576,7 @@ ${JSON.stringify({
       'https://www.youtube.com/@BoaTardeMT',
     ],
     foundingDate: '2024',
-    description: SITE_DESCRIPTION,
+    description: ORG_DESCRIPTION,
     inLanguage: 'pt-BR',
     publishingPrinciples: `${SITE_URL}/conselho-editorial`,
     ownershipFundingInfo: `${SITE_URL}/about`,
