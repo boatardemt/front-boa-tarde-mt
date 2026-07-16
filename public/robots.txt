@@ -5,6 +5,7 @@ Disallow: /admin/
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /search
+Disallow: /api/events
 
 User-agent: Googlebot-News
 Allow: /article/
@@ -30,6 +31,7 @@ Disallow: /admin/
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /search
+Disallow: /api/events
 
 Sitemap: https://www.boatardemt.com/sitemap.xml
 Sitemap: https://www.boatardemt.com/sitemap-news.xml
