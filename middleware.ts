@@ -232,11 +232,6 @@ ${keywordList.length > 0 ? `<meta data-ssr="1" name="news_keywords" content="${e
 <meta data-ssr="1" property="og:image:alt" content="${esc(imageCaption || rawTitle)}"/>
 ${published ? `<meta data-ssr="1" property="article:published_time" content="${esc(published)}"/>\n` : ''}${modified ? `<meta data-ssr="1" property="article:modified_time" content="${esc(modified)}"/>\n` : ''}<meta data-ssr="1" property="article:section" content="${esc(categoryName)}"/>
 <meta data-ssr="1" property="article:author" content="${esc(`${SITE_URL}/autor/${authorSlug}`)}"/>
-<meta data-ssr="1" name="twitter:card" content="summary_large_image"/>
-<meta data-ssr="1" name="twitter:title" content="${esc(rawTitle)}"/>
-<meta data-ssr="1" name="twitter:description" content="${esc(rawDescription)}"/>
-<meta data-ssr="1" name="twitter:image" content="${esc(rawImage)}"/>
-<meta data-ssr="1" name="twitter:image:alt" content="${esc(imageCaption || rawTitle)}"/>
 <link data-ssr="1" rel="canonical" href="${esc(rawUrl)}"/>
 <script data-ssr="1" type="application/ld+json">${jsonLdScript(jsonLd)}</script>
 <script data-ssr="1" type="application/ld+json">${jsonLdScript(breadcrumbLd)}</script>`;
@@ -372,7 +367,15 @@ const HOME_CANONICAL = `<link data-ssr="1" rel="canonical" href="${SITE_URL}/"/>
 // its renderer is far less reliable than Googlebot's — got an empty SERP
 // snippet without this.
 const HOME_DESCRIPTION_META = `<meta data-ssr="1" name="description" content="${esc(SITE_DESCRIPTION)}"/>
-<meta data-ssr="1" property="og:description" content="${esc(SITE_DESCRIPTION)}"/>`;
+<meta data-ssr="1" property="og:type" content="website"/>
+<meta data-ssr="1" property="og:locale" content="pt_BR"/>
+<meta data-ssr="1" property="og:site_name" content="Boa Tarde MT"/>
+<meta data-ssr="1" property="og:title" content="${esc(SITE_TITLE)}"/>
+<meta data-ssr="1" property="og:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta data-ssr="1" property="og:url" content="${SITE_URL}/"/>
+<meta data-ssr="1" property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
+<meta data-ssr="1" property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}"/>
+<meta data-ssr="1" property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>`;
 
 // Module-level: persists within one V8 isolate instance on Vercel Edge.
 // Warm isolates inject this into chunk 1 (at TTFB) so the browser starts
@@ -617,10 +620,6 @@ ${JSON.stringify({
 <meta property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
 <meta property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}"/>
 <meta property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>
-<meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="${esc(title)}"/>
-<meta name="twitter:description" content="${esc(SITE_DESCRIPTION)}"/>
-<meta name="twitter:image" content="${esc(DEFAULT_IMAGE)}"/>
 <link rel="canonical" href="${esc(canonical)}"/>${orgSchema}
 </head>
 <body>
@@ -673,10 +672,6 @@ async function genericMeta(request: Request) {
 <meta property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
 <meta property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}"/>
 <meta property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>
-<meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="${esc(title)}"/>
-<meta name="twitter:description" content="${esc(SITE_DESCRIPTION)}"/>
-<meta name="twitter:image" content="${esc(DEFAULT_IMAGE)}"/>
 <link rel="canonical" href="${esc(canonical)}"/>
 </head>
 <body>

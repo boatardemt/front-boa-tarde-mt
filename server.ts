@@ -25,6 +25,7 @@ async function startServer() {
   console.log('Using API target:', targetHost);
 
   const SITE_URL = process.env.VITE_SITE_URL || 'https://www.boatardemt.com';
+  const SITE_TITLE = 'Boa Tarde MT - Portal de Notícias de Mato Grosso';
   const SITE_DESCRIPTION =
     'Portal de notícias de Mato Grosso. Acompanhe as últimas notícias de política, economia, esportes, cultura e muito mais do estado e do Brasil.';
   // Definitional sentence for the homepage SSR body and Organization schema —
@@ -154,6 +155,8 @@ async function startServer() {
   }
 
   const DEFAULT_IMAGE = process.env.VITE_DEFAULT_IMAGE || 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp';
+  const DEFAULT_IMAGE_WIDTH = 856;
+  const DEFAULT_IMAGE_HEIGHT = 856;
 
   const STATIC_URLS = [
     { loc: `${SITE_URL}/`, priority: '1.0', changefreq: 'hourly' },
@@ -458,6 +461,7 @@ ${items}
       const dynamicHead = `<title data-ssr="1">${escapeXml(rawTitle)}</title>
 <meta data-ssr="1" name="description" content="${escapeXml(rawDescription)}"/>
 <meta data-ssr="1" property="og:type" content="article"/>
+<meta data-ssr="1" property="og:locale" content="pt_BR"/>
 <meta data-ssr="1" property="og:site_name" content="Boa Tarde MT"/>
 <meta data-ssr="1" property="og:title" content="${escapeXml(rawTitle)}"/>
 <meta data-ssr="1" property="og:description" content="${escapeXml(rawDescription)}"/>
@@ -465,10 +469,6 @@ ${items}
 <meta data-ssr="1" property="og:image" content="${escapeXml(rawImage)}"/>
 <meta data-ssr="1" property="og:image:width" content="1280"/>
 <meta data-ssr="1" property="og:image:height" content="720"/>
-<meta data-ssr="1" name="twitter:card" content="summary_large_image"/>
-<meta data-ssr="1" name="twitter:title" content="${escapeXml(rawTitle)}"/>
-<meta data-ssr="1" name="twitter:description" content="${escapeXml(rawDescription)}"/>
-<meta data-ssr="1" name="twitter:image" content="${escapeXml(rawImage)}"/>
 <link data-ssr="1" rel="canonical" href="${escapeXml(rawUrl)}"/>
 <script data-ssr="1" type="application/ld+json">${jsonLdScript(jsonLd)}</script>`;
 
@@ -560,7 +560,7 @@ ${hero.excerpt ? `<p>${escapeXml(hero.excerpt)}</p>` : ''}
 
       let shell = await getShell(req.originalUrl);
       shell = shell
-        .replace(/<\/head>/i, `<link data-ssr="1" rel="canonical" href="${SITE_URL}/"/>\n<meta data-ssr="1" name="description" content="${escapeXml(SITE_DESCRIPTION)}"/>\n<meta data-ssr="1" property="og:description" content="${escapeXml(SITE_DESCRIPTION)}"/>\n${preload}\n</head>`)
+        .replace(/<\/head>/i, `<link data-ssr="1" rel="canonical" href="${SITE_URL}/"/>\n<meta data-ssr="1" name="description" content="${escapeXml(SITE_DESCRIPTION)}"/>\n<meta data-ssr="1" property="og:type" content="website"/>\n<meta data-ssr="1" property="og:locale" content="pt_BR"/>\n<meta data-ssr="1" property="og:site_name" content="Boa Tarde MT"/>\n<meta data-ssr="1" property="og:title" content="${escapeXml(SITE_TITLE)}"/>\n<meta data-ssr="1" property="og:description" content="${escapeXml(SITE_DESCRIPTION)}"/>\n<meta data-ssr="1" property="og:url" content="${SITE_URL}/"/>\n<meta data-ssr="1" property="og:image" content="${escapeXml(DEFAULT_IMAGE)}"/>\n<meta data-ssr="1" property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}"/>\n<meta data-ssr="1" property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>\n${preload}\n</head>`)
         .replace(/<div id="root"><\/div>/i, `<div id="root">${ssrBody}</div>`);
 
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
