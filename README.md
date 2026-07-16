@@ -12,7 +12,7 @@ Portal de n o t í c i a s de  M  t o  G r o s s o . React 19 + Typ eS cr ipt + 
 | Estilo |  Ta  il  wi nd CSS  4 ( `@theme` CSS  vars) |
 |   mento | Re  act R out  er v7 |
 | Data f etch  ing | Tan St ack R e act Query v5 |
-| HTTP | Axios  |
+| HTTP | Axios  | 
 | Anima ções | Mot ion ( Fra mer) |
 | SEO | react -he lmet  - async |
 | Analytics | V e r c e l Anal y t i c s + Google Analytics 4 |
