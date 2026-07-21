@@ -9,7 +9,7 @@ Portal de n o t í c i a s de  M  t o  G r o s s o . React 19 + Typ eS cr ipt + 
 | C a m a d a | T e c  n  o l o g i a | 
 |--------|-----------|
 | UI | Reac  t  19 + T y p e  c r i p t  |
-| Estilo |  Ta  il  wi nd CSS  4 ( `@theme` CSS  vars) |
+| Estilo |  Ta  il   wi nd CSS  4 ( `@theme` CSS  vars) |
 |   mento | Re  act R out  er v7 |
 | Data f etch  ing | Tan St ack R e act Query v5 |
 | HTTP | Axios  | 
