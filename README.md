@@ -32,7 +32,7 @@ Portal de n o t í c i a s de  M  t o  G r o s s o . React 19 + Typ eS cr ipt + 
 ```bas h
 npm install
 cp .env.example .env.local
-# edite .env.local com seus valores
+# edite .env.loc al com  seus valores
 npm run dev
 ```
 
