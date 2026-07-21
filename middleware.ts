@@ -19,12 +19,14 @@ const AI_BOT_UA =
 
 const API_BASE = process.env.API_BASE_URL ?? 'https://api.boatardemt.com/api';
 const SITE_URL = process.env.VITE_SITE_URL ?? 'https://www.boatardemt.com';
-const DEFAULT_IMAGE = process.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp';
-// Real pixel dimensions of the default fallback image above (measured from its
-// WebP VP8X header). Used for og:image:width/height on pages with no article
-// image — 1200x630 was hardcoded here before and didn't match the real file.
-const DEFAULT_IMAGE_WIDTH = 856;
-const DEFAULT_IMAGE_HEIGHT = 856;
+// Deliberately NOT VITE_DEFAULT_IMAGE (that one is the square icon logo used
+// by Navbar/Footer). Link-preview unfurlers (Slack/Discord/WhatsApp) render a
+// small side thumbnail for square/small images and only show the big
+// below-title card for images that are clearly landscape and large in real
+// pixels — hence a separate landscape wordmark banner just for sharing.
+const DEFAULT_IMAGE = process.env.VITE_DEFAULT_OG_IMAGE ?? `${SITE_URL}/og-banner.png`;
+const DEFAULT_IMAGE_WIDTH = 1200;
+const DEFAULT_IMAGE_HEIGHT = 509;
 
 const SITE_TITLE = 'Boa Tarde MT - Portal de Notícias de Mato Grosso';
 const SITE_DESCRIPTION =

@@ -173,9 +173,14 @@ async function startServer() {
     return out.trim().slice(0, 8000);
   }
 
-  const DEFAULT_IMAGE = process.env.VITE_DEFAULT_IMAGE || 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp';
-  const DEFAULT_IMAGE_WIDTH = 856;
-  const DEFAULT_IMAGE_HEIGHT = 856;
+  // Deliberately NOT VITE_DEFAULT_IMAGE (that one is the square icon logo used
+  // by Navbar/Footer). Link-preview unfurlers (Slack/Discord/WhatsApp) render a
+  // small side thumbnail for square/small images and only show the big
+  // below-title card for images that are clearly landscape and large in real
+  // pixels — hence a separate landscape wordmark banner just for sharing.
+  const DEFAULT_IMAGE = process.env.VITE_DEFAULT_OG_IMAGE || `${SITE_URL}/og-banner.png`;
+  const DEFAULT_IMAGE_WIDTH = 1200;
+  const DEFAULT_IMAGE_HEIGHT = 509;
 
   const STATIC_URLS = [
     { loc: `${SITE_URL}/`, priority: '1.0', changefreq: 'hourly' },

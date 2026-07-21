@@ -19,7 +19,10 @@ export default function SEO({
   title = `${SITE_NAME} - Portal de Notícias de Mato Grosso`,
   description = DEFAULT_DESCRIPTION,
   type = 'website',
-  image = import.meta.env.VITE_DEFAULT_IMAGE ?? 'https://images.boatardemt.com/3bb695ad-c6fb-4be3-9613-6604118a2da3.webp',
+  // Not VITE_DEFAULT_IMAGE — that's the square icon logo used by Navbar/Footer.
+  // Sharing needs a landscape image or unfurlers (Slack/Discord/WhatsApp) fall
+  // back to a small side thumbnail instead of the big below-title card.
+  image = import.meta.env.VITE_DEFAULT_OG_IMAGE ?? `${BASE_URL}/og-banner.png`,
   imageAlt,
   url = `${BASE_URL}/`,
   noindex = false,
