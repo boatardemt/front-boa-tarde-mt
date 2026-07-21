@@ -7,6 +7,7 @@ import { normalizeArticles } from '../lib/articleAdapter';
 import { useIsMobile } from '../hooks/useMediaQuery';
 
 const PAGE_SIZE = 20;
+const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
 
 export default function AllNewsPage() {
   const isMobile = useIsMobile();
@@ -53,12 +54,40 @@ export default function AllNewsPage() {
     );
   }
 
+  const allNewsUrl = `${SITE_URL}/all`;
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: 'Todas as Notícias', item: allNewsUrl },
+    ],
+  };
+  const collectionSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Todas as Notícias',
+    description: 'Confira todas as nossas notícias em um só lugar.',
+    url: allNewsUrl,
+    inLanguage: 'pt-BR',
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: articles.slice(0, 20).map((a, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        url: `${SITE_URL}/article/${a.slug}`,
+        name: a.title,
+      })),
+    },
+  };
+
   return (
     <div className="flex flex-col gap-10">
       <SEO
         title="Todas as Notícias"
         description="Confira todas as nossas notícias em um só lugar."
         url="/all"
+        structuredData={[breadcrumbSchema, collectionSchema]}
       />
       <header className="border-b border-border pb-6">
         <h1 className={`font-black leading-tight ${isMobile ? 'text-xl' : 'text-2xl sm:text-3xl md:text-4xl'}`}>Todas as Notícias</h1>
