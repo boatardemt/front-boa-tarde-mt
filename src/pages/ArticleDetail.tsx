@@ -200,7 +200,7 @@ export default function ArticleDetail() {
         }]
       : [],
     datePublished: toISO(article.publishedAt),
-    dateModified: toISO(article.publishedAt),
+    dateModified: toISO(article.updatedAt || article.publishedAt),
     author: [{
       '@type': 'Person',
       name: article.author.name,

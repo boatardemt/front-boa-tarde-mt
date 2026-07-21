@@ -62,6 +62,7 @@ export interface NormalizedArticle {
   image: string;
   imageCaption: string;
   publishedAt: Date;
+  updatedAt?: Date;
   formattedDate: string;
   readTime: string;
   status: string;

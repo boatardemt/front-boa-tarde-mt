@@ -74,8 +74,10 @@ export default function AuthorPage() {
       jobTitle: 'Jornalista',
       worksFor: {
         '@type': 'NewsMediaOrganization',
+        '@id': `${SITE_URL}/#organization`,
         name: 'Boa Tarde MT',
         url: SITE_URL,
+        logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png`, width: 512, height: 512 },
       },
     },
   };

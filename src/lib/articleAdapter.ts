@@ -3,7 +3,13 @@ import { parseDate, formatDate, calculateReadTime } from './dateUtils';
 
 export function normalizeArticle(api: any): NormalizedArticle {
   const publishedAt = parseDate(api.publishedAt || api.createdAt);
-  
+  // Only trust api.updatedAt if it parses as a real date — parseDate() silently
+  // falls back to "now" for garbage input, which would make dateModified render
+  // as today's date on every load (worse than never having it).
+  const updatedAt = api.updatedAt && !isNaN(new Date(api.updatedAt).getTime())
+    ? parseDate(api.updatedAt)
+    : undefined;
+
   const image = api.coverImage || api.image || '';
   
   // Autor: pode vir como objeto ou string
@@ -33,6 +39,7 @@ export function normalizeArticle(api: any): NormalizedArticle {
     image,
     imageCaption: api.imageCaption || '',
     publishedAt,
+    updatedAt,
     formattedDate: formatDate(publishedAt),
     readTime: calculateReadTime(api.content || ''),
     status: api.status || 'published',
