@@ -1,4 +1,5 @@
 import { next } from '@vercel/edge';
+import { getCache } from '@vercel/functions';
 
 // Social/link-preview crawlers — do NOT execute JavaScript.
 const SOCIAL_BOT_UA =
@@ -129,15 +130,44 @@ export const config = {
   ],
 };
 
+// Edge Middleware runs in front of Vercel's CDN cache layer, so a
+// Cache-Control header on a Response it returns is never honored by the CDN
+// — every request re-executes the middleware and re-hits the backend API
+// (confirmed live: repeat requests to the same article each produced a fresh
+// invocation log line, no x-vercel-cache header at all). The Runtime Cache
+// API is a regional KV store that IS shared across middleware invocations,
+// so this wraps each route builder to skip the rebuild (and the API call
+// inside it) on a cache hit. Only 200 responses are cached — redirects and
+// soft-404s stay dynamic since a stale one served for the TTL window is a
+// worse UX than the current always-fresh behavior.
+const cache = getCache();
+
+async function withCache(key: string, ttlSeconds: number, build: () => Promise<Response>): Promise<Response> {
+  type CachedResponse = { body: string; status: number; headers: [string, string][] };
+  const cached = await cache.get(key) as CachedResponse | undefined;
+  if (cached) {
+    return new Response(cached.body, { status: cached.status, headers: cached.headers });
+  }
+  const res = await build();
+  if (res.status === 200) {
+    const body = await res.clone().text();
+    await cache.set(key, { body, status: res.status, headers: [...res.headers.entries()] }, {
+      ttl: ttlSeconds,
+      tags: [key],
+    });
+  }
+  return res;
+}
+
 export default async function middleware(request: Request) {
   const pathname = new URL(request.url).pathname;
 
-  if (pathname === '/sitemap.xml') return buildSitemap();
-  if (pathname === '/sitemap-news.xml') return buildNewsSitemap();
-  if (pathname.startsWith('/article/')) return articleMeta(request);
-  if (pathname === '/') return homeMeta(request);
+  if (pathname === '/sitemap.xml') return withCache('sitemap:xml', 3600, () => buildSitemap());
+  if (pathname === '/sitemap-news.xml') return withCache('sitemap:news', 60, () => buildNewsSitemap());
+  if (pathname.startsWith('/article/')) return withCache(`article:${pathname}`, 300, () => articleMeta(request));
+  if (pathname === '/') return withCache('home', 120, () => homeMeta(request));
   if (pathname === '/all' || pathname === '/latest' || pathname.startsWith('/category/')) {
-    return listingMeta(request);
+    return withCache(`listing:${pathname}`, 120, () => listingMeta(request));
   }
 
   return genericMeta(request);
