@@ -28,6 +28,66 @@ const DEFAULT_IMAGE = process.env.VITE_DEFAULT_OG_IMAGE ?? `${SITE_URL}/og-banne
 const DEFAULT_IMAGE_WIDTH = 1200;
 const DEFAULT_IMAGE_HEIGHT = 509;
 
+// The article API doesn't return cover image dimensions, and native uploads
+// vary wildly (seen live: 438x292 up to 1600x1280) — declaring hardcoded
+// 1280x720 in og:image:width/height and the NewsArticle ImageObject was a lie
+// that mismatched the real file, which is worse for Bing/Google image-card
+// eligibility than declaring nothing. Read the true size straight from the
+// WebP header via a 32-byte Range request instead of trusting a guess.
+type ImgDims = { width: number; height: number };
+const IMAGE_DIM_CACHE = new Map<string, ImgDims | null>();
+const IMAGE_DIM_CACHE_MAX = 300;
+
+function parseWebpDimensions(buf: Uint8Array): ImgDims | null {
+  if (buf.length < 30) return null;
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  if (dv.getUint32(0, false) !== 0x52494646 /* RIFF */ || dv.getUint32(8, false) !== 0x57454250 /* WEBP */) {
+    return null;
+  }
+  const fourcc = dv.getUint32(12, false);
+  if (fourcc === 0x56503820 /* 'VP8 ' lossy */) {
+    if (buf[23] !== 0x9d || buf[24] !== 0x01 || buf[25] !== 0x2a) return null;
+    const width = dv.getUint16(26, true) & 0x3fff;
+    const height = dv.getUint16(28, true) & 0x3fff;
+    return width && height ? { width, height } : null;
+  }
+  if (fourcc === 0x5650384c /* 'VP8L' lossless */) {
+    if (buf[20] !== 0x2f) return null;
+    const bits = dv.getUint32(21, true);
+    return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+  }
+  if (fourcc === 0x56503858 /* 'VP8X' extended */) {
+    const width = (buf[24] | (buf[25] << 8) | (buf[26] << 16)) + 1;
+    const height = (buf[27] | (buf[28] << 8) | (buf[29] << 16)) + 1;
+    return { width, height };
+  }
+  return null;
+}
+
+// Short timeout + tiny range request: this runs inline in the SSR request path,
+// so a slow/dead image host must not delay the article response.
+async function fetchImageDimensions(url: string): Promise<ImgDims | null> {
+  if (IMAGE_DIM_CACHE.has(url)) return IMAGE_DIM_CACHE.get(url) ?? null;
+  let result: ImgDims | null = null;
+  try {
+    const res = await fetch(url, {
+      headers: { Range: 'bytes=0-31' },
+      signal: AbortSignal.timeout(600),
+    });
+    if (res.ok) {
+      result = parseWebpDimensions(new Uint8Array(await res.arrayBuffer()));
+    }
+  } catch {
+    result = null;
+  }
+  if (IMAGE_DIM_CACHE.size >= IMAGE_DIM_CACHE_MAX) {
+    const oldest = IMAGE_DIM_CACHE.keys().next().value;
+    if (oldest !== undefined) IMAGE_DIM_CACHE.delete(oldest);
+  }
+  IMAGE_DIM_CACHE.set(url, result);
+  return result;
+}
+
 const SITE_TITLE = 'Boa Tarde MT - Portal de Notícias de Mato Grosso';
 const SITE_DESCRIPTION =
   'Portal de notícias de Mato Grosso. Acompanhe as últimas notícias de política, economia, esportes, cultura e muito mais do estado e do Brasil.';
@@ -155,14 +215,19 @@ async function articleMeta(request: Request) {
     ];
     const wordCount = bodyText ? bodyText.split(/\s+/).filter(Boolean).length : 0;
 
+    // Real dimensions when it's a per-article cover (varies per upload);
+    // known-good dimensions when it's the shared default banner.
+    const imgDims: ImgDims | null = article.coverImage
+      ? await fetchImageDimensions(rawImage)
+      : { width: DEFAULT_IMAGE_WIDTH, height: DEFAULT_IMAGE_HEIGHT };
+
     // ImageObject completo (em vez de URL string): caption + dimensões dão ao
     // Google Images/Discover mais sinais de relevância e atribuição.
     const imageCaption = article.imageCaption || article.title || '';
     const imageLd = {
       '@type': 'ImageObject',
       url: rawImage,
-      width: 1280,
-      height: 720,
+      ...(imgDims ? { width: imgDims.width, height: imgDims.height } : {}),
       ...(imageCaption ? { caption: imageCaption } : {}),
     };
 
@@ -241,7 +306,7 @@ ${keywordList.length > 0 ? `<meta data-ssr="1" name="news_keywords" content="${e
 <meta data-ssr="1" property="og:description" content="${esc(rawDescription)}"/>
 <meta data-ssr="1" property="og:url" content="${esc(rawUrl)}"/>
 <meta data-ssr="1" property="og:image" content="${esc(rawImage)}"/>
-${article.coverImage ? '' : `<meta data-ssr="1" property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}"/>\n<meta data-ssr="1" property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>\n`}<meta data-ssr="1" property="og:image:alt" content="${esc(imageCaption || rawTitle)}"/>
+${imgDims ? `<meta data-ssr="1" property="og:image:width" content="${imgDims.width}"/>\n<meta data-ssr="1" property="og:image:height" content="${imgDims.height}"/>\n` : ''}<meta data-ssr="1" property="og:image:alt" content="${esc(imageCaption || rawTitle)}"/>
 ${published ? `<meta data-ssr="1" property="article:published_time" content="${esc(published)}"/>\n` : ''}${modified ? `<meta data-ssr="1" property="article:modified_time" content="${esc(modified)}"/>\n` : ''}<meta data-ssr="1" property="article:section" content="${esc(categoryName)}"/>
 <meta data-ssr="1" property="article:author" content="${esc(`${SITE_URL}/autor/${authorSlug}`)}"/>
 <link data-ssr="1" rel="canonical" href="${esc(rawUrl)}"/>
@@ -251,7 +316,7 @@ ${published ? `<meta data-ssr="1" property="article:published_time" content="${e
     // <figure> com alt + figcaption: o Googlebot Images indexa a imagem com
     // contexto textual — crucial para aparecer no Google Imagens e Discover.
     const ssrFigure = article.coverImage
-      ? `<figure><img src="${esc(rawImage)}" alt="${esc(imageCaption || rawTitle)}" width="1280" height="720" fetchpriority="high"/>${imageCaption ? `<figcaption>${esc(imageCaption)}</figcaption>` : ''}</figure>\n`
+      ? `<figure><img src="${esc(rawImage)}" alt="${esc(imageCaption || rawTitle)}"${imgDims ? ` width="${imgDims.width}" height="${imgDims.height}"` : ''} fetchpriority="high"/>${imageCaption ? `<figcaption>${esc(imageCaption)}</figcaption>` : ''}</figure>\n`
       : '';
     const ssrBody = `<article data-ssr="article">
 <nav aria-label="breadcrumb"><a href="/">Início</a>${categorySlug ? ` › <a href="/category/${esc(encodeURIComponent(categorySlug))}">${esc(categoryName)}</a>` : ''}</nav>
