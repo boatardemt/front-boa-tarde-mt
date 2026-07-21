@@ -126,16 +126,26 @@ async function startServer() {
     return JSON.stringify(obj).replace(/</g, '\\u003c');
   }
 
+  function extractYouTubeId(html: string): string | null {
+    const m = String(html || '').match(
+      /(?:youtu\.be\/|(?:www\.)?youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/))([a-zA-Z0-9_-]{11})/i
+    );
+    return m ? m[1] : null;
+  }
+
   // Structural tags kept by sanitizeArticleHtml — see middleware.ts for the
   // full rationale (keeps h2/ul/li in the SSR body instead of flattening
   // everything to one <p> via stripTags).
   const ARTICLE_BODY_TAGS = new Set([
-    'p', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'strong', 'em', 'b', 'i', 'blockquote', 'br', 'a',
+    'p', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'strong', 'em', 'b', 'i', 'blockquote', 'br', 'a', 'iframe',
   ]);
 
   function sanitizeArticleHtml(html: string): string {
     const src = String(html || '')
-      .replace(/<(script|style|iframe|object|embed)[^>]*>[\s\S]*?<\/\1>/gi, '')
+      .replace(/<(script|style|object|embed)[^>]*>[\s\S]*?<\/\1>/gi, '')
+      // Non-YouTube iframes (ads, unrelated embeds) still need to go — only a
+      // recognized YouTube video src survives, rebuilt below via extractYouTubeId.
+      .replace(/<iframe\b(?![^>]*\bsrc\s*=\s*["'][^"']*(?:youtu\.be|youtube(?:-nocookie)?\.com)[^"']*["'])[^>]*>[\s\S]*?<\/iframe>/gi, '')
       // Source content peppers &nbsp; between every word (CMS/paste artifact).
       // A literal space renders identically and doesn't burn the slice budget.
       .replace(/&nbsp;/g, ' ');
@@ -148,6 +158,15 @@ async function startServer() {
         return /^https?:\/\//i.test(href)
           ? `<a href="${href.replace(/"/g, '&quot;')}" rel="noopener noreferrer">`
           : '<a>';
+      }
+      if (tag === 'iframe') {
+        if (closing) return '</iframe>';
+        const srcMatch = /src\s*=\s*"([^"]*)"|src\s*=\s*'([^']*)'/i.exec(attrs);
+        const rawSrc = srcMatch ? (srcMatch[1] ?? srcMatch[2] ?? '') : '';
+        const videoId = extractYouTubeId(rawSrc);
+        return videoId
+          ? `<iframe src="https://www.youtube-nocookie.com/embed/${videoId}" allowfullscreen>`
+          : '';
       }
       return `<${closing}${tag}>`;
     });
@@ -456,6 +475,18 @@ ${items}
       if (keywordList.length > 0) jsonLd.keywords = keywordList.join(', ');
       if (wordCount > 0) jsonLd.wordCount = wordCount;
 
+      // VideoObject — only when the article body actually embeds a YouTube video.
+      const videoId = extractYouTubeId(article.content || article.body || '');
+      const videoLd: Record<string, unknown> | null = videoId ? {
+        '@context': 'https://schema.org',
+        '@type': 'VideoObject',
+        name: article.title || 'Boa Tarde MT',
+        description: rawDescription,
+        thumbnailUrl: [`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`],
+        embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
+        uploadDate: published,
+      } : null;
+
       // data-ssr="1" lets main.tsx strip SSR tags before react-helmet-async
       // mounts (avoids duplicate <title>, canonical, and NewsArticle blocks).
       const dynamicHead = `<title data-ssr="1">${escapeXml(rawTitle)}</title>
@@ -470,7 +501,7 @@ ${items}
 <meta data-ssr="1" property="og:image:width" content="1280"/>
 <meta data-ssr="1" property="og:image:height" content="720"/>
 <link data-ssr="1" rel="canonical" href="${escapeXml(rawUrl)}"/>
-<script data-ssr="1" type="application/ld+json">${jsonLdScript(jsonLd)}</script>`;
+<script data-ssr="1" type="application/ld+json">${jsonLdScript(jsonLd)}</script>${videoLd ? `\n<script data-ssr="1" type="application/ld+json">${jsonLdScript(videoLd)}</script>` : ''}`;
 
       const ssrFigure = article.coverImage
         ? `<figure><img src="${escapeXml(rawImage)}" alt="${escapeXml(rawTitle)}" width="1280" height="720" fetchpriority="high"/></figure>\n`

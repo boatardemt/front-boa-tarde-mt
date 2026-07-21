@@ -1,3 +1,10 @@
+const YOUTUBE_ID_RE = /(?:youtu\.be\/|(?:www\.)?youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/))([a-zA-Z0-9_-]{11})/i;
+
+export function extractYouTubeId(html: string): string | null {
+  const match = html.match(YOUTUBE_ID_RE);
+  return match ? match[1] : null;
+}
+
 export function processContent(html: string): string {
   const toEmbed = (_: string, id: string) =>
     `<div class="yt-embed"><iframe src="https://www.youtube-nocookie.com/embed/${id}" allowfullscreen></iframe></div>`;

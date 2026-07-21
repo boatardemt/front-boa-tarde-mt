@@ -214,6 +214,18 @@ async function articleMeta(request: Request) {
       ],
     };
 
+    // VideoObject — only when the article body actually embeds a YouTube video.
+    const videoId = extractYouTubeId(article.content || article.body || '');
+    const videoLd: Record<string, unknown> | null = videoId ? {
+      '@context': 'https://schema.org',
+      '@type': 'VideoObject',
+      name: article.title || 'Boa Tarde MT',
+      description: rawDescription,
+      thumbnailUrl: [`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`],
+      embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
+      uploadDate: published,
+    } : null;
+
     // Every tag is marked data-ssr="1" so main.tsx can strip them before
     // react-helmet-async mounts. Without this, the head ends up with two
     // <title>s, two canonicals, and two NewsArticle JSON-LD blocks (one from
@@ -234,7 +246,7 @@ ${published ? `<meta data-ssr="1" property="article:published_time" content="${e
 <meta data-ssr="1" property="article:author" content="${esc(`${SITE_URL}/autor/${authorSlug}`)}"/>
 <link data-ssr="1" rel="canonical" href="${esc(rawUrl)}"/>
 <script data-ssr="1" type="application/ld+json">${jsonLdScript(jsonLd)}</script>
-<script data-ssr="1" type="application/ld+json">${jsonLdScript(breadcrumbLd)}</script>`;
+<script data-ssr="1" type="application/ld+json">${jsonLdScript(breadcrumbLd)}</script>${videoLd ? `\n<script data-ssr="1" type="application/ld+json">${jsonLdScript(videoLd)}</script>` : ''}`;
 
     // <figure> com alt + figcaption: o Googlebot Images indexa a imagem com
     // contexto textual — crucial para aparecer no Google Imagens e Discover.
@@ -856,6 +868,13 @@ function esc(s: string): string {
     .replace(/'/g, '&apos;');
 }
 
+function extractYouTubeId(html: string): string | null {
+  const m = String(html || '').match(
+    /(?:youtu\.be\/|(?:www\.)?youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/))([a-zA-Z0-9_-]{11})/i
+  );
+  return m ? m[1] : null;
+}
+
 // Strip HTML tags to plain text so crawlers get readable article content.
 function stripTags(html: string): string {
   return String(html)
@@ -870,7 +889,7 @@ function stripTags(html: string): string {
 // attributes through. Entities are left untouched (source HTML from the CMS
 // already has them correctly encoded); nothing here gets re-escaped.
 const ARTICLE_BODY_TAGS = new Set([
-  'p', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'strong', 'em', 'b', 'i', 'blockquote', 'br', 'a',
+  'p', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'strong', 'em', 'b', 'i', 'blockquote', 'br', 'a', 'iframe',
 ]);
 
 // Keeps heading/list structure from article.content in the SSR body — plain
@@ -879,7 +898,10 @@ const ARTICLE_BODY_TAGS = new Set([
 // heading hierarchy even when the editor formatted the piece properly.
 function sanitizeArticleHtml(html: string): string {
   const src = String(html || '')
-    .replace(/<(script|style|iframe|object|embed)[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(script|style|object|embed)[^>]*>[\s\S]*?<\/\1>/gi, '')
+    // Non-YouTube iframes (ads, unrelated embeds) still need to go — only a
+    // recognized YouTube video src survives, rebuilt below via extractYouTubeId.
+    .replace(/<iframe\b(?![^>]*\bsrc\s*=\s*["'][^"']*(?:youtu\.be|youtube(?:-nocookie)?\.com)[^"']*["'])[^>]*>[\s\S]*?<\/iframe>/gi, '')
     // Source content peppers &nbsp; between every word (CMS/paste artifact).
     // A literal space renders identically and doesn't burn the slice budget.
     .replace(/&nbsp;/g, ' ');
@@ -892,6 +914,18 @@ function sanitizeArticleHtml(html: string): string {
       return /^https?:\/\//i.test(href)
         ? `<a href="${href.replace(/"/g, '&quot;')}" rel="noopener noreferrer">`
         : '<a>';
+    }
+    if (tag === 'iframe') {
+      if (closing) return '</iframe>';
+      // Any surviving iframe here already matched a YouTube host above —
+      // normalize its src to the nocookie/embed form regardless of the
+      // original URL shape (watch?v=, youtu.be, or already embed/).
+      const srcMatch = /src\s*=\s*"([^"]*)"|src\s*=\s*'([^']*)'/i.exec(attrs);
+      const rawSrc = srcMatch ? (srcMatch[1] ?? srcMatch[2] ?? '') : '';
+      const videoId = extractYouTubeId(rawSrc);
+      return videoId
+        ? `<iframe src="https://www.youtube-nocookie.com/embed/${videoId}" allowfullscreen>`
+        : '';
     }
     return `<${closing}${tag}>`;
   });

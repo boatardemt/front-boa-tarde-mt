@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { imgSrc, imgSrcSet } from '../lib/imgUtils';
-import { processContent } from '../lib/processContent';
+import { processContent, extractYouTubeId } from '../lib/processContent';
 
 const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
 const SITE_NAME = import.meta.env.VITE_SITE_NAME || 'Boa Tarde MT';
@@ -129,6 +129,8 @@ export default function ArticleDetail() {
     [article?.content]
   );
 
+  const youtubeId = useMemo(() => extractYouTubeId(article?.content || ''), [article?.content]);
+
   const contentRef = useRef<HTMLElement>(null);
   const lastWrittenHtmlRef = useRef<string | null>(null);
   useEffect(() => {
@@ -244,6 +246,16 @@ export default function ArticleDetail() {
     ],
   };
 
+  const videoSchema = youtubeId ? {
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    name: article.title,
+    description: article.excerpt || article.title,
+    thumbnailUrl: [`https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`],
+    embedUrl: `https://www.youtube-nocookie.com/embed/${youtubeId}`,
+    uploadDate: toISO(article.publishedAt),
+  } : null;
+
   return (
     <div className="flex flex-col gap-12 lg:flex-row overflow-hidden">
       {scrolled && (
@@ -262,7 +274,7 @@ export default function ArticleDetail() {
         image={article.image}
         imageAlt={article.imageCaption || article.title}
         url={`${SITE_URL}/article/${article.slug}`}
-        structuredData={[structuredData, breadcrumbSchema]}
+        structuredData={[structuredData, breadcrumbSchema, ...(videoSchema ? [videoSchema] : [])]}
       />
 
       <main className="flex-1 min-w-0 overflow-hidden">
