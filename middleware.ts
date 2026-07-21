@@ -146,8 +146,10 @@ async function withCache(key: string, ttlSeconds: number, build: () => Promise<R
   type CachedResponse = { body: string; status: number; headers: [string, string][] };
   const cached = await cache.get(key) as CachedResponse | undefined;
   if (cached) {
+    console.log('[runtime-cache] HIT', key);
     return new Response(cached.body, { status: cached.status, headers: cached.headers });
   }
+  console.log('[runtime-cache] MISS', key);
   const res = await build();
   if (res.status === 200) {
     const body = await res.clone().text();
