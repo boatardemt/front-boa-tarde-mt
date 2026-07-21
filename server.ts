@@ -221,13 +221,13 @@ async function startServer() {
     try {
       const res = await fetch(url, {
         headers: {
-          Range: 'bytes=0-31',
           'User-Agent': 'Mozilla/5.0 (compatible; BoaTardeMT-SSR/1.0; +https://www.boatardemt.com)',
         },
         signal: AbortSignal.timeout(1500),
       });
       if (res.ok) {
         result = parseWebpDimensions(new Uint8Array(await res.arrayBuffer()));
+        if (!result) console.error('[image-dims] parse returned null', url, 'bytes:', res.headers.get('content-length'));
       } else {
         console.error('[image-dims] non-ok response', url, res.status);
       }

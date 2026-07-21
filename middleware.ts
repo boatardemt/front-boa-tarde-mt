@@ -64,25 +64,26 @@ function parseWebpDimensions(buf: Uint8Array): ImgDims | null {
   return null;
 }
 
-// Short timeout + tiny range request: this runs inline in the SSR request path,
-// so a slow/dead image host must not delay the article response.
+// This runs inline in the SSR request path, so a slow/dead image host must
+// not delay the article response — hence the timeout. Range requests worked
+// fine from local curl/Node but came back empty from Vercel's Edge runtime
+// against this host, so this fetches the full file instead (still only
+// 20-120KB in practice) and reads dimensions off the first bytes.
 async function fetchImageDimensions(url: string): Promise<ImgDims | null> {
   if (IMAGE_DIM_CACHE.has(url)) return IMAGE_DIM_CACHE.get(url) ?? null;
   let result: ImgDims | null = null;
   try {
     const res = await fetch(url, {
       headers: {
-        Range: 'bytes=0-31',
         // Cloudflare in front of the image CDN can bot-challenge requests with
         // no/unusual User-Agent; a plain browser UA keeps this a normal asset GET.
         'User-Agent': 'Mozilla/5.0 (compatible; BoaTardeMT-SSR/1.0; +https://www.boatardemt.com)',
       },
-      // Edge cold TLS handshake to a third-party host can exceed 600ms; 1500ms
-      // still keeps this well under the SSR response budget.
       signal: AbortSignal.timeout(1500),
     });
     if (res.ok) {
       result = parseWebpDimensions(new Uint8Array(await res.arrayBuffer()));
+      if (!result) console.error('[image-dims] parse returned null', url, 'bytes:', res.headers.get('content-length'));
     } else {
       console.error('[image-dims] non-ok response', url, res.status);
     }
