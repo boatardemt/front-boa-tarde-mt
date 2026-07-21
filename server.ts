@@ -498,9 +498,7 @@ ${items}
 <meta data-ssr="1" property="og:description" content="${escapeXml(rawDescription)}"/>
 <meta data-ssr="1" property="og:url" content="${escapeXml(rawUrl)}"/>
 <meta data-ssr="1" property="og:image" content="${escapeXml(rawImage)}"/>
-<meta data-ssr="1" property="og:image:width" content="1280"/>
-<meta data-ssr="1" property="og:image:height" content="720"/>
-<link data-ssr="1" rel="canonical" href="${escapeXml(rawUrl)}"/>
+${article.coverImage ? '' : `<meta data-ssr="1" property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}"/>\n<meta data-ssr="1" property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>\n`}<link data-ssr="1" rel="canonical" href="${escapeXml(rawUrl)}"/>
 <script data-ssr="1" type="application/ld+json">${jsonLdScript(jsonLd)}</script>${videoLd ? `\n<script data-ssr="1" type="application/ld+json">${jsonLdScript(videoLd)}</script>` : ''}`;
 
       const ssrFigure = article.coverImage

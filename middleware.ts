@@ -239,9 +239,7 @@ ${keywordList.length > 0 ? `<meta data-ssr="1" name="news_keywords" content="${e
 <meta data-ssr="1" property="og:description" content="${esc(rawDescription)}"/>
 <meta data-ssr="1" property="og:url" content="${esc(rawUrl)}"/>
 <meta data-ssr="1" property="og:image" content="${esc(rawImage)}"/>
-<meta data-ssr="1" property="og:image:width" content="1280"/>
-<meta data-ssr="1" property="og:image:height" content="720"/>
-<meta data-ssr="1" property="og:image:alt" content="${esc(imageCaption || rawTitle)}"/>
+${article.coverImage ? '' : `<meta data-ssr="1" property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}"/>\n<meta data-ssr="1" property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>\n`}<meta data-ssr="1" property="og:image:alt" content="${esc(imageCaption || rawTitle)}"/>
 ${published ? `<meta data-ssr="1" property="article:published_time" content="${esc(published)}"/>\n` : ''}${modified ? `<meta data-ssr="1" property="article:modified_time" content="${esc(modified)}"/>\n` : ''}<meta data-ssr="1" property="article:section" content="${esc(categoryName)}"/>
 <meta data-ssr="1" property="article:author" content="${esc(`${SITE_URL}/autor/${authorSlug}`)}"/>
 <link data-ssr="1" rel="canonical" href="${esc(rawUrl)}"/>
