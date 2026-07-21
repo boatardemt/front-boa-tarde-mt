@@ -71,13 +71,23 @@ async function fetchImageDimensions(url: string): Promise<ImgDims | null> {
   let result: ImgDims | null = null;
   try {
     const res = await fetch(url, {
-      headers: { Range: 'bytes=0-31' },
-      signal: AbortSignal.timeout(600),
+      headers: {
+        Range: 'bytes=0-31',
+        // Cloudflare in front of the image CDN can bot-challenge requests with
+        // no/unusual User-Agent; a plain browser UA keeps this a normal asset GET.
+        'User-Agent': 'Mozilla/5.0 (compatible; BoaTardeMT-SSR/1.0; +https://www.boatardemt.com)',
+      },
+      // Edge cold TLS handshake to a third-party host can exceed 600ms; 1500ms
+      // still keeps this well under the SSR response budget.
+      signal: AbortSignal.timeout(1500),
     });
     if (res.ok) {
       result = parseWebpDimensions(new Uint8Array(await res.arrayBuffer()));
+    } else {
+      console.error('[image-dims] non-ok response', url, res.status);
     }
-  } catch {
+  } catch (err) {
+    console.error('[image-dims] fetch failed', url, err instanceof Error ? err.message : err);
     result = null;
   }
   if (IMAGE_DIM_CACHE.size >= IMAGE_DIM_CACHE_MAX) {

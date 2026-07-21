@@ -220,13 +220,19 @@ async function startServer() {
     let result: ImgDims | null = null;
     try {
       const res = await fetch(url, {
-        headers: { Range: 'bytes=0-31' },
-        signal: AbortSignal.timeout(600),
+        headers: {
+          Range: 'bytes=0-31',
+          'User-Agent': 'Mozilla/5.0 (compatible; BoaTardeMT-SSR/1.0; +https://www.boatardemt.com)',
+        },
+        signal: AbortSignal.timeout(1500),
       });
       if (res.ok) {
         result = parseWebpDimensions(new Uint8Array(await res.arrayBuffer()));
+      } else {
+        console.error('[image-dims] non-ok response', url, res.status);
       }
-    } catch {
+    } catch (err) {
+      console.error('[image-dims] fetch failed', url, err instanceof Error ? err.message : err);
       result = null;
     }
     if (IMAGE_DIM_CACHE.size >= IMAGE_DIM_CACHE_MAX) {
