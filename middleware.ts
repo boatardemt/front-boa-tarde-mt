@@ -151,7 +151,15 @@ async function withCache(key: string, ttlSeconds: number, build: () => Promise<R
   }
   console.log('[runtime-cache] MISS', key);
   const res = await build();
-  if (res.status === 200) {
+  // next() from @vercel/edge is a real status-200 Response carrying an
+  // x-middleware-next marker header instead of actual page content —
+  // listingMeta returns it for non-crawler UAs (crawlers get real SSR HTML).
+  // Caching that marker under the same key as the real HTML would let
+  // whichever UA class hits first dictate what every other UA gets served
+  // for the rest of the TTL, which for a bot arriving after a human means
+  // losing the pre-rendered HTML this route exists to serve. Only cache
+  // actual rendered content.
+  if (res.status === 200 && !res.headers.has('x-middleware-next')) {
     const body = await res.clone().text();
     await cache.set(key, { body, status: res.status, headers: [...res.headers.entries()] }, {
       ttl: ttlSeconds,
@@ -169,7 +177,12 @@ export default async function middleware(request: Request) {
   if (pathname.startsWith('/article/')) return withCache(`article:${pathname}`, 300, () => articleMeta(request));
   if (pathname === '/') return withCache('home', 120, () => homeMeta(request));
   if (pathname === '/all' || pathname === '/latest' || pathname.startsWith('/category/')) {
-    return withCache(`listing:${pathname}`, 120, () => listingMeta(request));
+    // listingMeta renders full SSR HTML for crawlers but next()-passthrough for
+    // everyone else — namespacing the key by UA class keeps a human's cache hit
+    // from ever handing them the bot-only rendered variant (or vice versa).
+    const ua = request.headers.get('user-agent') || '';
+    const isCrawler = SOCIAL_BOT_UA.test(ua) || SEARCH_BOT_UA.test(ua) || AI_BOT_UA.test(ua);
+    return withCache(`listing:${pathname}:${isCrawler ? 'bot' : 'human'}`, 120, () => listingMeta(request));
   }
 
   return genericMeta(request);
