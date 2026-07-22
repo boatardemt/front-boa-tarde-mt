@@ -2,9 +2,7 @@ import apiClient from './api';
 import { Listing } from '../types';
 
 export async function listListings(): Promise<Listing[]> {
-  const response = await apiClient.get<Listing[] | { data: Listing[] }>('/listings', {
-    params: { _t: Date.now() },
-  });
+  const response = await apiClient.get<Listing[] | { data: Listing[] }>('/listings');
   const data = (response.data as any).data || response.data;
   return Array.isArray(data) ? data : [];
 }

@@ -9,7 +9,7 @@ export async function listArticles(
   categorySlug?: string
 ): Promise<Article[]> {
   const response = await apiClient.get<Article[] | { data: Article[] }>('/articles', {
-    params: { page, limit, status, featured, ...(categorySlug ? { category: categorySlug } : {}), _t: Date.now() },
+    params: { page, limit, status, featured, ...(categorySlug ? { category: categorySlug } : {}) },
   });
   const data = (response.data as any).data || response.data;
   return Array.isArray(data) ? data : [];
@@ -21,7 +21,7 @@ export async function listArticlesByAuthor(
   limit = 50
 ): Promise<Article[]> {
   const response = await apiClient.get<Article[] | { data: Article[] }>('/articles', {
-    params: { author: authorSlug, page, limit, status: 'published', _t: Date.now() },
+    params: { author: authorSlug, page, limit, status: 'published' },
   });
   const data = (response.data as any).data || response.data;
   return Array.isArray(data) ? data : [];
