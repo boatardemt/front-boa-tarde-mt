@@ -4,7 +4,7 @@ Portal de n o t í c i a s de  M  t o  G r o s s o . React 19 + Typ eS cr ipt + 
 
 ---
 
-## Sta  k 
+##  Sta  k 
 
 | C a m a d a | T e c  n  o l o g i a | 
 |--------|-----------|
