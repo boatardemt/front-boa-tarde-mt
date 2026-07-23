@@ -1,0 +1,42 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://api.boatardemt.com/api",
+      "service-desc": [
+        {
+          "href": "https://www.boatardemt.com/.well-known/openapi.json",
+          "type": "application/openapi+json",
+          "title": "Boa Tarde MT — public read API (OpenAPI 3.1)"
+        }
+      ],
+      "service-doc": [
+        {
+          "href": "https://www.boatardemt.com/llms.txt",
+          "type": "text/markdown",
+          "title": "Boa Tarde MT — visão geral para agentes de IA"
+        }
+      ]
+    },
+    {
+      "anchor": "https://www.boatardemt.com/",
+      "describedby": [
+        {
+          "href": "https://www.boatardemt.com/llms.txt",
+          "type": "text/markdown"
+        }
+      ],
+      "alternate": [
+        {
+          "href": "https://www.boatardemt.com/feed.rss",
+          "type": "application/rss+xml",
+          "title": "Boa Tarde MT — RSS"
+        },
+        {
+          "href": "https://www.boatardemt.com/sitemap.xml",
+          "type": "application/xml",
+          "title": "Sitemap"
+        }
+      ]
+    }
+  ]
+}

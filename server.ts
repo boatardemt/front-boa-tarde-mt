@@ -126,6 +126,48 @@ async function startServer() {
     return JSON.stringify(obj).replace(/</g, '\\u003c');
   }
 
+  // RFC 8288 Link header advertising machine-discoverable resources to agents.
+  // Mirrors middleware.ts (production/Vercel) so local dev behaves the same.
+  const DISCOVERY_LINK_HEADER = [
+    '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
+    '</sitemap.xml>; rel="sitemap"; type="application/xml"',
+    '</feed.rss>; rel="alternate"; type="application/rss+xml"; title="Boa Tarde MT"',
+    '</llms.txt>; rel="describedby"; type="text/markdown"',
+  ].join(', ');
+
+  function stripInlineTags(s: string): string {
+    return decodeEntities(String(s).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  }
+
+  function htmlToMarkdown(html: string): string {
+    let s = String(html || '').replace(/<(script|style|iframe|figure|figcaption|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+    s = s.replace(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_m, href, t) => `[${stripInlineTags(t)}](${href})`);
+    s = s.replace(/<(strong|b)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_m, _tag, t) => `**${stripInlineTags(t)}**`);
+    s = s.replace(/<(em|i)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_m, _tag, t) => `*${stripInlineTags(t)}*`);
+    s = s.replace(/<br\s*\/?>(?!\n)/gi, '\n');
+    s = s.replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi, (_m, lvl, t) => `\n\n${'#'.repeat(Number(lvl))} ${stripInlineTags(t)}\n\n`);
+    s = s.replace(/<li\b[^>]*>([\s\S]*?)<\/li>/gi, (_m, t) => `\n- ${stripInlineTags(t)}`);
+    s = s.replace(/<\/(ul|ol)>/gi, '\n\n');
+    s = s.replace(/<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>/gi, (_m, t) => `\n\n> ${stripInlineTags(t)}\n\n`);
+    s = s.replace(/<p\b[^>]*>([\s\S]*?)<\/p>/gi, (_m, t) => `\n\n${stripInlineTags(t)}\n\n`);
+    s = s.replace(/<[^>]+>/g, '');
+    // Decode entities in leftover text nodes WITHOUT collapsing newlines
+    // (decodeEntities flattens all whitespace, which would destroy block breaks).
+    s = s
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'")
+      .replace(/&#39;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>');
+    return s.replace(/[ \t]+\n/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  function markdownTokens(body: string): string {
+    return String(Math.ceil(body.length / 4));
+  }
+
   function extractYouTubeId(html: string): string | null {
     const m = String(html || '').match(
       /(?:youtu\.be\/|(?:www\.)?youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/))([a-zA-Z0-9_-]{11})/i
@@ -262,6 +304,25 @@ async function startServer() {
     <priority>${u.priority}</priority>
   </url>`;
   }
+
+  // Serve the agent-discovery well-known files with correct content types in
+  // dev (in production Vercel serves them statically via vercel.json headers).
+  app.get('/.well-known/api-catalog', (_req, res) => {
+    try {
+      const body = fs.readFileSync(path.join(process.cwd(), 'public', '.well-known', 'api-catalog'), 'utf8');
+      res.setHeader('Content-Type', 'application/linkset+json; charset=utf-8');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.send(body);
+    } catch { res.status(404).json({ error: 'not found' }); }
+  });
+  app.get('/.well-known/openapi.json', (_req, res) => {
+    try {
+      const body = fs.readFileSync(path.join(process.cwd(), 'public', '.well-known', 'openapi.json'), 'utf8');
+      res.setHeader('Content-Type', 'application/openapi+json; charset=utf-8');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.send(body);
+    } catch { res.status(404).json({ error: 'not found' }); }
+  });
 
   // Dynamic sitemap.xml
   app.get('/sitemap.xml', async (_req, res) => {
@@ -492,6 +553,32 @@ ${items}
         return next();
       }
 
+      // Markdown for Agents: return a markdown rendering when explicitly asked.
+      if (/\btext\/markdown\b/i.test(req.headers.accept || '')) {
+        const authorName = article.author?.name || article.authorName || 'Boa Tarde MT';
+        const category = article.category?.name || article.category?.label || 'Notícias';
+        const published = article.publishedAt || article.createdAt || '';
+        const date = published ? String(published).split('T')[0] : '';
+        const bodyMd = htmlToMarkdown(article.content || article.body || '')
+          || (article.contentText ? stripInlineTags(article.contentText) : '');
+        const meta = [`**Por ${authorName}**`, date && `📅 ${date}`, `🏷️ ${category}`].filter(Boolean).join(' · ');
+        const md = `# ${stripInlineTags(article.title)}
+
+${article.excerpt ? `> ${stripInlineTags(article.excerpt)}\n\n` : ''}${meta}
+
+${article.coverImage ? `![${stripInlineTags(article.title)}](${article.coverImage})\n\n` : ''}${bodyMd}
+
+---
+Fonte: [${rawUrl}](${rawUrl}) · Boa Tarde MT
+`;
+        res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+        res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=60');
+        res.setHeader('Vary', 'User-Agent, Accept');
+        res.setHeader('Link', DISCOVERY_LINK_HEADER);
+        res.setHeader('x-markdown-tokens', markdownTokens(md));
+        return res.send(md);
+      }
+
       const rawTitle = `${article.title} — Boa Tarde MT`;
       const rawDescription = article.excerpt || 'Portal de notícias de Mato Grosso.';
       const rawImage = article.coverImage || DEFAULT_IMAGE;
@@ -612,6 +699,47 @@ ${bodyHtml || (bodyText ? `<p>${escapeXml(bodyText)}</p>` : '')}
       } catch {
         return next();
       }
+      // Markdown for Agents: return a markdown rendering of the homepage feed.
+      if (/\btext\/markdown\b/i.test(req.headers.accept || '')) {
+        const seenMd = new Set<string>();
+        const mdLines: string[] = [];
+        const pushMd = (a: any) => {
+          if (a && a.slug && a.title && !seenMd.has(a.slug)) {
+            seenMd.add(a.slug);
+            const ex = a.excerpt ? ` — ${stripInlineTags(a.excerpt)}` : '';
+            mdLines.push(`- [${stripInlineTags(a.title)}](${SITE_URL}/article/${a.slug})${ex}`);
+          }
+        };
+        pushMd(feed?.heroArticle);
+        (feed?.breakingNews || []).forEach(pushMd);
+        Object.values(feed?.carousels || {}).forEach((arr: any) => (arr || []).slice(0, 6).forEach(pushMd));
+        const md = `# Boa Tarde MT — Portal de Notícias de Mato Grosso
+
+> ${SITE_DESCRIPTION}
+
+${ORG_DESCRIPTION}
+
+## Últimas notícias
+
+${mdLines.slice(0, 40).join('\n') || '_Feed indisponível no momento._'}
+
+## Seções
+
+- [Recentes](${SITE_URL}/latest)
+- [Todas as notícias](${SITE_URL}/all)
+- [Sobre](${SITE_URL}/about) · [Conselho Editorial](${SITE_URL}/conselho-editorial) · [Contato](${SITE_URL}/contato)
+
+---
+Fonte: ${SITE_URL}/ · RSS: ${SITE_URL}/feed.rss · API: ${SITE_URL}/.well-known/api-catalog
+`;
+        res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+        res.setHeader('Cache-Control', 's-maxage=120, stale-while-revalidate=60');
+        res.setHeader('Vary', 'User-Agent, Accept');
+        res.setHeader('Link', DISCOVERY_LINK_HEADER);
+        res.setHeader('x-markdown-tokens', markdownTokens(md));
+        return res.send(md);
+      }
+
       const hero =
         feed?.heroArticle ||
         feed?.breakingNews?.[0] ||
@@ -666,7 +794,8 @@ ${hero.excerpt ? `<p>${escapeXml(hero.excerpt)}</p>` : ''}
 
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Cache-Control', 's-maxage=120, stale-while-revalidate=60');
-      res.setHeader('Vary', 'User-Agent');
+      res.setHeader('Vary', 'User-Agent, Accept');
+      res.setHeader('Link', DISCOVERY_LINK_HEADER);
       res.send(shell);
     } catch (err) {
       console.error('[home-ssr] error', err);

@@ -172,6 +172,17 @@ async function withCache(key: string, ttlSeconds: number, build: () => Promise<R
 export default async function middleware(request: Request) {
   const pathname = new URL(request.url).pathname;
 
+  // Markdown for Agents: when a client explicitly asks for text/markdown we
+  // serve a markdown rendering of the page instead of HTML. Browsers never send
+  // this, so humans always get HTML (no cloaking). Cached under a separate key
+  // namespace so the md and html variants never collide.
+  const accept = request.headers.get('accept') || '';
+  const wantsMarkdown = /\btext\/markdown\b/i.test(accept);
+  if (wantsMarkdown && pathname === '/') return withCache('home:md', 120, () => homeMarkdown());
+  if (wantsMarkdown && pathname.startsWith('/article/')) {
+    return withCache(`article:md:${pathname}`, 300, () => articleMarkdown(request));
+  }
+
   if (pathname === '/sitemap.xml') return withCache('sitemap:xml', 3600, () => buildSitemap());
   if (pathname === '/sitemap-news.xml') return withCache('sitemap:news', 60, () => buildNewsSitemap());
   if (pathname.startsWith('/article/')) return withCache(`article:${pathname}`, 300, () => articleMeta(request));
@@ -418,7 +429,7 @@ ${dynamicHead}
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 's-maxage=300, stale-while-revalidate=60',
-        'Vary': 'User-Agent',
+        'Vary': 'User-Agent, Accept',
         'X-SSR-Source': isCrawler ? 'crawler' : 'user',
       },
     });
@@ -485,11 +496,39 @@ function slugFallback(slug: string, rawUrl: string, apiStatus?: number): Respons
 //      search bots discover the latest news without executing JS.
 // Same HTML for users and crawlers (no cloaking). main.tsx strips [data-ssr]
 // before React mounts; the preloaded hero image is reused (cache hit).
+// RFC 8288 Link header advertising machine-discoverable resources to agents:
+// the RFC 9727 API catalog, the RSS feed, the sitemap and the llms.txt brand
+// description. Emitted on the homepage response (the site's discovery entry
+// point). Registered relation types where one exists (sitemap, alternate,
+// describedby); api-catalog is registered by RFC 9727.
+const DISCOVERY_LINK_HEADER = [
+  '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
+  '</sitemap.xml>; rel="sitemap"; type="application/xml"',
+  '</feed.rss>; rel="alternate"; type="application/rss+xml"; title="Boa Tarde MT"',
+  '</llms.txt>; rel="describedby"; type="text/markdown"',
+].join(', ');
+
 const HOME_HEADERS = {
   'Content-Type': 'text/html; charset=utf-8',
   'Cache-Control': 's-maxage=120, stale-while-revalidate=60',
-  'Vary': 'User-Agent',
+  // Accept is in Vary because the same URLs serve text/markdown to agents that
+  // ask for it (see wantsMarkdown routing) and HTML to everyone else.
+  'Vary': 'User-Agent, Accept',
+  'Link': DISCOVERY_LINK_HEADER,
 };
+
+const MARKDOWN_HEADERS_BASE = {
+  'Content-Type': 'text/markdown; charset=utf-8',
+  'Cache-Control': 's-maxage=120, stale-while-revalidate=60',
+  'Vary': 'User-Agent, Accept',
+  'Link': DISCOVERY_LINK_HEADER,
+};
+
+// Rough token estimate (~4 chars/token) so agents can budget context before
+// fetching the full body. Advisory only — see the markdown-negotiation skill.
+function markdownHeaders(body: string): Record<string, string> {
+  return { ...MARKDOWN_HEADERS_BASE, 'x-markdown-tokens': String(Math.ceil(body.length / 4)) };
+}
 
 // Self-referencing canonical for the homepage. data-ssr="1" so main.tsx strips
 // it before react-helmet-async mounts its own (avoids duplicates post-hydration).
@@ -648,6 +687,139 @@ async function homeMeta(request: Request) {
   });
 
   return new Response(stream, { headers: HOME_HEADERS });
+}
+
+// --- Markdown for Agents (Accept: text/markdown) -------------------------
+// A light HTML→markdown pass over the known article body tags. Not a general
+// HTML converter — it targets the structural subset the CMS emits (headings,
+// lists, links, emphasis, blockquotes, paragraphs) and drops everything else.
+
+function stripInlineTags(s: string): string {
+  return decodeEntities(String(s).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+}
+
+function htmlToMarkdown(html: string): string {
+  let s = String(html || '').replace(/<(script|style|iframe|figure|figcaption|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+  // Inline first, so block handlers below can safely strip any leftover tags
+  // without clobbering the markdown syntax already inserted here.
+  s = s.replace(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_m, href, t) => `[${stripInlineTags(t)}](${href})`);
+  s = s.replace(/<(strong|b)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_m, _tag, t) => `**${stripInlineTags(t)}**`);
+  s = s.replace(/<(em|i)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_m, _tag, t) => `*${stripInlineTags(t)}*`);
+  s = s.replace(/<br\s*\/?>(?!\n)/gi, '\n');
+  // Block level.
+  s = s.replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi, (_m, lvl, t) => `\n\n${'#'.repeat(Number(lvl))} ${stripInlineTags(t)}\n\n`);
+  s = s.replace(/<li\b[^>]*>([\s\S]*?)<\/li>/gi, (_m, t) => `\n- ${stripInlineTags(t)}`);
+  s = s.replace(/<\/(ul|ol)>/gi, '\n\n');
+  s = s.replace(/<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>/gi, (_m, t) => `\n\n> ${stripInlineTags(t)}\n\n`);
+  s = s.replace(/<p\b[^>]*>([\s\S]*?)<\/p>/gi, (_m, t) => `\n\n${stripInlineTags(t)}\n\n`);
+  s = s.replace(/<[^>]+>/g, ''); // any remaining tags
+  // Decode entities in leftover text nodes WITHOUT collapsing newlines
+  // (decodeEntities flattens all whitespace, which would destroy block breaks).
+  s = s
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>');
+  return s.replace(/[ \t]+\n/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+async function homeMarkdown(): Promise<Response> {
+  const feed = await fetch(`${API_BASE}/feed`, { signal: AbortSignal.timeout(4000) })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+
+  const seen = new Set<string>();
+  const lines: string[] = [];
+  const pushItem = (a: any) => {
+    if (a && a.slug && a.title && !seen.has(a.slug)) {
+      seen.add(a.slug);
+      const excerpt = a.excerpt ? ` — ${stripInlineTags(a.excerpt)}` : '';
+      lines.push(`- [${stripInlineTags(a.title)}](${SITE_URL}/article/${a.slug})${excerpt}`);
+    }
+  };
+  if (feed) {
+    pushItem(feed.heroArticle);
+    (feed.breakingNews || []).forEach(pushItem);
+    Object.values(feed.carousels || {}).forEach((arr: any) => (arr || []).slice(0, 6).forEach(pushItem));
+  }
+
+  const body = `# Boa Tarde MT — Portal de Notícias de Mato Grosso
+
+> ${SITE_DESCRIPTION}
+
+${ORG_DESCRIPTION}
+
+## Últimas notícias
+
+${lines.slice(0, 40).join('\n') || '_Feed indisponível no momento._'}
+
+## Seções
+
+- [Recentes](${SITE_URL}/latest)
+- [Todas as notícias](${SITE_URL}/all)
+- [Sobre](${SITE_URL}/about) · [Conselho Editorial](${SITE_URL}/conselho-editorial) · [Contato](${SITE_URL}/contato)
+
+---
+Fonte: ${SITE_URL}/ · RSS: ${SITE_URL}/feed.rss · API: ${SITE_URL}/.well-known/api-catalog
+`;
+
+  return new Response(body, { headers: markdownHeaders(body) });
+}
+
+async function articleMarkdown(request: Request): Promise<Response> {
+  const reqUrl = new URL(request.url);
+  const rawSlug = reqUrl.pathname.replace(/^\/article\//, '');
+  if (!rawSlug) return next();
+  const slug = decodeURIComponent(rawSlug);
+  const canonical = `${SITE_URL}/article/${rawSlug}`;
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/articles/${encodeURIComponent(slug)}`, {
+      signal: AbortSignal.timeout(6000),
+      redirect: 'manual',
+    });
+  } catch {
+    return next();
+  }
+
+  if (res.status === 301 || res.status === 308) {
+    const newSlug = (res.headers.get('location') || '').split('/').pop();
+    if (newSlug && newSlug !== rawSlug) {
+      return new Response(null, { status: 301, headers: { Location: `/article/${newSlug}` } });
+    }
+  }
+  if (res.status === 404 || res.status === 410) {
+    const body = `# Notícia não encontrada\n\nA notícia solicitada não existe ou foi removida.\n\n[Voltar para Boa Tarde MT](${SITE_URL}/)\n`;
+    return new Response(body, { status: 404, headers: { ...markdownHeaders(body), 'X-Robots-Tag': 'noindex' } });
+  }
+
+  const payload = await res.json().catch(() => null);
+  const article = payload?.data ?? payload;
+  if (!article || !article.title) return next();
+
+  const author = article.author?.name || article.authorName || 'Boa Tarde MT';
+  const category = article.category?.name || article.category?.label || 'Notícias';
+  const published = article.publishedAt || article.createdAt || '';
+  const date = published ? published.split('T')[0] : '';
+  const bodyMd = htmlToMarkdown(article.content || article.body || '')
+    || (article.contentText ? stripInlineTags(article.contentText) : '');
+
+  const meta = [`**Por ${author}**`, date && `📅 ${date}`, `🏷️ ${category}`].filter(Boolean).join(' · ');
+  const body = `# ${stripInlineTags(article.title)}
+
+${article.excerpt ? `> ${stripInlineTags(article.excerpt)}\n\n` : ''}${meta}
+
+${article.coverImage ? `![${stripInlineTags(article.title)}](${article.coverImage})\n\n` : ''}${bodyMd}
+
+---
+Fonte: [${canonical}](${canonical}) · Boa Tarde MT
+`;
+
+  return new Response(body, { headers: markdownHeaders(body) });
 }
 
 // --- Listing pages pre-render for search bots ----------------------------

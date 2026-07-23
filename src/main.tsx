@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { HelmetProvider } from 'react-helmet-async';
 import App from './App.tsx';
 import { queryClient } from './lib/queryClient';
+import { registerWebMCP } from './lib/webmcp';
 import './index.css';
 
 const rootEl = document.getElementById('root')!;
@@ -27,3 +28,7 @@ createRoot(rootEl).render(
     </HelmetProvider>
   </StrictMode>,
 );
+
+// Expose read-only site tools to in-browser AI agents (WebMCP). No-ops when
+// the browser doesn't support navigator.modelContext.
+registerWebMCP();

@@ -1,0 +1,225 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Boa Tarde MT — Public Read API",
+    "version": "1.0.0",
+    "description": "Read-only public endpoints powering the Boa Tarde MT news portal (boatardemt.com). All endpoints are unauthenticated GET requests returning JSON (unless noted). No API key or OAuth is required for read access.",
+    "contact": {
+      "name": "Boa Tarde MT",
+      "url": "https://www.boatardemt.com/contato"
+    },
+    "license": {
+      "name": "All rights reserved — see https://www.boatardemt.com/termos"
+    }
+  },
+  "servers": [
+    { "url": "https://api.boatardemt.com/api", "description": "Production API" }
+  ],
+  "tags": [
+    { "name": "feed", "description": "Homepage feed" },
+    { "name": "articles", "description": "News articles" },
+    { "name": "categories", "description": "Editorial sections" }
+  ],
+  "paths": {
+    "/feed": {
+      "get": {
+        "tags": ["feed"],
+        "operationId": "getHomeFeed",
+        "summary": "Homepage feed",
+        "description": "Curated homepage feed: hero article, breaking news and topical carousels.",
+        "responses": {
+          "200": {
+            "description": "Home feed",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HomeFeed" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/articles": {
+      "get": {
+        "tags": ["articles"],
+        "operationId": "listArticles",
+        "summary": "List articles",
+        "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 100 } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["published"] } },
+          { "name": "category", "in": "query", "description": "Category slug", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Array of articles (or an object with a data array)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "type": "array", "items": { "$ref": "#/components/schemas/Article" } },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": { "type": "array", "items": { "$ref": "#/components/schemas/Article" } },
+                        "total": { "type": "integer" },
+                        "page": { "type": "integer" },
+                        "totalPages": { "type": "integer" }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/articles/search": {
+      "get": {
+        "tags": ["articles"],
+        "operationId": "searchArticles",
+        "summary": "Full-text article search",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string" }, "description": "Search query" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching articles",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Article" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/articles/recent": {
+      "get": {
+        "tags": ["articles"],
+        "operationId": "listRecentArticles",
+        "summary": "Recently published articles",
+        "description": "Articles published within a recent window, newest first. Used to build the Google News sitemap.",
+        "parameters": [
+          { "name": "since", "in": "query", "schema": { "type": "string", "format": "date-time" }, "description": "ISO-8601 lower bound on publish date" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recent articles",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Article" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/articles/{slug}": {
+      "get": {
+        "tags": ["articles"],
+        "operationId": "getArticleBySlug",
+        "summary": "Get a single article by slug",
+        "parameters": [
+          { "name": "slug", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Article",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Article" }
+              }
+            }
+          },
+          "301": { "description": "Slug was renamed; Location points to the current URL" },
+          "404": { "description": "No article with this slug" }
+        }
+      }
+    },
+    "/categories": {
+      "get": {
+        "tags": ["categories"],
+        "operationId": "listCategories",
+        "summary": "List editorial categories",
+        "responses": {
+          "200": {
+            "description": "Categories",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Category" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/feed.rss": {
+      "get": {
+        "tags": ["feed"],
+        "operationId": "getRssFeed",
+        "summary": "RSS 2.0 feed of latest articles",
+        "responses": {
+          "200": {
+            "description": "RSS feed",
+            "content": {
+              "application/rss+xml": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Article": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "slug": { "type": "string" },
+          "title": { "type": "string" },
+          "excerpt": { "type": "string" },
+          "coverImage": { "type": "string", "format": "uri" },
+          "content": { "type": "string", "description": "Article body as HTML" },
+          "contentText": { "type": "string", "description": "Article body as plain text, when available" },
+          "publishedAt": { "type": "string", "format": "date-time" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "author": { "$ref": "#/components/schemas/Author" },
+          "category": { "$ref": "#/components/schemas/Category" },
+          "tags": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "Author": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "slug": { "type": "string" }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "slug": { "type": "string" },
+          "name": { "type": "string" }
+        }
+      },
+      "HomeFeed": {
+        "type": "object",
+        "properties": {
+          "heroArticle": { "$ref": "#/components/schemas/Article" },
+          "breakingNews": { "type": "array", "items": { "$ref": "#/components/schemas/Article" } },
+          "carousels": {
+            "type": "object",
+            "additionalProperties": { "type": "array", "items": { "$ref": "#/components/schemas/Article" } }
+          },
+          "categories": { "type": "array", "items": { "$ref": "#/components/schemas/Category" } }
+        }
+      }
+    }
+  }
+}

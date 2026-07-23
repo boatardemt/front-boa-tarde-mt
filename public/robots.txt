@@ -6,6 +6,11 @@ Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /search
 Disallow: /api/events
+# Content Signals (https://contentsignals.org) — declared preferences for how
+# this site's content may be used. We welcome AI answer engines that cite us
+# (ai-input) and search indexing (search), but do not permit using our
+# journalism to train AI models (ai-train).
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 User-agent: Googlebot-News
 Allow: /article/
