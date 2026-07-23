@@ -657,7 +657,11 @@ Fonte: [${rawUrl}](${rawUrl}) · Boa Tarde MT
 <meta data-ssr="1" property="og:description" content="${escapeXml(rawDescription)}"/>
 <meta data-ssr="1" property="og:url" content="${escapeXml(rawUrl)}"/>
 <meta data-ssr="1" property="og:image" content="${escapeXml(rawImage)}"/>
-${imgDims ? `<meta data-ssr="1" property="og:image:width" content="${imgDims.width}"/>\n<meta data-ssr="1" property="og:image:height" content="${imgDims.height}"/>\n` : ''}<link data-ssr="1" rel="canonical" href="${escapeXml(rawUrl)}"/>
+${imgDims ? `<meta data-ssr="1" property="og:image:width" content="${imgDims.width}"/>\n<meta data-ssr="1" property="og:image:height" content="${imgDims.height}"/>\n` : ''}<meta data-ssr="1" name="twitter:card" content="summary_large_image"/>
+<meta data-ssr="1" name="twitter:title" content="${escapeXml(rawTitle)}"/>
+<meta data-ssr="1" name="twitter:description" content="${escapeXml(rawDescription)}"/>
+<meta data-ssr="1" name="twitter:image" content="${escapeXml(rawImage)}"/>
+<link data-ssr="1" rel="canonical" href="${escapeXml(rawUrl)}"/>
 <script data-ssr="1" type="application/ld+json">${jsonLdScript(jsonLd)}</script>${videoLd ? `\n<script data-ssr="1" type="application/ld+json">${jsonLdScript(videoLd)}</script>` : ''}`;
 
       const ssrFigure = article.coverImage
@@ -789,7 +793,7 @@ ${hero.excerpt ? `<p>${escapeXml(hero.excerpt)}</p>` : ''}
 
       let shell = await getShell(req.originalUrl);
       shell = shell
-        .replace(/<\/head>/i, `<link data-ssr="1" rel="canonical" href="${SITE_URL}/"/>\n<meta data-ssr="1" name="description" content="${escapeXml(SITE_DESCRIPTION)}"/>\n<meta data-ssr="1" property="og:type" content="website"/>\n<meta data-ssr="1" property="og:locale" content="pt_BR"/>\n<meta data-ssr="1" property="og:site_name" content="Boa Tarde MT"/>\n<meta data-ssr="1" property="og:title" content="${escapeXml(SITE_TITLE)}"/>\n<meta data-ssr="1" property="og:description" content="${escapeXml(SITE_DESCRIPTION)}"/>\n<meta data-ssr="1" property="og:url" content="${SITE_URL}/"/>\n<meta data-ssr="1" property="og:image" content="${escapeXml(DEFAULT_IMAGE)}"/>\n<meta data-ssr="1" property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}"/>\n<meta data-ssr="1" property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>\n${preload}\n</head>`)
+        .replace(/<\/head>/i, `<link data-ssr="1" rel="canonical" href="${SITE_URL}/"/>\n<meta data-ssr="1" name="description" content="${escapeXml(SITE_DESCRIPTION)}"/>\n<meta data-ssr="1" property="og:type" content="website"/>\n<meta data-ssr="1" property="og:locale" content="pt_BR"/>\n<meta data-ssr="1" property="og:site_name" content="Boa Tarde MT"/>\n<meta data-ssr="1" property="og:title" content="${escapeXml(SITE_TITLE)}"/>\n<meta data-ssr="1" property="og:description" content="${escapeXml(SITE_DESCRIPTION)}"/>\n<meta data-ssr="1" property="og:url" content="${SITE_URL}/"/>\n<meta data-ssr="1" property="og:image" content="${escapeXml(DEFAULT_IMAGE)}"/>\n<meta data-ssr="1" property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}"/>\n<meta data-ssr="1" property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>\n<meta data-ssr="1" name="twitter:card" content="summary_large_image"/>\n<meta data-ssr="1" name="twitter:title" content="${escapeXml(SITE_TITLE)}"/>\n<meta data-ssr="1" name="twitter:description" content="${escapeXml(SITE_DESCRIPTION)}"/>\n<meta data-ssr="1" name="twitter:image" content="${escapeXml(DEFAULT_IMAGE)}"/>\n${preload}\n</head>`)
         .replace(/<div id="root"><\/div>/i, `<div id="root">${ssrBody}</div>`);
 
       res.setHeader('Content-Type', 'text/html; charset=utf-8');

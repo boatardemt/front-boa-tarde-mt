@@ -374,6 +374,10 @@ ${keywordList.length > 0 ? `<meta data-ssr="1" name="news_keywords" content="${e
 <meta data-ssr="1" property="og:url" content="${esc(rawUrl)}"/>
 <meta data-ssr="1" property="og:image" content="${esc(rawImage)}"/>
 ${imgDims ? `<meta data-ssr="1" property="og:image:width" content="${imgDims.width}"/>\n<meta data-ssr="1" property="og:image:height" content="${imgDims.height}"/>\n` : ''}<meta data-ssr="1" property="og:image:alt" content="${esc(imageCaption || rawTitle)}"/>
+<meta data-ssr="1" name="twitter:card" content="summary_large_image"/>
+<meta data-ssr="1" name="twitter:title" content="${esc(rawTitle)}"/>
+<meta data-ssr="1" name="twitter:description" content="${esc(rawDescription)}"/>
+<meta data-ssr="1" name="twitter:image" content="${esc(rawImage)}"/>
 ${published ? `<meta data-ssr="1" property="article:published_time" content="${esc(published)}"/>\n` : ''}${modified ? `<meta data-ssr="1" property="article:modified_time" content="${esc(modified)}"/>\n` : ''}<meta data-ssr="1" property="article:section" content="${esc(categoryName)}"/>
 <meta data-ssr="1" property="article:author" content="${esc(`${SITE_URL}/autor/${authorSlug}`)}"/>
 <link data-ssr="1" rel="canonical" href="${esc(rawUrl)}"/>
@@ -465,6 +469,10 @@ function slugFallback(slug: string, rawUrl: string, apiStatus?: number): Respons
 <meta property="og:description" content="${esc(SITE_DESCRIPTION)}"/>
 <meta property="og:url" content="${esc(rawUrl)}"/>
 <meta property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="${esc(derivedTitle)}"/>
+<meta name="twitter:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta name="twitter:image" content="${esc(DEFAULT_IMAGE)}"/>
 </head>
 <body>
 <h1>${esc(derivedTitle)}</h1>
@@ -547,7 +555,11 @@ const HOME_DESCRIPTION_META = `<meta data-ssr="1" name="description" content="${
 <meta data-ssr="1" property="og:url" content="${SITE_URL}/"/>
 <meta data-ssr="1" property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
 <meta data-ssr="1" property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}"/>
-<meta data-ssr="1" property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>`;
+<meta data-ssr="1" property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>
+<meta data-ssr="1" name="twitter:card" content="summary_large_image"/>
+<meta data-ssr="1" name="twitter:title" content="${esc(SITE_TITLE)}"/>
+<meta data-ssr="1" name="twitter:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta data-ssr="1" name="twitter:image" content="${esc(DEFAULT_IMAGE)}"/>`;
 
 // Module-level: persists within one V8 isolate instance on Vercel Edge.
 // Warm isolates inject this into chunk 1 (at TTFB) so the browser starts
@@ -925,6 +937,10 @@ ${JSON.stringify({
 <meta property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
 <meta property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}"/>
 <meta property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="${esc(title)}"/>
+<meta name="twitter:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta name="twitter:image" content="${esc(DEFAULT_IMAGE)}"/>
 <link rel="canonical" href="${esc(canonical)}"/>${orgSchema}
 </head>
 <body>
@@ -977,6 +993,10 @@ async function genericMeta(request: Request) {
 <meta property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
 <meta property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}"/>
 <meta property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="${esc(title)}"/>
+<meta name="twitter:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta name="twitter:image" content="${esc(DEFAULT_IMAGE)}"/>
 <link rel="canonical" href="${esc(canonical)}"/>
 </head>
 <body>
