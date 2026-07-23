@@ -234,7 +234,18 @@ function SalesSectionBlock({ title }: { title: string }) {
               >
                 <div className="relative w-full h-40 bg-zinc-100 overflow-hidden">
                   {listing.coverImage
-                    ? <img src={listing.coverImage} alt={listing.title} draggable={false} className="w-full h-full object-cover group-hover/card:scale-105 transition-transform duration-500" />
+                    ? <img
+                        src={imgSrc(listing.coverImage, 208)}
+                        srcSet={imgSrcSet(listing.coverImage, [208, 320, 416])}
+                        sizes="208px"
+                        alt={listing.title}
+                        width={208}
+                        height={160}
+                        draggable={false}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover group-hover/card:scale-105 transition-transform duration-500"
+                      />
                     : <div className="w-full h-full flex items-center justify-center text-zinc-300 text-3xl">🏷️</div>
                   }
                   {!sold && (
@@ -503,15 +514,34 @@ export default function Home() {
             ))}
           </div>
         </section>
-        {/* Podcast */}
+        {/* Podcast — mirrors PodcastSection's own skeleton height (aspect-video
+            video + full Instagram card) so nothing shifts across load stages */}
         <section className="flex flex-col gap-4">
           <div className="flex items-center gap-2 border-b border-border pb-2">
             <div className="w-2 h-2 rounded-full bg-[#e8e8e8]" />
             <div className="h-7 w-40 rounded bg-[#e8e8e8]" />
           </div>
           <div className="flex flex-col lg:flex-row gap-4">
-            <div className="w-full lg:w-3/4 aspect-video rounded-xl bg-[#e8e8e8]" />
-            <div className="w-full lg:w-1/4 h-56 sm:h-64 lg:h-auto lg:min-h-[200px] rounded-xl bg-[#e8e8e8]" />
+            <div className="w-full lg:w-3/4">
+              <div className="aspect-video w-full rounded-xl bg-[#e8e8e8]" />
+              <div className="mt-2 min-h-[1.25rem]" />
+            </div>
+            <div className="w-full lg:w-1/4">
+              <div className="flex flex-col rounded-xl border border-border overflow-hidden">
+                <div className="flex items-center gap-2.5 p-3 border-b border-border">
+                  <div className="w-8 h-8 rounded-full bg-[#e8e8e8] shrink-0" />
+                  <div className="flex-1 flex flex-col gap-1">
+                    <div className="h-3 w-24 rounded bg-[#e8e8e8]" />
+                    <div className="h-2 w-14 rounded bg-[#e8e8e8]" />
+                  </div>
+                </div>
+                <div className="w-full aspect-square bg-[#e8e8e8]" />
+                <div className="p-3 flex flex-col gap-1.5">
+                  <div className="h-2.5 w-full rounded bg-[#e8e8e8]" />
+                  <div className="h-2.5 w-2/3 rounded bg-[#e8e8e8]" />
+                </div>
+              </div>
+            </div>
           </div>
         </section>
         {/* Carousels (below the fold — approximate) */}

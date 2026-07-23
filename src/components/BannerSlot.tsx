@@ -11,6 +11,14 @@ const SIZE_DIMENSIONS: Record<BannerSize, { width: number; height: number }> = {
   billboard:         { width: 970,  height: 250 },
 };
 
+// Above-the-fold slots reserve their expected height while the banners query is
+// still in flight, so a banner that arrives after first paint doesn't push the
+// page down (CLS). Only slots that render before the fold need this — below-fold
+// slots stay collapsed to avoid an empty gap when no banner is configured.
+const LOADING_RESERVE: Partial<Record<BannerPosition, BannerSize>> = {
+  home_top: 'mobile_banner',
+};
+
 interface Props {
   position: BannerPosition;
   afterSectionId?: string;
@@ -20,7 +28,7 @@ interface Props {
 export default function BannerSlot({ position, afterSectionId, className }: Props) {
   // Query única compartilhada por todos os slots (React Query dedupa pela queryKey):
   // 1 fetch por página em vez de 1 por slot. Filtragem por posição é em memória.
-  const { data: allBanners = [] } = useQuery({
+  const { data: allBanners = [], isLoading } = useQuery({
     queryKey: ['banners', 'all'],
     queryFn: getAllActiveBanners,
     staleTime: 5 * 60 * 1000,
@@ -32,7 +40,15 @@ export default function BannerSlot({ position, afterSectionId, className }: Prop
       (!afterSectionId || b.afterSectionIds?.includes(afterSectionId)) &&
       b.sizeByPosition?.[position],
   );
-  if (!banner) return null;
+
+  if (!banner) {
+    // Reserve the expected height for known above-the-fold slots while loading.
+    const reserve = isLoading ? LOADING_RESERVE[position] : undefined;
+    if (reserve) {
+      return <div className={className} style={{ minHeight: SIZE_DIMENSIONS[reserve].height }} aria-hidden />;
+    }
+    return null;
+  }
 
   const size = banner.sizeByPosition?.[position];
   if (!size) return null;
@@ -47,9 +63,13 @@ export default function BannerSlot({ position, afterSectionId, className }: Prop
         title={banner.altText || banner.title}
         style={{ display: 'block', maxWidth: '100%', width: dims.width }}
       >
+        {/* width/height attrs let the browser reserve the box height from the
+            intrinsic ratio before the image loads — no decode-time shift. */}
         <img
           src={imgSrc(banner.imageUrl, dims.width)}
           alt={banner.altText || banner.title}
+          width={dims.width}
+          height={dims.height}
           style={{ width: '100%', height: 'auto', maxHeight: dims.height, objectFit: 'contain' }}
           loading="lazy"
         />
