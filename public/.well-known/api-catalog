@@ -15,6 +15,13 @@
           "type": "text/markdown",
           "title": "Boa Tarde MT — visão geral para agentes de IA"
         }
+      ],
+      "status": [
+        {
+          "href": "https://api.boatardemt.com/api/health",
+          "type": "application/json",
+          "title": "Health check"
+        }
       ]
     },
     {

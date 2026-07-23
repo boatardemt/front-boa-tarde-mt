@@ -18,9 +18,31 @@
   "tags": [
     { "name": "feed", "description": "Homepage feed" },
     { "name": "articles", "description": "News articles" },
-    { "name": "categories", "description": "Editorial sections" }
+    { "name": "categories", "description": "Editorial sections" },
+    { "name": "meta", "description": "Service metadata" }
   ],
   "paths": {
+    "/health": {
+      "get": {
+        "tags": ["meta"],
+        "operationId": "getHealth",
+        "summary": "Liveness / health check",
+        "description": "Lightweight liveness probe. Does not touch the database.",
+        "responses": {
+          "200": {
+            "description": "Service is healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "status": { "type": "string", "example": "ok" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/feed": {
       "get": {
         "tags": ["feed"],
