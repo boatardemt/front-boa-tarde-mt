@@ -29,6 +29,16 @@ const DEFAULT_IMAGE = process.env.VITE_DEFAULT_OG_IMAGE ?? `${SITE_URL}/og-banne
 const DEFAULT_IMAGE_WIDTH = 1200;
 const DEFAULT_IMAGE_HEIGHT = 509;
 
+// Serve share images (og/twitter) at a large, landscape-friendly width so
+// WhatsApp/Facebook render the big card instead of a small thumbnail. Only
+// rewrites storage-CDN URLs (they accept ?w=); the default banner and any
+// external URL pass through unchanged. The declared og:image:width/height are
+// read from THIS url (see fetchImageDimensions) so they always match.
+function shareSizedImage(url: string, w = 1200): string {
+  if (!url.includes('images.boatardemt.com')) return url;
+  return `${url.split('?')[0]}?w=${w}`;
+}
+
 // The article API doesn't return cover image dimensions, and native uploads
 // vary wildly (seen live: 438x292 up to 1600x1280) — declaring hardcoded
 // 1280x720 in og:image:width/height and the NewsArticle ImageObject was a lie
@@ -253,7 +263,7 @@ async function articleMeta(request: Request) {
 
     const rawTitle = article.title ? `${article.title} — Boa Tarde MT` : 'Boa Tarde MT';
     const rawDescription = article.excerpt || 'Portal de notícias de Mato Grosso.';
-    const rawImage = article.coverImage || DEFAULT_IMAGE;
+    const rawImage = shareSizedImage(article.coverImage || DEFAULT_IMAGE);
     // Prefer the backend's plain-text field (already stripped + entity-decoded);
     // fall back to local sanitization if it's missing on legacy responses.
     const bodyText = typeof article.contentText === 'string' && article.contentText.trim()

@@ -224,6 +224,11 @@ async function startServer() {
   const DEFAULT_IMAGE_WIDTH = 1200;
   const DEFAULT_IMAGE_HEIGHT = 509;
 
+  // Serve share images (og/twitter) at a large width so WhatsApp/Facebook render
+  // the big card. Only rewrites storage-CDN URLs; mirrors middleware.ts.
+  const shareSizedImage = (url: string, w = 1200): string =>
+    url.includes('images.boatardemt.com') ? `${url.split('?')[0]}?w=${w}` : url;
+
   // Article API doesn't return cover image dimensions and native uploads vary
   // wildly (seen live: 438x292 up to 1600x1280) — read the true size straight
   // from the WebP header via a 32-byte Range request instead of guessing.
@@ -581,7 +586,7 @@ Fonte: [${rawUrl}](${rawUrl}) · Boa Tarde MT
 
       const rawTitle = `${article.title} — Boa Tarde MT`;
       const rawDescription = article.excerpt || 'Portal de notícias de Mato Grosso.';
-      const rawImage = article.coverImage || DEFAULT_IMAGE;
+      const rawImage = shareSizedImage(article.coverImage || DEFAULT_IMAGE);
       const bodyText = typeof article.contentText === 'string' && article.contentText.trim()
         ? article.contentText.trim().slice(0, 5000)
         : decodeEntities(stripTags(article.content || article.body || ''));
