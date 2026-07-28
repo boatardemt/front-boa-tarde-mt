@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getAllActiveBanners } from '../services/bannerService';
 import { BannerPosition, BannerSize } from '../types';
 import { imgSrc } from '../lib/imgUtils';
+import { useIsMobile } from '../hooks/useMediaQuery';
 
 const SIZE_DIMENSIONS: Record<BannerSize, { width: number; height: number }> = {
   leaderboard:       { width: 728,  height: 90  },
@@ -26,6 +27,8 @@ interface Props {
 }
 
 export default function BannerSlot({ position, afterSectionId, className }: Props) {
+  const isMobile = useIsMobile();
+
   // Query única compartilhada por todos os slots (React Query dedupa pela queryKey):
   // 1 fetch por página em vez de 1 por slot. Filtragem por posição é em memória.
   const { data: allBanners = [], isLoading } = useQuery({
@@ -34,12 +37,21 @@ export default function BannerSlot({ position, afterSectionId, className }: Prop
     staleTime: 5 * 60 * 1000,
   });
 
-  const banner = allBanners.find(
+  const candidates = allBanners.filter(
     (b) =>
       b.positions?.includes(position) &&
       (!afterSectionId || b.afterSectionIds?.includes(afterSectionId)) &&
       b.sizeByPosition?.[position],
   );
+
+  // Mobile prefers a banner actually sized for mobile at this position, but
+  // falls back to a desktop-sized one (resized) rather than showing nothing.
+  // Desktop never falls back to mobile_banner — 320x50 stretched to a
+  // leaderboard/billboard width would be too small/blurry to be useful.
+  const banner = isMobile
+    ? candidates.find((b) => b.sizeByPosition![position] === 'mobile_banner')
+      ?? candidates.find((b) => b.sizeByPosition![position] !== 'mobile_banner')
+    : candidates.find((b) => b.sizeByPosition![position] !== 'mobile_banner');
 
   if (!banner) {
     // Reserve the expected height for known above-the-fold slots while loading.

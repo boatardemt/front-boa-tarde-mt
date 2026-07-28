@@ -10,11 +10,17 @@ function authHeaders(): Record<string, string> {
   return { Authorization: `Bearer ${token ?? ''}`, 'Content-Type': 'application/json' };
 }
 
+// /spotlights is the same ListBannersHandler as /banners under a name that
+// doesn't contain "banner"/"ad" — generic adblock filter lists (EasyList
+// etc.) block network requests whose URL matches those terms regardless of
+// domain, which silently emptied every public slot for adblock users. Only
+// the PUBLIC read path is aliased; /admin/banners (authenticated, not hit
+// during normal visitor page loads) is unchanged.
 export async function getActiveBanners(position: BannerPosition, afterSectionId?: string): Promise<Banner[]> {
   const params = new URLSearchParams({ positions: position });
   if (afterSectionId) params.set('afterSectionId', afterSectionId);
   try {
-    const res = await fetch(`${API_BASE}/banners?${params}`);
+    const res = await fetch(`${API_BASE}/spotlights?${params}`);
     if (!res.ok) return [];
     const data = await res.json();
     return Array.isArray(data) ? data : (data.data ?? []);
@@ -28,7 +34,7 @@ export async function getActiveBanners(position: BannerPosition, afterSectionId?
 // os banners em memória, evitando ~10 requests por carregamento de página.
 export async function getAllActiveBanners(): Promise<Banner[]> {
   try {
-    const res = await fetch(`${API_BASE}/banners`);
+    const res = await fetch(`${API_BASE}/spotlights`);
     if (!res.ok) return [];
     const data = await res.json();
     return Array.isArray(data) ? data : (data.data ?? []);
