@@ -542,6 +542,10 @@ async function adMeta(request: Request) {
     const json = await listingRes.json();
     const listing = json.data ?? json;
     if (!listing?.title) return adFallback(rawUrl, 404);
+    // GetListingHandler serves any status (unlike the filtered public list
+    // endpoint) — a draft was never meant to go public, so treat it as
+    // not-found here rather than indexing/previewing it.
+    if (listing.status === 'draft') return adFallback(rawUrl, 404);
 
     const priceText = fmtListingPrice(listing.price);
     const rawTitle = `${listing.title} — Anúncio | Boa Tarde MT`;
@@ -567,6 +571,7 @@ async function adMeta(request: Request) {
         availability: listing.status === 'sold' ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
         itemCondition: 'https://schema.org/UsedCondition',
         ...(listing.price !== null && listing.price !== undefined ? { price: Number(listing.price).toFixed(2) } : {}),
+        ...(listing.createdAt ? { priceValidUntil: new Date(new Date(listing.createdAt).getTime() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10) } : {}),
         seller: { '@type': 'Organization', name: 'Boa Tarde MT' },
       },
     };
@@ -1227,6 +1232,15 @@ async function fetchAllSitemapArticles(): Promise<any[]> {
   return out;
 }
 
+// /api/listings only returns status='active' ads (server-filtered) and
+// {data, total, page, limit} — no totalPages like the article endpoint —
+// so one large-limit request covers a realistic classifieds-board volume
+// without needing pagination.
+async function fetchSitemapListings(): Promise<any[]> {
+  const json = await fetchJSON(`${API_BASE}/listings?page=1&limit=1000`);
+  return Array.isArray(json) ? json : (json?.data || []);
+}
+
 const STATIC_URLS = [
   { loc: `${SITE_URL}/`, priority: '1.0', changefreq: 'hourly' },
   { loc: `${SITE_URL}/all`, priority: '0.8', changefreq: 'daily' },
@@ -1262,12 +1276,16 @@ async function buildSitemap(): Promise<Response> {
 
   let articles: any[] = [];
   let categories: any[] = [];
+  let listings: any[] = [];
   try {
     articles = await fetchAllSitemapArticles();
   } catch { /* fallback to static-only */ }
   try {
     const cData = await fetchJSON(`${API_BASE}/categories`);
     categories = Array.isArray(cData) ? cData : (cData?.data || []);
+  } catch { /* fallback to static-only */ }
+  try {
+    listings = await fetchSitemapListings();
   } catch { /* fallback to static-only */ }
 
   const articleUrls = articles.map((a: any) => ({
@@ -1288,8 +1306,17 @@ async function buildSitemap(): Promise<Response> {
       changefreq: 'daily',
     }));
 
+  const listingUrls = listings.map((l: any) => ({
+    loc: `${SITE_URL}/listing/${l.slug || l.id}`,
+    lastmod: (l.updatedAt || l.createdAt || '').split('T')[0] || today,
+    priority: '0.6',
+    changefreq: 'weekly',
+    image: l.coverImage || undefined,
+    imageTitle: l.title || undefined,
+  }));
+
   const staticUrlsWithLastmod = STATIC_URLS.map(u => ({ ...u, lastmod: today }));
-  const allUrls = [...staticUrlsWithLastmod, ...categoryUrls, ...articleUrls];
+  const allUrls = [...staticUrlsWithLastmod, ...categoryUrls, ...articleUrls, ...listingUrls];
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"

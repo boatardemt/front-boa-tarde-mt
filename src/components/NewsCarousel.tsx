@@ -60,7 +60,7 @@ export default function NewsCarousel({ title, articles, viewAllLink, viewAllText
         <button
           onClick={scrollLeft}
           aria-label="Rolar para esquerda"
-          className="absolute left-2 top-1/2 -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-secondary transition-all opacity-0 group-hover:opacity-100 hover:bg-primary hover:border-transparent hover:text-white"
+          className="absolute left-2 top-[90px] -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-secondary transition-all opacity-0 group-hover:opacity-100 hover:bg-primary hover:border-transparent hover:text-white"
         >
           <ChevronLeft className="h-6 w-6" />
         </button>
@@ -81,7 +81,7 @@ export default function NewsCarousel({ title, articles, viewAllLink, viewAllText
         <button
           onClick={scrollRight}
           aria-label="Rolar para direita"
-          className="absolute right-2 top-1/2 -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-secondary transition-all opacity-0 group-hover:opacity-100 hover:bg-primary hover:border-transparent hover:text-white"
+          className="absolute right-2 top-[90px] -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-secondary transition-all opacity-0 group-hover:opacity-100 hover:bg-primary hover:border-transparent hover:text-white"
         >
           <ChevronRight className="h-6 w-6" />
         </button>

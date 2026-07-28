@@ -7,7 +7,7 @@ import SEO from '../components/SEO';
 import NewsCarousel from '../components/NewsCarousel';
 import { Calendar, ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueries } from '@tanstack/react-query';
 import { useConfig } from '../lib/configService';
 import { listArticles } from '../services/articleService';
 import PodcastSection from '../components/PodcastSection';
@@ -28,8 +28,6 @@ export interface HomeLayoutConfig {
   sections: HomeSectionConfig[];
 }
 
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-
 const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
 
 function fmtDate(raw: string | null | undefined): string {
@@ -46,15 +44,6 @@ function fmtDate(raw: string | null | undefined): string {
     hour: '2-digit',
     minute: '2-digit',
   }).replace(',', ' ·');
-}
-
-function articleMatchesSlug(a: any, slug: string): boolean {
-  const cats: any[] = a.categories || a.categoryList || [];
-  if (!cats.length) return false;
-  return cats.some((c: any) =>
-    (c.slug && norm(c.slug) === norm(slug)) ||
-    (c.name && norm(c.name) === norm(slug))
-  );
 }
 
 function interleave<T>(a: T[], b: T[]): T[] {
@@ -207,7 +196,7 @@ function SalesSectionBlock({ title }: { title: string }) {
       </div>
 
       <div className="relative group">
-        <button onClick={scrollLeft} className="absolute left-2 top-1/2 -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-secondary transition-all opacity-0 group-hover:opacity-100 hover:bg-primary hover:border-transparent hover:text-white">
+        <button onClick={scrollLeft} className="absolute left-2 top-[84px] -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-secondary transition-all opacity-0 group-hover:opacity-100 hover:bg-primary hover:border-transparent hover:text-white">
           <ChevronLeft className="h-6 w-6" />
         </button>
 
@@ -228,7 +217,7 @@ function SalesSectionBlock({ title }: { title: string }) {
             return (
               <Link
                 key={listing.id}
-                to={`/listing/${listing.id}`}
+                to={`/listing/${listing.slug || listing.id}`}
                 draggable={false}
                 className="group/card shrink-0 w-56 flex flex-col rounded-2xl overflow-hidden bg-surface border border-border shadow-sm hover:shadow-lg hover:border-primary/30 transition-all duration-300"
               >
@@ -291,7 +280,7 @@ function SalesSectionBlock({ title }: { title: string }) {
           })}
         </div>
 
-        <button onClick={scrollRight} className="absolute right-2 top-1/2 -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-secondary transition-all opacity-0 group-hover:opacity-100 hover:bg-primary hover:border-transparent hover:text-white">
+        <button onClick={scrollRight} className="absolute right-2 top-[84px] -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-secondary transition-all opacity-0 group-hover:opacity-100 hover:bg-primary hover:border-transparent hover:text-white">
           <ChevronRight className="h-6 w-6" />
         </button>
       </div>
@@ -301,12 +290,12 @@ function SalesSectionBlock({ title }: { title: string }) {
 
 function SectionCarousel({
   section,
-  pool,
+  poolByCategory,
   formatArticle,
   getSectionTitle,
 }: {
   section: HomeSectionConfig;
-  pool: any[];
+  poolByCategory: Record<string, any[]>;
   formatArticle: (a: any) => any;
   getSectionTitle: (slug: string) => string;
 }) {
@@ -316,7 +305,7 @@ function SectionCarousel({
   }
 
   if (section.type === 'crime') {
-    const items = (section.category1 ? pool.filter(a => articleMatchesSlug(a, section.category1)) : [])
+    const items = (section.category1 ? poolByCategory[section.category1] || [] : [])
       .slice(0, 5)
       .map(formatArticle);
     const title = section.customTitle || getSectionTitle(section.category1) || 'Policial';
@@ -325,9 +314,9 @@ function SectionCarousel({
 
   const isDouble = section.type === 'double' && !!section.category2;
 
-  const items1 = section.category1 ? pool.filter(a => articleMatchesSlug(a, section.category1)) : [];
+  const items1 = section.category1 ? poolByCategory[section.category1] || [] : [];
   const items2 = isDouble && section.category2
-    ? pool.filter(a => articleMatchesSlug(a, section.category2!))
+    ? poolByCategory[section.category2] || []
     : [];
 
   const seen = new Set<number>();
@@ -493,6 +482,25 @@ export default function Home() {
       return parsed.sections ? parsed : null;
     } catch { return null; }
   })();
+
+  // Each configured section's category is fetched on its own — filtering a
+  // single shared top-100 pool made sparse categories starve (both sides of
+  // a 'double' section drawing from the same capped window), stalling the
+  // carousel instead of falling back to the fuller category.
+  const sectionCategorySlugs = Array.from(new Set(
+    (homeConfig?.sections || []).flatMap(s => [s.category1, s.category2]).filter((s): s is string => !!s)
+  ));
+  const categoryQueries = useQueries({
+    queries: sectionCategorySlugs.map(slug => ({
+      queryKey: ['articles', 'byCategory', slug],
+      queryFn: () => listArticles(1, 15, 'published', undefined, slug),
+      staleTime: 5 * 60 * 1000,
+    })),
+  });
+  const poolByCategory: Record<string, any[]> = {};
+  sectionCategorySlugs.forEach((slug, i) => {
+    poolByCategory[slug] = categoryQueries[i]?.data || [];
+  });
 
   if (loading && !feed) {
     return (
@@ -778,7 +786,7 @@ export default function Home() {
           <div key={section.id}>
             <SectionCarousel
               section={section}
-              pool={sortedPool}
+              poolByCategory={poolByCategory}
               formatArticle={formatArticle}
               getSectionTitle={getSectionTitle}
             />

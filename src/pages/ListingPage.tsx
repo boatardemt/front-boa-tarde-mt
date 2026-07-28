@@ -8,6 +8,7 @@ import YouTubeFacade from '../components/YouTubeFacade';
 import ShareButton from '../components/ShareButton';
 import { Listing } from '../types';
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { extractYouTubeId, youtubeThumbnail } from '../lib/youtube';
 
 type MediaItem =
@@ -127,7 +128,7 @@ export default function ListingPage() {
         description={metaDescription}
         type="product"
         image={listing.coverImage || undefined}
-        url={`/listing/${listing.id}`}
+        url={`/listing/${listing.slug || listing.id}`}
         structuredData={buildProductSchema(listing, pageUrl)}
       />
       {listing.price !== null && listing.price !== undefined && (
@@ -310,8 +311,12 @@ export default function ListingPage() {
         )}
       </div>
 
-      {/* Fullscreen image lightbox */}
-      {lightboxOpen && currentMedia?.type === 'image' && (
+      {/* Fullscreen image lightbox — portaled to <body> so it escapes
+          PageWrapper's `.page-enter` transform animation (any element with
+          an animated transform becomes a containing block for `fixed`
+          descendants, which otherwise traps this at the page's box instead
+          of the real viewport). */}
+      {lightboxOpen && currentMedia?.type === 'image' && createPortal(
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
           onClick={() => setLightboxOpen(false)}
@@ -352,7 +357,8 @@ export default function ListingPage() {
               </span>
             </>
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

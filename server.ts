@@ -335,12 +335,20 @@ async function startServer() {
 
     let articles: any[] = [];
     let categories: any[] = [];
+    let listings: any[] = [];
     try {
       articles = await fetchAllSitemapArticles();
     } catch { /* fallback to static-only */ }
     try {
       const cData = await fetchJSON(`${targetHost}/api/categories`);
       categories = Array.isArray(cData) ? cData : (cData?.data || []);
+    } catch { /* fallback to static-only */ }
+    try {
+      // /api/listings only returns status='active' ads (server-filtered) and
+      // {data, total, page, limit} — no totalPages like the article endpoint —
+      // so one large-limit request covers a realistic classifieds-board volume.
+      const lData = await fetchJSON(`${targetHost}/api/listings?page=1&limit=1000`);
+      listings = Array.isArray(lData) ? lData : (lData?.data || []);
     } catch { /* fallback to static-only */ }
 
     const articleUrls = articles.map((a: any) => ({
@@ -358,8 +366,15 @@ async function startServer() {
         changefreq: 'daily',
       }));
 
+    const listingUrls = listings.map((l: any) => ({
+      loc: `${SITE_URL}/listing/${l.slug || l.id}`,
+      lastmod: (l.updatedAt || l.createdAt || '').split('T')[0] || today,
+      priority: '0.6',
+      changefreq: 'weekly',
+    }));
+
     const staticUrlsWithLastmod = STATIC_URLS.map(u => ({ ...u, lastmod: today }));
-    const allUrls = [...staticUrlsWithLastmod, ...categoryUrls, ...articleUrls];
+    const allUrls = [...staticUrlsWithLastmod, ...categoryUrls, ...articleUrls, ...listingUrls];
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -723,6 +738,11 @@ ${bodyHtml || (bodyText ? `<p>${escapeXml(bodyText)}</p>` : '')}
       if (!listing || !listing.title) {
         return next();
       }
+      // GetListingHandler serves any status — a draft was never meant to go
+      // public, so fall through to the SPA (which 404s the same as a missing id).
+      if (listing.status === 'draft') {
+        return next();
+      }
 
       const priceText = fmtListingPrice(listing.price);
       const rawTitle = `${listing.title} — Anúncio | Boa Tarde MT`;
@@ -748,6 +768,7 @@ ${bodyHtml || (bodyText ? `<p>${escapeXml(bodyText)}</p>` : '')}
           availability: listing.status === 'sold' ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
           itemCondition: 'https://schema.org/UsedCondition',
           ...(listing.price !== null && listing.price !== undefined ? { price: Number(listing.price).toFixed(2) } : {}),
+          ...(listing.createdAt ? { priceValidUntil: new Date(new Date(listing.createdAt).getTime() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10) } : {}),
           seller: { '@type': 'Organization', name: 'Boa Tarde MT' },
         },
       };
