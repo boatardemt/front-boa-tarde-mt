@@ -908,17 +908,36 @@ Fonte: ${SITE_URL}/ · RSS: ${SITE_URL}/feed.rss · API: ${SITE_URL}/.well-known
       Object.values(feed.carousels || {}).forEach((arr: any) =>
         (arr || []).slice(0, 4).forEach(pushItem),
       );
+      // Same classes the hydrated HeroCarousel/NewsCard use (already compiled
+      // into the shipped CSS, see NotFoundBlock for the same trick) — this
+      // pre-JS placeholder looks like the real homepage instead of a raw
+      // bullet list, and swaps to the live React version with no visible jump.
       const linkList = links
-        .slice(0, 30)
-        .map((a) => `<li><a href="/article/${escapeXml(a.slug)}">${escapeXml(a.title)}</a></li>`)
+        .slice(1, 30)
+        .map((a) => `<li><a href="/article/${escapeXml(a.slug)}" class="flex items-center gap-2.5 px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:text-primary"><span class="h-1.5 w-1.5 shrink-0 rounded-full bg-primary"></span><span class="line-clamp-1">${escapeXml(a.title)}</span></a></li>`)
         .join('');
 
-      const ssrBody = `<div data-ssr="home">
-<h1>${escapeXml(hero.title)}</h1>
-<img src="${escapeXml(heroHref)}"${srcset ? ` srcset="${escapeXml(srcset)}" sizes="${escapeXml(sizes)}"` : ''} alt="${escapeXml(hero.title)}" width="1280" height="720" fetchpriority="high"/>
-${hero.excerpt ? `<p>${escapeXml(hero.excerpt)}</p>` : ''}
-<nav aria-label="Últimas notícias"><ul>${linkList}</ul></nav>
-<p>${escapeXml(ORG_DESCRIPTION)}</p>
+      const heroBadge = hero.category
+        ? `<span class="absolute top-3 left-3 rounded bg-primary px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow">${escapeXml(hero.category)}</span>`
+        : '';
+
+      const ssrBody = `<div data-ssr="home" class="w-full max-w-[1600px] mx-auto px-4 py-8 md:px-6">
+<h1 class="sr-only">Boa Tarde MT — Notícias de Mato Grosso</h1>
+<div class="relative overflow-hidden rounded-xl border border-border shadow-sm">
+<a href="/article/${escapeXml(hero.slug)}" class="block">
+<div class="aspect-[16/9] lg:aspect-[16/10] w-full overflow-hidden bg-[#e8e8e8]">
+<img src="${escapeXml(heroHref)}"${srcset ? ` srcset="${escapeXml(srcset)}" sizes="${escapeXml(sizes)}"` : ''} alt="${escapeXml(hero.title)}" width="1280" height="720" fetchpriority="high" class="h-full w-full object-cover"/>
+</div>
+<div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent"></div>
+${heroBadge}
+<h2 class="absolute bottom-3 left-3 right-3 text-lg font-black leading-tight text-white sm:text-2xl md:text-3xl" style="text-shadow:0 1px 4px rgba(0,0,0,.8)">${escapeXml(hero.title)}</h2>
+</a>
+</div>
+${hero.excerpt ? `<p class="mt-3 text-secondary">${escapeXml(hero.excerpt)}</p>` : ''}
+<nav aria-label="Últimas notícias" class="mt-6">
+<ul class="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">${linkList}</ul>
+</nav>
+<p class="sr-only">${escapeXml(ORG_DESCRIPTION)}</p>
 </div>`;
 
       let shell = await getShell(req.originalUrl);
