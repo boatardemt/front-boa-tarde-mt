@@ -6,7 +6,7 @@ const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
 const SITE_NAME = import.meta.env.VITE_SITE_NAME || 'Boa Tarde MT';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, BookOpen } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import ShareButton from '../components/ShareButton';
 import NewsCard from '../components/NewsCard';
 import SEO from '../components/SEO';
@@ -332,10 +332,6 @@ export default function ArticleDetail() {
               <span className="flex items-center gap-1">
                 <Calendar className="h-4 w-4" />
                 <time dateTime={toISO(article.publishedAt)}>{article.formattedDate}</time>
-              </span>
-              <span className="flex items-center gap-1">
-                <BookOpen className="h-4 w-4" />
-                {article.readTime}
               </span>
               <ShareButton
                 url={articleUrl}

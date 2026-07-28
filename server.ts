@@ -697,6 +697,105 @@ ${bodyHtml || (bodyText ? `<p>${escapeXml(bodyText)}</p>` : '')}
     }
   });
 
+  // SSR do anúncio (Listing) — mirrors the /article/:slug handler above.
+  // Sem isto, /listing/:id caía direto no shell vazio e o Helmet client-side
+  // (que não roda em bots de WhatsApp/Twitter) nunca aplicava foto/título/
+  // descrição do anúncio — o preview de compartilhamento mostrava o banner
+  // genérico do site.
+  function fmtListingPrice(price: number | null | undefined): string {
+    if (price === null || price === undefined) return 'A combinar';
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(price);
+  }
+
+  app.get('/listing/:id', async (req, res, next) => {
+    try {
+      const rawId = req.params.id;
+      const id = decodeURIComponent(rawId);
+      const rawUrl = `${SITE_URL}/listing/${rawId}`;
+
+      let listingResp: any;
+      try {
+        listingResp = await fetchJSON(`${targetHost}/api/listings/${encodeURIComponent(id)}`);
+      } catch {
+        return next();
+      }
+      const listing = listingResp?.data ?? listingResp;
+      if (!listing || !listing.title) {
+        return next();
+      }
+
+      const priceText = fmtListingPrice(listing.price);
+      const rawTitle = `${listing.title} — Anúncio | Boa Tarde MT`;
+      const plainDescription = decodeEntities(stripTags(listing.description || ''));
+      const rawDescription = `${priceText} — ${plainDescription}`.slice(0, 200);
+      // "Primeira imagem" — coverImage é sempre a primeira foto da galeria.
+      const rawImage = shareSizedImage(listing.coverImage || DEFAULT_IMAGE);
+      const imgDims: ImgDims | null = listing.coverImage
+        ? await fetchImageDimensions(rawImage)
+        : { width: DEFAULT_IMAGE_WIDTH, height: DEFAULT_IMAGE_HEIGHT };
+
+      const jsonLd: Record<string, unknown> = {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: listing.title,
+        description: listing.description || rawTitle,
+        url: rawUrl,
+        ...(listing.coverImage ? { image: [listing.coverImage] } : {}),
+        ...(listing.category ? { category: listing.category } : {}),
+        offers: {
+          '@type': 'Offer',
+          priceCurrency: 'BRL',
+          availability: listing.status === 'sold' ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+          itemCondition: 'https://schema.org/UsedCondition',
+          ...(listing.price !== null && listing.price !== undefined ? { price: Number(listing.price).toFixed(2) } : {}),
+          seller: { '@type': 'Organization', name: 'Boa Tarde MT' },
+        },
+      };
+
+      const dynamicHead = `<title data-ssr="1">${escapeXml(rawTitle)}</title>
+<meta data-ssr="1" name="description" content="${escapeXml(rawDescription)}"/>
+<meta data-ssr="1" property="og:type" content="product"/>
+<meta data-ssr="1" property="og:locale" content="pt_BR"/>
+<meta data-ssr="1" property="og:site_name" content="Boa Tarde MT"/>
+<meta data-ssr="1" property="og:title" content="${escapeXml(rawTitle)}"/>
+<meta data-ssr="1" property="og:description" content="${escapeXml(rawDescription)}"/>
+<meta data-ssr="1" property="og:url" content="${escapeXml(rawUrl)}"/>
+<meta data-ssr="1" property="og:image" content="${escapeXml(rawImage)}"/>
+${imgDims ? `<meta data-ssr="1" property="og:image:width" content="${imgDims.width}"/>\n<meta data-ssr="1" property="og:image:height" content="${imgDims.height}"/>\n` : ''}<meta data-ssr="1" property="og:image:alt" content="${escapeXml(listing.title)}"/>
+<meta data-ssr="1" name="twitter:card" content="summary_large_image"/>
+<meta data-ssr="1" name="twitter:title" content="${escapeXml(rawTitle)}"/>
+<meta data-ssr="1" name="twitter:description" content="${escapeXml(rawDescription)}"/>
+<meta data-ssr="1" name="twitter:image" content="${escapeXml(rawImage)}"/>
+${listing.price !== null && listing.price !== undefined ? `<meta data-ssr="1" property="product:price:amount" content="${escapeXml(String(listing.price))}"/>\n<meta data-ssr="1" property="product:price:currency" content="BRL"/>\n` : ''}<meta data-ssr="1" property="product:availability" content="${listing.status === 'sold' ? 'out of stock' : 'in stock'}"/>
+<link data-ssr="1" rel="canonical" href="${escapeXml(rawUrl)}"/>
+<script data-ssr="1" type="application/ld+json">${jsonLdScript(jsonLd)}</script>`;
+
+      const ssrFigure = listing.coverImage
+        ? `<figure><img src="${escapeXml(rawImage)}" alt="${escapeXml(listing.title)}"${imgDims ? ` width="${imgDims.width}" height="${imgDims.height}"` : ''} fetchpriority="high"/></figure>\n`
+        : '';
+      const ssrBody = `<article data-ssr="listing">
+<h1>${escapeXml(listing.title)}</h1>
+<p>${escapeXml(priceText)}</p>
+${ssrFigure}<p>${escapeXml(plainDescription)}</p>
+</article>`;
+
+      let shell = await getShell(req.originalUrl);
+      shell = shell
+        .replace(/<title>[^<]*<\/title>/i, '')
+        .replace(/<!--[\s\S]*?-->/g, m => (m.includes('Primary meta') ? '' : m))
+        .replace(/<\/head>/i, `${dynamicHead}\n</head>`)
+        .replace(/<div id="root"><\/div>/i, `<div id="root">${ssrBody}</div>`);
+
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 's-maxage=180, stale-while-revalidate=60');
+      res.setHeader('Vary', 'User-Agent');
+      res.send(shell);
+    } catch (err) {
+      console.error('[listing-ssr] error', err);
+      next();
+    }
+  });
+
   // SSR da home — injeta preload da imagem hero (LCP) + bloco semântico com o hero
   // e links das manchetes. Resolve o "resource load delay" (a URL da hero deixa de
   // depender do ciclo JS→/api/feed) e dá texto/links crawláveis para os bots.

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Calendar, BookOpen, Eye, AlertCircle } from 'lucide-react';
+import { Calendar, Eye, AlertCircle } from 'lucide-react';
 import { processContent } from '../lib/processContent';
 import { imgSrc } from '../lib/imgUtils';
 import SEO from '../components/SEO';
@@ -146,9 +146,6 @@ export default function AdminArticlePreview() {
             <div className="flex items-center gap-6 text-xs text-secondary">
               <span className="flex items-center gap-1">
                 <Calendar className="h-4 w-4" /> {formattedDate}
-              </span>
-              <span className="flex items-center gap-1">
-                <BookOpen className="h-4 w-4" /> {data.readTime || '5 min'}
               </span>
             </div>
           </div>

@@ -24,12 +24,16 @@ export function normalizeArticle(api: any): NormalizedArticle {
     slug: c.slug,
   }));
   
-  const primaryCategory = categories[0] || { 
-    id: '', 
+  const primaryCategory = categories[0] || {
+    id: '',
     name: 'Notícias',
-    slug: undefined 
+    slug: undefined
   };
-  
+
+  const tags: string[] = Array.isArray(api.tags)
+    ? api.tags.map((t: any) => (typeof t === 'string' ? t : t?.name)).filter(Boolean)
+    : [];
+
   return {
     id: Number(api.id),
     title: api.title || '',
@@ -40,6 +44,7 @@ export function normalizeArticle(api: any): NormalizedArticle {
     imageCaption: api.imageCaption || '',
     publishedAt,
     updatedAt,
+    tags,
     formattedDate: formatDate(publishedAt),
     readTime: calculateReadTime(api.content || ''),
     status: api.status || 'published',

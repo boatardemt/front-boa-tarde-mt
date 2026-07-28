@@ -5,6 +5,7 @@ import { Phone, Mail, ArrowLeft, MessageCircle, Tag, ChevronLeft, ChevronRight, 
 import { Helmet } from 'react-helmet-async';
 import SEO from '../components/SEO';
 import YouTubeFacade from '../components/YouTubeFacade';
+import ShareButton from '../components/ShareButton';
 import { Listing } from '../types';
 import { useState, useEffect } from 'react';
 import { extractYouTubeId, youtubeThumbnail } from '../lib/youtube';
@@ -255,6 +256,14 @@ export default function ListingPage() {
           {listing.status === 'sold' && (
             <span className="bg-red-100 text-red-700 text-xs font-bold px-2 py-0.5 rounded-full">VENDIDO</span>
           )}
+          <ShareButton
+            url={pageUrl}
+            title={listing.title}
+            excerpt={`${priceText} — ${listing.description}`.slice(0, 150)}
+            showLabel
+            size="sm"
+            className="ml-auto"
+          />
         </div>
 
         {/* Description */}

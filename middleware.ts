@@ -196,6 +196,7 @@ export default async function middleware(request: Request) {
   if (pathname === '/sitemap.xml') return withCache('sitemap:xml', 3600, () => buildSitemap());
   if (pathname === '/sitemap-news.xml') return withCache('sitemap:news', 60, () => buildNewsSitemap());
   if (pathname.startsWith('/article/')) return withCache(`article:${pathname}`, 300, () => articleMeta(request));
+  if (pathname.startsWith('/listing/')) return withCache(`listing-ad:${pathname}`, 180, () => adMeta(request));
   if (pathname === '/') return withCache('home', 120, () => homeMeta(request));
   if (pathname === '/all' || pathname === '/latest' || pathname.startsWith('/category/')) {
     // listingMeta renders full SSR HTML for crawlers but next()-passthrough for
@@ -486,6 +487,178 @@ function slugFallback(slug: string, rawUrl: string, apiStatus?: number): Respons
 </head>
 <body>
 <h1>${esc(derivedTitle)}</h1>
+<p>${esc(SITE_DESCRIPTION)}</p>
+<a href="${esc(SITE_URL)}/">Voltar para Boa Tarde MT</a>
+</body>
+</html>`;
+  return new Response(html, {
+    status: isNotFound ? 404 : 503,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'X-Robots-Tag': 'noindex',
+      'Cache-Control': isNotFound
+        ? 's-maxage=300, stale-while-revalidate=60'
+        : 's-maxage=30, stale-while-revalidate=10',
+      ...(isNotFound ? {} : { 'Retry-After': '60' }),
+      'Vary': 'User-Agent',
+    },
+  });
+}
+
+// --- Anúncio (Listing) meta injection for crawlers/social bots -----------
+// /listing/:id previously fell through to genericMeta, which serves the
+// generic site banner/title/description — sharing an ad on WhatsApp/Twitter
+// showed "Boa Tarde MT" instead of the ad's own photo, name and price.
+// Mirrors articleMeta's SSR-for-everyone approach against the Listing API
+// and a Product schema instead of NewsArticle.
+
+function fmtListingPrice(price: number | null | undefined): string {
+  if (price === null || price === undefined) return 'A combinar';
+  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(price);
+}
+
+async function adMeta(request: Request) {
+  const ua = request.headers.get('user-agent') || '';
+  const isCrawler = SOCIAL_BOT_UA.test(ua) || SEARCH_BOT_UA.test(ua) || AI_BOT_UA.test(ua);
+
+  const reqUrl = new URL(request.url);
+  const rawId = reqUrl.pathname.replace(/^\/listing\//, '');
+  if (!rawId) return next();
+  const id = decodeURIComponent(rawId);
+  const rawUrl = `${SITE_URL}/listing/${rawId}`;
+
+  try {
+    const [listingRes, shellRes] = await Promise.all([
+      fetch(`${API_BASE}/listings/${encodeURIComponent(id)}`, {
+        signal: AbortSignal.timeout(6000),
+      }),
+      fetch(`${reqUrl.origin}/index.html`, {
+        signal: AbortSignal.timeout(3000),
+      }).catch(() => null),
+    ]);
+
+    if (!listingRes.ok) return adFallback(rawUrl, listingRes.status);
+
+    const json = await listingRes.json();
+    const listing = json.data ?? json;
+    if (!listing?.title) return adFallback(rawUrl, 404);
+
+    const priceText = fmtListingPrice(listing.price);
+    const rawTitle = `${listing.title} — Anúncio | Boa Tarde MT`;
+    const plainDescription = decodeEntities(stripTags(listing.description || ''));
+    const rawDescription = `${priceText} — ${plainDescription}`.slice(0, 200);
+    // "Primeira imagem" — coverImage is always the first photo in the gallery.
+    const rawImage = shareSizedImage(listing.coverImage || DEFAULT_IMAGE);
+    const imgDims: ImgDims | null = listing.coverImage
+      ? await fetchImageDimensions(rawImage)
+      : { width: DEFAULT_IMAGE_WIDTH, height: DEFAULT_IMAGE_HEIGHT };
+
+    const jsonLd: Record<string, unknown> = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: listing.title,
+      description: listing.description || rawTitle,
+      url: rawUrl,
+      ...(listing.coverImage ? { image: [listing.coverImage] } : {}),
+      ...(listing.category ? { category: listing.category } : {}),
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'BRL',
+        availability: listing.status === 'sold' ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+        itemCondition: 'https://schema.org/UsedCondition',
+        ...(listing.price !== null && listing.price !== undefined ? { price: Number(listing.price).toFixed(2) } : {}),
+        seller: { '@type': 'Organization', name: 'Boa Tarde MT' },
+      },
+    };
+
+    const dynamicHead = `<title data-ssr="1">${esc(rawTitle)}</title>
+<meta data-ssr="1" name="description" content="${esc(rawDescription)}"/>
+<meta data-ssr="1" property="og:type" content="product"/>
+<meta data-ssr="1" property="og:locale" content="pt_BR"/>
+<meta data-ssr="1" property="og:site_name" content="Boa Tarde MT"/>
+<meta data-ssr="1" property="og:title" content="${esc(rawTitle)}"/>
+<meta data-ssr="1" property="og:description" content="${esc(rawDescription)}"/>
+<meta data-ssr="1" property="og:url" content="${esc(rawUrl)}"/>
+<meta data-ssr="1" property="og:image" content="${esc(rawImage)}"/>
+${imgDims ? `<meta data-ssr="1" property="og:image:width" content="${imgDims.width}"/>\n<meta data-ssr="1" property="og:image:height" content="${imgDims.height}"/>\n` : ''}<meta data-ssr="1" property="og:image:alt" content="${esc(listing.title)}"/>
+<meta data-ssr="1" name="twitter:card" content="summary_large_image"/>
+<meta data-ssr="1" name="twitter:title" content="${esc(rawTitle)}"/>
+<meta data-ssr="1" name="twitter:description" content="${esc(rawDescription)}"/>
+<meta data-ssr="1" name="twitter:image" content="${esc(rawImage)}"/>
+${listing.price !== null && listing.price !== undefined ? `<meta data-ssr="1" property="product:price:amount" content="${esc(String(listing.price))}"/>\n<meta data-ssr="1" property="product:price:currency" content="BRL"/>\n` : ''}<meta data-ssr="1" property="product:availability" content="${listing.status === 'sold' ? 'out of stock' : 'in stock'}"/>
+<link data-ssr="1" rel="canonical" href="${esc(rawUrl)}"/>
+<script data-ssr="1" type="application/ld+json">${jsonLdScript(jsonLd)}</script>`;
+
+    const ssrFigure = listing.coverImage
+      ? `<figure><img src="${esc(rawImage)}" alt="${esc(listing.title)}"${imgDims ? ` width="${imgDims.width}" height="${imgDims.height}"` : ''} fetchpriority="high"/></figure>\n`
+      : '';
+    const ssrBody = `<article data-ssr="listing">
+<h1>${esc(listing.title)}</h1>
+<p>${esc(priceText)}</p>
+${ssrFigure}<p>${esc(plainDescription)}</p>
+</article>`;
+
+    const shellText = shellRes && shellRes.ok ? await shellRes.text() : '';
+
+    let html: string;
+    if (shellText) {
+      html = shellText
+        .replace(/<title>[^<]*<\/title>/i, '')
+        .replace(/<!--[\s\S]*?-->/g, m => (m.includes('Primary meta') ? '' : m))
+        .replace(/<\/head>/i, `${dynamicHead}\n</head>`)
+        .replace(/<div id="root"><\/div>/i, `<div id="root">${ssrBody}</div>`);
+    } else {
+      html = `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+${dynamicHead}
+</head>
+<body>
+<div id="root">${ssrBody}</div>
+</body>
+</html>`;
+    }
+
+    return new Response(html, {
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 's-maxage=180, stale-while-revalidate=60',
+        'Vary': 'User-Agent, Accept',
+        'X-SSR-Source': isCrawler ? 'crawler' : 'user',
+      },
+    });
+  } catch {
+    return adFallback(rawUrl);
+  }
+}
+
+// Fallback when the listing API didn't return the ad (mirrors slugFallback).
+function adFallback(rawUrl: string, apiStatus?: number): Response {
+  const isNotFound = apiStatus === 404;
+  const title = isNotFound ? 'Anúncio não encontrado — Boa Tarde MT' : SITE_TITLE;
+  const html = `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta name="robots" content="noindex, follow"/>
+<meta property="og:type" content="website"/>
+<meta property="og:site_name" content="Boa Tarde MT"/>
+<meta property="og:title" content="${esc(title)}"/>
+<meta property="og:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta property="og:url" content="${esc(rawUrl)}"/>
+<meta property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="${esc(title)}"/>
+<meta name="twitter:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta name="twitter:image" content="${esc(DEFAULT_IMAGE)}"/>
+</head>
+<body>
+<h1>${esc(title)}</h1>
 <p>${esc(SITE_DESCRIPTION)}</p>
 <a href="${esc(SITE_URL)}/">Voltar para Boa Tarde MT</a>
 </body>
