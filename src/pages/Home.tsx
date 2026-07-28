@@ -5,7 +5,7 @@ import { imgSrc, imgSrcSet } from '../lib/imgUtils';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
 import NewsCarousel from '../components/NewsCarousel';
-import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useConfig } from '../lib/configService';
@@ -230,9 +230,9 @@ function SalesSectionBlock({ title }: { title: string }) {
                 key={listing.id}
                 to={`/listing/${listing.id}`}
                 draggable={false}
-                className="group/card shrink-0 w-52 flex flex-col rounded-2xl overflow-hidden bg-surface shadow-sm hover:shadow-lg transition-all duration-300"
+                className="group/card shrink-0 w-56 flex flex-col rounded-2xl overflow-hidden bg-surface border border-border shadow-sm hover:shadow-lg hover:border-primary/30 transition-all duration-300"
               >
-                <div className="relative w-full h-40 bg-zinc-100 overflow-hidden">
+                <div className="relative w-full aspect-[4/3] bg-zinc-100 overflow-hidden">
                   {listing.coverImage
                     ? <img
                         src={imgSrc(listing.coverImage, 208)}
@@ -248,8 +248,22 @@ function SalesSectionBlock({ title }: { title: string }) {
                       />
                     : <div className="w-full h-full flex items-center justify-center text-zinc-300 text-3xl">🏷️</div>
                   }
+                  {/* Gradient for legibility */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/0 to-transparent" />
+
+                  {listing.category && (
+                    <span className="absolute top-2 left-2 rounded bg-white/90 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-primary shadow-sm">
+                      {listing.category}
+                    </span>
+                  )}
+                  {listing.videoUrl && (
+                    <span className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white shadow-sm">
+                      <Play className="h-3 w-3 fill-white ml-0.5" />
+                    </span>
+                  )}
+
                   {!sold && (
-                    <span className="absolute bottom-2 left-2 bg-primary text-white text-[11px] font-black px-2 py-0.5 rounded-full shadow">
+                    <span className="absolute bottom-2 left-2 text-white text-sm font-black drop-shadow">
                       {price}
                     </span>
                   )}
@@ -259,16 +273,16 @@ function SalesSectionBlock({ title }: { title: string }) {
                     </div>
                   )}
                 </div>
-                <div className="flex flex-col flex-1 px-3 pt-3 pb-3 gap-2">
-                  {listing.category && (
-                    <span className="text-[9px] font-black uppercase tracking-[0.15em] text-primary/70">{listing.category}</span>
-                  )}
+                <div className="flex flex-col flex-1 px-3 pt-2.5 pb-3 gap-2">
                   <p className="text-sm font-bold leading-snug line-clamp-2 text-foreground group-hover/card:text-primary transition-colors">
                     {listing.title}
                   </p>
-                  <div className="mt-auto">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-wide text-white bg-primary px-3 py-1 rounded-full group-hover/card:bg-primary-light transition-colors">
-                      Ver anúncio →
+                  <div className="mt-auto flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-secondary group-hover/card:text-primary transition-colors">
+                      Ver anúncio
+                    </span>
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary group-hover/card:bg-primary group-hover/card:text-white transition-colors">
+                      <ChevronRight className="h-3.5 w-3.5" />
                     </span>
                   </div>
                 </div>
@@ -425,7 +439,7 @@ function HeroCarousel({ items, renderAuthor, isMobile }: {
 
         {/* Dots */}
         {items.length > 1 && (
-          <div className="absolute bottom-3 right-3 flex gap-1.5 items-center">
+          <div className="absolute top-3 right-3 z-10 flex gap-1.5 items-center">
             {items.map((_, i) => (
               <button
                 key={i}

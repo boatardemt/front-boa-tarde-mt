@@ -1,11 +1,17 @@
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getListingById } from '../services/listingService';
-import { Phone, Mail, ArrowLeft, MessageCircle, Tag, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Phone, Mail, ArrowLeft, MessageCircle, Tag, ChevronLeft, ChevronRight, X, Maximize2, Play } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import SEO from '../components/SEO';
+import YouTubeFacade from '../components/YouTubeFacade';
 import { Listing } from '../types';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { extractYouTubeId, youtubeThumbnail } from '../lib/youtube';
+
+type MediaItem =
+  | { type: 'video'; videoId: string }
+  | { type: 'image'; src: string };
 
 const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
 
@@ -54,12 +60,40 @@ export default function ListingPage() {
   const { id } = useParams<{ id: string }>();
   const pageUrl = `${SITE_URL}/listing/${id}`;
   const [activeImg, setActiveImg] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   const { data: listing, isLoading, error } = useQuery({
     queryKey: ['listing', id],
     queryFn: () => getListingById(id!),
     enabled: !!id,
   });
+
+  const allImages = listing
+    ? ([listing.coverImage, ...(listing.images || [])].filter(Boolean) as string[])
+    : [];
+  const videoId = listing?.videoUrl ? extractYouTubeId(listing.videoUrl) : null;
+  const mediaItems: MediaItem[] = [
+    ...(videoId ? [{ type: 'video', videoId } as MediaItem] : []),
+    ...allImages.map(src => ({ type: 'image', src } as MediaItem)),
+  ];
+  const currentMedia = mediaItems[activeImg];
+  // Photos occupy this contiguous range of mediaItems; lightbox nav stays inside it.
+  const imageRangeStart = videoId ? 1 : 0;
+  const imageRangeLen = mediaItems.length - imageRangeStart;
+  const stepImage = (dir: 1 | -1) =>
+    setActiveImg(i => imageRangeStart + (((i - imageRangeStart) + dir + imageRangeLen) % imageRangeLen));
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setLightboxOpen(false);
+      if (e.key === 'ArrowLeft') stepImage(-1);
+      if (e.key === 'ArrowRight') stepImage(1);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lightboxOpen]);
 
   if (isLoading) {
     return (
@@ -77,8 +111,6 @@ export default function ListingPage() {
       </div>
     );
   }
-
-  const allImages = [listing.coverImage, ...(listing.images || [])].filter(Boolean) as string[];
 
   const waLink = listing.whatsapp
     ? `https://wa.me/55${listing.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Olá! Tenho interesse no anúncio: ${listing.title}`)}`
@@ -114,57 +146,84 @@ export default function ListingPage() {
           <ArrowLeft className="w-4 h-4" /> Voltar aos anúncios
         </Link>
 
-        {/* Photo gallery */}
-        {allImages.length > 0 && (
+        {/* Media gallery — video (if any) leads, then photos */}
+        {mediaItems.length > 0 && currentMedia && (
           <div className="mb-6 flex flex-col gap-3">
             {/* Main viewer */}
             <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden bg-zinc-100">
-              <img
-                key={activeImg}
-                src={allImages[activeImg]}
-                alt={`${listing.title} — foto ${activeImg + 1}`}
-                className="w-full h-full object-cover"
-              />
+              {currentMedia.type === 'video' ? (
+                <YouTubeFacade videoId={currentMedia.videoId} title={listing.title} className="h-full w-full" />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(true)}
+                  aria-label="Ver foto em tela cheia"
+                  className="group/img block h-full w-full cursor-zoom-in"
+                >
+                  <img
+                    key={activeImg}
+                    src={currentMedia.src}
+                    alt={`${listing.title} — foto ${activeImg + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 transition-opacity group-hover/img:opacity-100">
+                    <Maximize2 className="h-3.5 w-3.5" /> Tela cheia
+                  </span>
+                </button>
+              )}
+
               {listing.status === 'sold' && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                <div className="absolute inset-0 flex items-center justify-center bg-black/50 pointer-events-none">
                   <span className="bg-red-600 text-white text-2xl font-black px-6 py-2 rounded-full uppercase tracking-widest rotate-[-8deg]">
                     VENDIDO
                   </span>
                 </div>
               )}
-              {allImages.length > 1 && (
+
+              {mediaItems.length > 1 && (
                 <>
                   <button
-                    onClick={() => setActiveImg(i => (i - 1 + allImages.length) % allImages.length)}
+                    onClick={() => setActiveImg(i => (i - 1 + mediaItems.length) % mediaItems.length)}
                     className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1.5 transition-colors"
+                    aria-label="Mídia anterior"
                   >
                     <ChevronLeft className="w-5 h-5" />
                   </button>
                   <button
-                    onClick={() => setActiveImg(i => (i + 1) % allImages.length)}
+                    onClick={() => setActiveImg(i => (i + 1) % mediaItems.length)}
                     className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1.5 transition-colors"
+                    aria-label="Próxima mídia"
                   >
                     <ChevronRight className="w-5 h-5" />
                   </button>
                   <span className="absolute bottom-2 right-3 bg-black/50 text-white text-xs px-2 py-0.5 rounded-full">
-                    {activeImg + 1}/{allImages.length}
+                    {activeImg + 1}/{mediaItems.length}
                   </span>
                 </>
               )}
             </div>
 
             {/* Thumbnails */}
-            {allImages.length > 1 && (
+            {mediaItems.length > 1 && (
               <div className="flex gap-2 overflow-x-auto pb-1">
-                {allImages.map((img, i) => (
+                {mediaItems.map((item, i) => (
                   <button
                     key={i}
                     onClick={() => setActiveImg(i)}
-                    className={`shrink-0 w-16 h-12 rounded-md overflow-hidden border-2 transition-colors ${
+                    className={`relative shrink-0 w-16 h-12 rounded-md overflow-hidden border-2 transition-colors ${
                       activeImg === i ? 'border-primary' : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
                   >
-                    <img src={img} alt={`thumb ${i + 1}`} className="w-full h-full object-cover" />
+                    {item.type === 'video' ? (
+                      <>
+                        <img src={youtubeThumbnail(item.videoId, 'mqdefault')} alt="Vídeo" className="w-full h-full object-cover" />
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/20">
+                          <Play className="h-4 w-4 fill-white text-white" />
+                        </span>
+                      </>
+                    ) : (
+                      <img src={item.src} alt={`thumb ${i + 1}`} className="w-full h-full object-cover" />
+                    )}
                   </button>
                 ))}
               </div>
@@ -241,6 +300,51 @@ export default function ListingPage() {
           </div>
         )}
       </div>
+
+      {/* Fullscreen image lightbox */}
+      {lightboxOpen && currentMedia?.type === 'image' && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+          onClick={() => setLightboxOpen(false)}
+        >
+          <button
+            onClick={() => setLightboxOpen(false)}
+            aria-label="Fechar"
+            className="absolute top-4 right-4 z-10 text-white/80 hover:text-white transition-colors"
+          >
+            <X className="h-8 w-8" />
+          </button>
+
+          <img
+            src={currentMedia.src}
+            alt={`${listing.title} — foto ${activeImg + 1}`}
+            className="max-h-full max-w-full object-contain"
+            onClick={e => e.stopPropagation()}
+          />
+
+          {mediaItems.length > 1 && (
+            <>
+              <button
+                onClick={e => { e.stopPropagation(); stepImage(-1); }}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-white/80 hover:text-white transition-colors"
+                aria-label="Foto anterior"
+              >
+                <ChevronLeft className="h-10 w-10" />
+              </button>
+              <button
+                onClick={e => { e.stopPropagation(); stepImage(1); }}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/80 hover:text-white transition-colors"
+                aria-label="Próxima foto"
+              >
+                <ChevronRight className="h-10 w-10" />
+              </button>
+              <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white">
+                {activeImg - imageRangeStart + 1}/{imageRangeLen}
+              </span>
+            </>
+          )}
+        </div>
+      )}
     </>
   );
 }

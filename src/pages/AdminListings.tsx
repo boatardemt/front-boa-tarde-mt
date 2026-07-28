@@ -3,7 +3,8 @@ import { Listing } from '../types';
 import { createListing, updateListing, deleteListing } from '../services/listingService';
 import { useAdminListings, useInvalidateData } from '../lib/store';
 import { uploadImage, uploadImages } from '../lib/uploadImage';
-import { Plus, Edit2, Trash2, X, Save, Upload, ChevronLeft } from 'lucide-react';
+import { extractYouTubeId, youtubeWatchUrl } from '../lib/youtube';
+import { Plus, Edit2, Trash2, X, Save, Upload, ChevronLeft, Youtube } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 interface ListingFormData {
@@ -13,6 +14,7 @@ interface ListingFormData {
   priceOnRequest: boolean;
   coverImage: string;
   images: string[];
+  videoUrl: string;
   whatsapp: string;
   phone: string;
   email: string;
@@ -36,6 +38,7 @@ function getInitialForm(): ListingFormData {
     priceOnRequest: false,
     coverImage: '',
     images: [],
+    videoUrl: '',
     whatsapp: '',
     phone: '',
     email: '',
@@ -76,6 +79,7 @@ export default function AdminListings() {
       priceOnRequest: listing.price === null,
       coverImage: listing.coverImage || '',
       images: listing.images || [],
+      videoUrl: listing.videoUrl || '',
       whatsapp: listing.whatsapp ? maskPhone(listing.whatsapp) : '',
       phone: listing.phone ? maskPhone(listing.phone) : '',
       email: listing.email || '',
@@ -114,6 +118,7 @@ export default function AdminListings() {
     if (formData.phone && !/^\d{8,11}$/.test(formData.phone.replace(/\D/g, ''))) return 'Telefone inválido';
     if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) return 'E-mail inválido';
     if (!formData.whatsapp && !formData.phone && !formData.email) return 'Informe ao menos um contato (WhatsApp, telefone ou e-mail)';
+    if (formData.videoUrl.trim() && !extractYouTubeId(formData.videoUrl.trim())) return 'URL do vídeo do YouTube inválida';
     return null;
   }
 
@@ -123,12 +128,15 @@ export default function AdminListings() {
     if (err) { toast.error(err); return; }
     setIsSubmitting(true);
     try {
+      const trimmedVideoUrl = formData.videoUrl.trim();
+      const videoId = trimmedVideoUrl ? extractYouTubeId(trimmedVideoUrl) : null;
       const payload: Partial<Listing> = {
         title: formData.title,
         description: formData.description,
         price: formData.priceOnRequest ? null : (formData.price ? Number(formData.price) : null),
         coverImage: formData.coverImage || undefined,
         images: formData.images.length > 0 ? formData.images : undefined,
+        videoUrl: videoId ? youtubeWatchUrl(videoId) : undefined,
         whatsapp: formData.whatsapp ? formData.whatsapp.replace(/\D/g, '') : undefined,
         phone: formData.phone ? formData.phone.replace(/\D/g, '') : undefined,
         email: formData.email || undefined,
@@ -417,6 +425,22 @@ export default function AdminListings() {
                 onChange={e => { if (e.target.files?.length) handleExtraImagesUpload(e.target.files); }}
               />
             </div>
+          </div>
+
+          {/* Video */}
+          <div>
+            <label className="block text-sm font-medium text-[#313131] mb-1">Vídeo do YouTube (opcional)</label>
+            <div className="flex items-center gap-2">
+              <Youtube className="w-4 h-4 text-secondary shrink-0" />
+              <input
+                type="url"
+                value={formData.videoUrl}
+                onChange={e => setFormData(prev => ({ ...prev, videoUrl: e.target.value }))}
+                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                placeholder="https://www.youtube.com/watch?v=..."
+              />
+            </div>
+            <p className="text-xs text-secondary mt-1">Se preenchido, o vídeo aparece como a primeira mídia na página do anúncio.</p>
           </div>
 
           {/* Contact */}

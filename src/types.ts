@@ -62,7 +62,8 @@ export interface NormalizedArticle {
   image: string;
   imageCaption: string;
   publishedAt: Date;
-  updatedAt?: Date;
+  updatedAt: Date;
+  tags: string[];
   formattedDate: string;
   readTime: string;
   status: string;
@@ -86,6 +87,7 @@ export interface Listing {
   price: number | null;
   coverImage?: string;
   images?: string[];
+  videoUrl?: string;
   whatsapp?: string;
   phone?: string;
   email?: string;
