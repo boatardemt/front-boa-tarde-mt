@@ -257,7 +257,7 @@ async function articleMeta(request: Request) {
       }
     }
 
-    if (!articleRes.ok) return slugFallback(slug, rawUrl, articleRes.status);
+    if (!articleRes.ok) return slugFallback(slug, rawUrl, reqUrl.origin, articleRes.status);
 
     const json = await articleRes.json();
     const article = json.data ?? json;
@@ -449,7 +449,7 @@ ${dynamicHead}
       },
     });
   } catch {
-    return slugFallback(slug, rawUrl);
+    return slugFallback(slug, rawUrl, reqUrl.origin);
   }
 }
 
@@ -461,29 +461,59 @@ ${dynamicHead}
 // - No apiStatus (timeout/network) or 5xx: transient failure. Serve 503 +
 //   Retry-After so crawlers keep the previously indexed version and re-fetch
 //   later, instead of indexing a stub.
-function slugFallback(slug: string, rawUrl: string, apiStatus?: number): Response {
+async function slugFallback(slug: string, rawUrl: string, origin: string, apiStatus?: number): Promise<Response> {
   const isNotFound = apiStatus === 404 || apiStatus === 410;
   const derivedTitle = isNotFound
     ? 'Notícia não encontrada — Boa Tarde MT'
     : `${titleCaseSlug(slug)} — Boa Tarde MT`;
-  const html = `<!doctype html>
+
+  const dynamicHead = `<title data-ssr="1">${esc(derivedTitle)}</title>
+<meta data-ssr="1" name="description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta data-ssr="1" name="robots" content="noindex, follow"/>
+<meta data-ssr="1" property="og:type" content="article"/>
+<meta data-ssr="1" property="og:site_name" content="Boa Tarde MT"/>
+<meta data-ssr="1" property="og:title" content="${esc(derivedTitle)}"/>
+<meta data-ssr="1" property="og:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta data-ssr="1" property="og:url" content="${esc(rawUrl)}"/>
+<meta data-ssr="1" property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
+<meta data-ssr="1" name="twitter:card" content="summary_large_image"/>
+<meta data-ssr="1" name="twitter:title" content="${esc(derivedTitle)}"/>
+<meta data-ssr="1" name="twitter:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta data-ssr="1" name="twitter:image" content="${esc(DEFAULT_IMAGE)}"/>
+<link data-ssr="1" rel="canonical" href="${esc(rawUrl)}"/>`;
+
+  // Mirrors src/components/NotFoundBlock.tsx exactly (same Tailwind classes,
+  // already compiled into the shipped CSS since that component is part of
+  // the build) so bots and pre-hydration direct hits see the same styled
+  // 404 as a real in-app navigation, instead of a bare unstyled document.
+  const ssrBody = `<div data-ssr="notfound" class="mx-auto max-w-xl py-24 text-center">
+<p class="mb-4 text-7xl font-black text-primary">404</p>
+<h1 class="mb-3 text-2xl font-black leading-tight sm:text-3xl">${esc(isNotFound ? 'Notícia não encontrada' : derivedTitle)}</h1>
+<p class="mb-8 text-secondary">${esc(isNotFound ? 'Essa notícia não existe, foi removida ou o link está incorreto.' : SITE_DESCRIPTION)}</p>
+<div class="flex flex-wrap items-center justify-center gap-3">
+<a href="/" class="inline-flex items-center gap-2 rounded bg-primary px-6 py-3 font-bold text-white transition-all hover:opacity-90 active:scale-95">Voltar à página inicial</a>
+<a href="/all" class="inline-flex items-center gap-2 rounded border border-border px-6 py-3 font-bold text-secondary transition-all hover:border-primary hover:text-primary">Ver todas as notícias</a>
+</div>
+</div>`;
+
+  const shellText = await fetch(`${origin}/index.html`, { signal: AbortSignal.timeout(3000) })
+    .then(r => (r.ok ? r.text() : ''))
+    .catch(() => '');
+
+  const html = shellText
+    ? shellText
+        .replace(/<title>[^<]*<\/title>/i, '')
+        .replace(/<!--[\s\S]*?-->/g, m => (m.includes('Primary meta') ? '' : m))
+        .replace(/<\/head>/i, `${dynamicHead}\n</head>`)
+        .replace(/<div id="root"><\/div>/i, `<div id="root">${ssrBody}</div>`)
+    // Shell fetch failed — bare fail-safe doc so bots at least get correct
+    // status/meta even without the site's CSS.
+    : `<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>${esc(derivedTitle)}</title>
-<meta name="description" content="${esc(SITE_DESCRIPTION)}"/>
-<meta name="robots" content="noindex, follow"/>
-<meta property="og:type" content="article"/>
-<meta property="og:site_name" content="Boa Tarde MT"/>
-<meta property="og:title" content="${esc(derivedTitle)}"/>
-<meta property="og:description" content="${esc(SITE_DESCRIPTION)}"/>
-<meta property="og:url" content="${esc(rawUrl)}"/>
-<meta property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
-<meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="${esc(derivedTitle)}"/>
-<meta name="twitter:description" content="${esc(SITE_DESCRIPTION)}"/>
-<meta name="twitter:image" content="${esc(DEFAULT_IMAGE)}"/>
+${dynamicHead}
 </head>
 <body>
 <h1>${esc(derivedTitle)}</h1>
@@ -491,6 +521,7 @@ function slugFallback(slug: string, rawUrl: string, apiStatus?: number): Respons
 <a href="${esc(SITE_URL)}/">Voltar para Boa Tarde MT</a>
 </body>
 </html>`;
+
   return new Response(html, {
     status: isNotFound ? 404 : 503,
     headers: {
@@ -537,15 +568,15 @@ async function adMeta(request: Request) {
       }).catch(() => null),
     ]);
 
-    if (!listingRes.ok) return adFallback(rawUrl, listingRes.status);
+    if (!listingRes.ok) return adFallback(rawUrl, reqUrl.origin, listingRes.status);
 
     const json = await listingRes.json();
     const listing = json.data ?? json;
-    if (!listing?.title) return adFallback(rawUrl, 404);
+    if (!listing?.title) return adFallback(rawUrl, reqUrl.origin, 404);
     // GetListingHandler serves any status (unlike the filtered public list
     // endpoint) — a draft was never meant to go public, so treat it as
     // not-found here rather than indexing/previewing it.
-    if (listing.status === 'draft') return adFallback(rawUrl, 404);
+    if (listing.status === 'draft') return adFallback(rawUrl, reqUrl.origin, 404);
 
     const priceText = fmtListingPrice(listing.price);
     const rawTitle = `${listing.title} — Anúncio | Boa Tarde MT`;
@@ -635,32 +666,60 @@ ${dynamicHead}
       },
     });
   } catch {
-    return adFallback(rawUrl);
+    return adFallback(rawUrl, reqUrl.origin);
   }
 }
 
 // Fallback when the listing API didn't return the ad (mirrors slugFallback).
-function adFallback(rawUrl: string, apiStatus?: number): Response {
+async function adFallback(rawUrl: string, origin: string, apiStatus?: number): Promise<Response> {
   const isNotFound = apiStatus === 404;
   const title = isNotFound ? 'Anúncio não encontrado — Boa Tarde MT' : SITE_TITLE;
-  const html = `<!doctype html>
+
+  const dynamicHead = `<title data-ssr="1">${esc(title)}</title>
+<meta data-ssr="1" name="description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta data-ssr="1" name="robots" content="noindex, follow"/>
+<meta data-ssr="1" property="og:type" content="website"/>
+<meta data-ssr="1" property="og:site_name" content="Boa Tarde MT"/>
+<meta data-ssr="1" property="og:title" content="${esc(title)}"/>
+<meta data-ssr="1" property="og:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta data-ssr="1" property="og:url" content="${esc(rawUrl)}"/>
+<meta data-ssr="1" property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
+<meta data-ssr="1" name="twitter:card" content="summary_large_image"/>
+<meta data-ssr="1" name="twitter:title" content="${esc(title)}"/>
+<meta data-ssr="1" name="twitter:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta data-ssr="1" name="twitter:image" content="${esc(DEFAULT_IMAGE)}"/>
+<link data-ssr="1" rel="canonical" href="${esc(rawUrl)}"/>`;
+
+  // Mirrors src/components/NotFoundBlock.tsx exactly (same Tailwind classes,
+  // already compiled into the shipped CSS) so bots and pre-hydration direct
+  // hits see the same styled 404 as a real in-app navigation.
+  const ssrBody = `<div data-ssr="notfound" class="mx-auto max-w-xl py-24 text-center">
+<p class="mb-4 text-7xl font-black text-primary">404</p>
+<h1 class="mb-3 text-2xl font-black leading-tight sm:text-3xl">${esc(isNotFound ? 'Anúncio não encontrado' : title)}</h1>
+<p class="mb-8 text-secondary">${esc(isNotFound ? 'Esse anúncio não existe, foi removido ou vendido há muito tempo.' : SITE_DESCRIPTION)}</p>
+<div class="flex flex-wrap items-center justify-center gap-3">
+<a href="/" class="inline-flex items-center gap-2 rounded bg-primary px-6 py-3 font-bold text-white transition-all hover:opacity-90 active:scale-95">Voltar à página inicial</a>
+</div>
+</div>`;
+
+  const shellText = await fetch(`${origin}/index.html`, { signal: AbortSignal.timeout(3000) })
+    .then(r => (r.ok ? r.text() : ''))
+    .catch(() => '');
+
+  const html = shellText
+    ? shellText
+        .replace(/<title>[^<]*<\/title>/i, '')
+        .replace(/<!--[\s\S]*?-->/g, m => (m.includes('Primary meta') ? '' : m))
+        .replace(/<\/head>/i, `${dynamicHead}\n</head>`)
+        .replace(/<div id="root"><\/div>/i, `<div id="root">${ssrBody}</div>`)
+    // Shell fetch failed — bare fail-safe doc so bots at least get correct
+    // status/meta even without the site's CSS.
+    : `<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>${esc(title)}</title>
-<meta name="description" content="${esc(SITE_DESCRIPTION)}"/>
-<meta name="robots" content="noindex, follow"/>
-<meta property="og:type" content="website"/>
-<meta property="og:site_name" content="Boa Tarde MT"/>
-<meta property="og:title" content="${esc(title)}"/>
-<meta property="og:description" content="${esc(SITE_DESCRIPTION)}"/>
-<meta property="og:url" content="${esc(rawUrl)}"/>
-<meta property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
-<meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="${esc(title)}"/>
-<meta name="twitter:description" content="${esc(SITE_DESCRIPTION)}"/>
-<meta name="twitter:image" content="${esc(DEFAULT_IMAGE)}"/>
+${dynamicHead}
 </head>
 <body>
 <h1>${esc(title)}</h1>
@@ -668,6 +727,7 @@ function adFallback(rawUrl: string, apiStatus?: number): Response {
 <a href="${esc(SITE_URL)}/">Voltar para Boa Tarde MT</a>
 </body>
 </html>`;
+
   return new Response(html, {
     status: isNotFound ? 404 : 503,
     headers: {

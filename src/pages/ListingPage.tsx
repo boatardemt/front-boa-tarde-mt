@@ -6,6 +6,7 @@ import { Helmet } from 'react-helmet-async';
 import SEO from '../components/SEO';
 import YouTubeFacade from '../components/YouTubeFacade';
 import ShareButton from '../components/ShareButton';
+import NotFoundBlock from '../components/NotFoundBlock';
 import { Listing } from '../types';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -107,10 +108,15 @@ export default function ListingPage() {
 
   if (error || !listing) {
     return (
-      <div className="max-w-2xl mx-auto py-16 text-center">
-        <p className="text-secondary text-lg mb-4">Anúncio não encontrado.</p>
-        <Link to="/" className="text-primary hover:underline">← Voltar à home</Link>
-      </div>
+      <>
+        {/* Sem este SEO, o Helmet retém o canonical/title da página anterior
+            na navegação SPA — canonical stale apontando pra outra URL. */}
+        <SEO noindex title="Anúncio não encontrado" url={`/listing/${id}`} />
+        <NotFoundBlock
+          title="Anúncio não encontrado"
+          message="Esse anúncio não existe, foi removido ou vendido há muito tempo."
+        />
+      </>
     );
   }
 

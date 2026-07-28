@@ -10,6 +10,7 @@ import { Calendar } from 'lucide-react';
 import ShareButton from '../components/ShareButton';
 import NewsCard from '../components/NewsCard';
 import SEO from '../components/SEO';
+import NotFoundBlock from '../components/NotFoundBlock';
 import { getArticleBySlug } from '../services/articleService';
 import { subscribeToNewsletter } from '../services/newsletterService';
 import { useFeed } from '../hooks/useFeed';
@@ -157,12 +158,17 @@ export default function ArticleDetail() {
 
   if (!article) {
     return (
-      <div className="flex justify-center p-12 text-secondary">
+      <>
         {/* Sem este SEO, o Helmet retém o canonical/title da página anterior
             na navegação SPA — canonical stale apontando pra outra URL. */}
         <SEO noindex title="Notícia não encontrada" url={`/article/${id}`} />
-        Notícia não encontrada.
-      </div>
+        <NotFoundBlock
+          title="Notícia não encontrada"
+          message="Essa notícia não existe, foi removida ou o link está incorreto."
+          secondaryTo="/all"
+          secondaryLabel="Ver todas as notícias"
+        />
+      </>
     );
   }
 

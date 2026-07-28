@@ -735,13 +735,18 @@ ${bodyHtml || (bodyText ? `<p>${escapeXml(bodyText)}</p>` : '')}
         return next();
       }
       const listing = listingResp?.data ?? listingResp;
-      if (!listing || !listing.title) {
-        return next();
-      }
       // GetListingHandler serves any status — a draft was never meant to go
-      // public, so fall through to the SPA (which 404s the same as a missing id).
-      if (listing.status === 'draft') {
-        return next();
+      // public, so treat it the same as a missing id: real 404 + noindex so
+      // crawlers never index it (React still renders the styled "não
+      // encontrado" state on top of it, same as the article route above).
+      if (!listing || !listing.title || listing.status === 'draft') {
+        let shell = await getShell(req.originalUrl);
+        shell = shell.replace(/<\/head>/i, `<meta data-ssr="1" name="robots" content="noindex, follow"/>\n</head>`);
+        res.status(404);
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=60');
+        res.setHeader('X-Robots-Tag', 'noindex');
+        return res.send(shell);
       }
 
       const priceText = fmtListingPrice(listing.price);
