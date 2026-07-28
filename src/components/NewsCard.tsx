@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { imgSrc, imgSrcSet } from '../lib/imgUtils';
 import ShareButton from './ShareButton';
+import ImgWithSkeleton from './ImgWithSkeleton';
 
 export interface NewsCardArticle {
   id: number | string;
@@ -29,7 +30,7 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
       <Link to={`/article/${article.slug || article.id}`} className="group relative block w-full overflow-hidden rounded-lg shadow-sm border border-border">
         <div className="aspect-[16/10] w-full overflow-hidden bg-[#e8e8e8]">
           {article.image ? (
-            <img
+            <ImgWithSkeleton
               src={imgSrc(article.image, 800)}
               srcSet={imgSrcSet(article.image, [400, 800, 1200])}
               sizes="(max-width: 1024px) 100vw, 800px"
@@ -77,7 +78,7 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
       <Link to={`/article/${article.slug || article.id}`} className="group flex items-start gap-3 border-b border-border py-3 transition-colors last:border-0 hover:bg-[#e8e8e8]/50 px-2 rounded-lg">
         {article.image && (
           <div className="w-16 h-16 shrink-0 rounded-md overflow-hidden bg-[#e8e8e8]">
-            <img
+            <ImgWithSkeleton
               src={imgSrc(article.image, 128)}
               alt={article.title}
               width={64}
@@ -104,7 +105,7 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
     <Link to={`/article/${article.slug || article.id}`} className="group flex flex-col h-full overflow-hidden rounded-lg border border-border bg-surface transition-all hover:shadow-md">
       <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-border bg-[#e8e8e8]">
         {article.image ? (
-          <img
+          <ImgWithSkeleton
             src={imgSrc(article.image, 400)}
             srcSet={imgSrcSet(article.image, [200, 320, 480, 640])}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px"

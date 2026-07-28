@@ -7,6 +7,7 @@ import SEO from '../components/SEO';
 import YouTubeFacade from '../components/YouTubeFacade';
 import ShareButton from '../components/ShareButton';
 import NotFoundBlock from '../components/NotFoundBlock';
+import ImgWithSkeleton from '../components/ImgWithSkeleton';
 import { Listing } from '../types';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -168,7 +169,7 @@ export default function ListingPage() {
                   aria-label="Ver foto em tela cheia"
                   className="group/img block h-full w-full cursor-zoom-in"
                 >
-                  <img
+                  <ImgWithSkeleton
                     key={activeImg}
                     src={currentMedia.src}
                     alt={`${listing.title} — foto ${activeImg + 1}`}

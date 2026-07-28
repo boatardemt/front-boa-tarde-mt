@@ -14,6 +14,7 @@ import PodcastSection from '../components/PodcastSection';
 import BannerSlot from '../components/BannerSlot';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import ShareButton from '../components/ShareButton';
+import ImgWithSkeleton from '../components/ImgWithSkeleton';
 
 
 export interface HomeSectionConfig {
@@ -96,7 +97,7 @@ function CrimeSectionBlock({
         >
           <div className="aspect-[16/10] w-full overflow-hidden bg-zinc-300">
             {featured.image ? (
-              <img
+              <ImgWithSkeleton
                 src={imgSrc(featured.image, 600)}
                 srcSet={imgSrcSet(featured.image, [400, 600, 800])}
                 sizes="(max-width: 768px) 100vw, 500px"
@@ -133,7 +134,7 @@ function CrimeSectionBlock({
             >
               {article.image && (
                 <div className="shrink-0 w-16 h-14 rounded overflow-hidden bg-zinc-300">
-                  <img src={imgSrc(article.image, 128)} alt={article.title} loading="lazy" className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
+                  <ImgWithSkeleton src={imgSrc(article.image, 128)} alt={article.title} loading="lazy" className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
                 </div>
               )}
               <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
@@ -223,7 +224,7 @@ function SalesSectionBlock({ title }: { title: string }) {
               >
                 <div className="relative w-full aspect-[4/3] bg-zinc-100 overflow-hidden">
                   {listing.coverImage
-                    ? <img
+                    ? <ImgWithSkeleton
                         src={imgSrc(listing.coverImage, 208)}
                         srcSet={imgSrcSet(listing.coverImage, [208, 320, 416])}
                         sizes="208px"
@@ -722,7 +723,7 @@ export default function Home() {
             </div>
             {latestArticle.image && (
               <div className="w-full overflow-hidden bg-[#e8e8e8] flex-1 min-h-0">
-                <img src={imgSrc(latestArticle.image, 400)} srcSet={imgSrcSet(latestArticle.image, [200, 400, 600])} sizes="(max-width: 1024px) 50vw, 350px" alt={latestArticle.title} width={400} height={300} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <ImgWithSkeleton src={imgSrc(latestArticle.image, 400)} srcSet={imgSrcSet(latestArticle.image, [200, 400, 600])} sizes="(max-width: 1024px) 50vw, 350px" alt={latestArticle.title} width={400} height={300} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
               </div>
             )}
             <div className="px-4 py-4 shrink-0">
@@ -755,7 +756,7 @@ export default function Home() {
               >
                 {article.image ? (
                   <div className="relative aspect-[4/3] overflow-hidden bg-[#e8e8e8]">
-                    <img src={imgSrc(article.image, 200)} srcSet={imgSrcSet(article.image, [128, 200, 320])} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 200px" alt={article.title} width={200} height={150} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                    <ImgWithSkeleton src={imgSrc(article.image, 200)} srcSet={imgSrcSet(article.image, [128, 200, 320])} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 200px" alt={article.title} width={200} height={150} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                     <ShareButton slug={String(article.slug || article.id)} title={article.title} excerpt={article.excerpt} size="sm" className="absolute top-1.5 right-1.5 md:opacity-0 md:group-hover:opacity-100 shadow-md" />
                   </div>
                 ) : (

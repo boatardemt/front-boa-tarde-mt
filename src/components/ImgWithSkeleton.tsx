@@ -1,0 +1,59 @@
+import { useEffect, useState, type ImgHTMLAttributes } from 'react';
+
+interface ImgWithSkeletonProps extends ImgHTMLAttributes<HTMLImageElement> {
+  containerClassName?: string;
+}
+
+// Drop-in <img> replacement: shows the site's standard skeleton (same
+// bg-[#e8e8e8] + animate-pulse used by the page-level loading state) until
+// the image actually loads, then cross-fades it in. Pure CSS transition
+// driven by the native onLoad event — no extra requests, no layout shift
+// (the wrapper fills its container exactly like the <img> would), so LCP/CLS
+// are unaffected. Falls back to a neutral placeholder instead of the
+// browser's broken-image icon on error.
+export default function ImgWithSkeleton({
+  className = '',
+  containerClassName = '',
+  onLoad,
+  onError,
+  src,
+  alt,
+  ...rest
+}: ImgWithSkeletonProps) {
+  const [state, setState] = useState<'loading' | 'loaded' | 'error'>('loading');
+
+  // Swapping src (e.g. gallery thumbnail click) should replay the
+  // skeleton/fade-in instead of freezing on the previous image's state.
+  useEffect(() => {
+    setState('loading');
+  }, [src]);
+
+  if (state === 'error') {
+    return (
+      <div className={`flex h-full w-full items-center justify-center bg-[#e8e8e8] text-secondary ${containerClassName}`}>
+        <span className="text-[11px] font-medium">Imagem indisponível</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`relative h-full w-full overflow-hidden ${containerClassName}`}>
+      {state === 'loading' && <div className="absolute inset-0 animate-pulse bg-[#e8e8e8]" />}
+      {/* Opacity fade lives on this wrapper, not the <img>, so a caller's own
+          hover/scale transition classes on the <img> (transition-transform)
+          never collide with this component's transition-opacity — Tailwind
+          utilities that both set `transition-property` on the same element
+          would otherwise fight for it. */}
+      <div className={`h-full w-full transition-opacity duration-300 ease-out ${state === 'loaded' ? 'opacity-100' : 'opacity-0'}`}>
+        <img
+          {...rest}
+          src={src}
+          alt={alt}
+          className={className}
+          onLoad={e => { setState('loaded'); onLoad?.(e); }}
+          onError={e => { setState('error'); onError?.(e); }}
+        />
+      </div>
+    </div>
+  );
+}
