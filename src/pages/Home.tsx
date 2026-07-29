@@ -10,7 +10,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useQuery, useQueries } from '@tanstack/react-query';
 import { useConfig } from '../lib/configService';
 import { listArticles } from '../services/articleService';
-import PodcastSection from '../components/PodcastSection';
+import PodcastSection, { PodcastSectionSkeleton } from '../components/PodcastSection';
 import BannerSlot from '../components/BannerSlot';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import ShareButton from '../components/ShareButton';
@@ -571,15 +571,15 @@ export default function Home() {
             ))}
           </div>
         </section>
-        {/* PodcastSection doesn't depend on `feed` — it has its own
-            independent useConfig()/useQuery calls and already manages its
-            own loading skeleton. Rendering the real component here (instead
-            of a hand-copied markup mirror) was the actual CLS bug: the two
-            skeletons had to match pixel-for-pixel and had drifted apart,
-            causing the single largest layout shift on the page (mobile
-            Lighthouse: 0.339 of 0.348 total CLS). One implementation now,
-            used consistently, can't drift. */}
-        <PodcastSection />
+        {/* Mounting the real <PodcastSection/> here (instead of a skeleton)
+            was tried and reverted — on throttled mobile it starts its own
+            useConfig()/useQuery fetches earlier, overlapping worse with the
+            rest of the page's loading and nearly doubling CLS (0.348→0.607
+            measured). The shared skeleton below keeps the original timing
+            (PodcastSection mounts for real only once `feed` resolves) while
+            still eliminating the drift between two separate hand-copied
+            implementations, which was the original bug. */}
+        <PodcastSectionSkeleton />
         {/* Carousels (below the fold — approximate) */}
         {[1, 2, 3, 4, 5].map(i => (
           <div key={i} className="flex flex-col gap-4">

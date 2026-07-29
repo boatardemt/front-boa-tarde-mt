@@ -37,6 +37,32 @@ function InstagramSkeleton() {
   );
 }
 
+// Exported so Home's own page-level loading skeleton (shown before this
+// component even mounts, while `feed` is still in flight) can reuse the
+// exact same markup instead of a hand-copied duplicate. Two independent
+// implementations of "what this looks like while loading" drift out of
+// pixel-parity over time — that drift was itself the largest CLS
+// contributor measured on the homepage.
+export function PodcastSectionSkeleton() {
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex items-center gap-2 border-b border-border pb-2">
+        <div className="w-2 h-2 rounded-full bg-red-600" />
+        <div className="h-7 w-48 rounded bg-[#e8e8e8] animate-pulse" />
+      </div>
+      <div className="flex flex-col lg:flex-row gap-4">
+        <div className="w-full lg:w-3/4">
+          <div className="aspect-video w-full rounded-xl bg-[#e8e8e8] animate-pulse" />
+          <div className="mt-2 min-h-[1.25rem]" />
+        </div>
+        <div className="w-full lg:w-1/4">
+          <InstagramSkeleton />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function PodcastSection() {
   const { data: rawConfig, isLoading: loadingConfig } = useConfig();
   const config = rawConfig ? {
@@ -62,26 +88,10 @@ export default function PodcastSection() {
   // box a constant aspect-video — no CLS from a late iframe injection.
   const [playing, setPlaying] = useState(false);
 
-  // Config still loading — render a skeleton that mirrors the loaded layout's
-  // height exactly (aspect-video video + full Instagram card) so nothing shifts.
+  // Config still loading — render the shared skeleton (see
+  // PodcastSectionSkeleton above) so nothing shifts once it resolves.
   if (loadingConfig) {
-    return (
-      <section className="flex flex-col gap-4">
-        <div className="flex items-center gap-2 border-b border-border pb-2">
-          <div className="w-2 h-2 rounded-full bg-red-600" />
-          <div className="h-7 w-48 rounded bg-[#e8e8e8] animate-pulse" />
-        </div>
-        <div className="flex flex-col lg:flex-row gap-4">
-          <div className="w-full lg:w-3/4">
-            <div className="aspect-video w-full rounded-xl bg-[#e8e8e8] animate-pulse" />
-            <div className="mt-2 min-h-[1.25rem]" />
-          </div>
-          <div className="w-full lg:w-1/4">
-            <InstagramSkeleton />
-          </div>
-        </div>
-      </section>
-    );
+    return <PodcastSectionSkeleton />;
   }
 
   // Config loaded but nothing configured
