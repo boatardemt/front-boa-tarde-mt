@@ -743,7 +743,28 @@ export default function Home() {
           <HeroCarousel items={heroItems} renderAuthor={renderAuthor} isMobile={isMobile} />
         </div>
 
-        {!isMobile && latestArticle && (
+        {/* poolArticles is a separate query from useFeed()'s `feed` — the page
+            already left its top-level loading state once `feed` resolves, so
+            without this reserved skeleton this card pops in from nothing the
+            moment poolArticles finishes, which was the single biggest CLS
+            contributor on this page (grid `stretch` matches its height to
+            HeroCarousel automatically, so no fixed height is needed here). */}
+        {!isMobile && poolLoading && (
+          <div className="rounded-2xl border border-border bg-surface overflow-hidden h-full animate-pulse">
+            <div className="flex items-center gap-2 px-4 pt-4 pb-3">
+              <div className="h-2 w-2 rounded-full bg-[#e8e8e8]" />
+              <div className="h-2.5 w-24 rounded bg-[#e8e8e8]" />
+            </div>
+            <div className="w-full flex-1 min-h-0 bg-[#e8e8e8]" style={{ minHeight: 160 }} />
+            <div className="px-4 py-4 flex flex-col gap-2">
+              <div className="h-2 w-16 rounded bg-[#e8e8e8]" />
+              <div className="h-4 w-full rounded bg-[#e8e8e8]" />
+              <div className="h-4 w-2/3 rounded bg-[#e8e8e8]" />
+            </div>
+          </div>
+        )}
+
+        {!isMobile && !poolLoading && latestArticle && (
           <Link
             to={`/article/${latestArticle.slug || latestArticle.id}`}
             className="group flex flex-col bg-surface rounded-2xl border border-border overflow-hidden hover:border-primary transition-colors h-full"

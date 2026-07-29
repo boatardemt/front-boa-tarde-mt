@@ -1,4 +1,4 @@
-import { useEffect, useState, type ImgHTMLAttributes } from 'react';
+import { useEffect, useRef, useState, type ImgHTMLAttributes } from 'react';
 
 interface ImgWithSkeletonProps extends ImgHTMLAttributes<HTMLImageElement> {
   containerClassName?: string;
@@ -21,11 +21,21 @@ export default function ImgWithSkeleton({
   ...rest
 }: ImgWithSkeletonProps) {
   const [state, setState] = useState<'loading' | 'loaded' | 'error'>('loading');
+  const imgRef = useRef<HTMLImageElement>(null);
 
   // Swapping src (e.g. gallery thumbnail click) should replay the
-  // skeleton/fade-in instead of freezing on the previous image's state.
+  // skeleton/fade-in instead of freezing on the previous image's state —
+  // *unless* the browser already has this exact image decoded (bfcache /
+  // back-forward navigation to a page you've visited before, or a cached
+  // image that finishes loading before this effect runs). In that race,
+  // the native `load` event has already fired or never will again, so
+  // blindly resetting to 'loading' here leaves the skeleton stuck forever.
   useEffect(() => {
-    setState('loading');
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      setState('loaded');
+    } else {
+      setState('loading');
+    }
   }, [src]);
 
   if (state === 'error') {
@@ -47,6 +57,7 @@ export default function ImgWithSkeleton({
       <div className={`h-full w-full transition-opacity duration-300 ease-out ${state === 'loaded' ? 'opacity-100' : 'opacity-0'}`}>
         <img
           {...rest}
+          ref={imgRef}
           src={src}
           alt={alt}
           className={`outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 ${className}`}
