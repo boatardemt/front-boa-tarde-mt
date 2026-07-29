@@ -18,15 +18,27 @@ async function fetchClima() {
   const res = await fetch(
     'https://api.open-meteo.com/v1/forecast?latitude=-15.5989&longitude=-56.0949&current=temperature_2m,weathercode,relativehumidity_2m&timezone=America%2FCuiaba'
   );
+  if (!res.ok) throw new Error('fetch failed');
   return res.json();
 }
 
 export default function ClimaWidget() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['clima'],
     queryFn: fetchClima,
     staleTime: 10 * 60 * 1000,
+    retry: 1,
   });
+
+  // isError (not just !data) so a genuine fetch failure shows a distinct
+  // message instead of pulsing the loading skeleton forever — indistinguishable
+  // from "still loading" otherwise.
+  if (isError) return (
+    <div className="border-t-2 border-primary pt-3">
+      <h2 className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-2.5">Tempo agora</h2>
+      <p className="text-xs text-secondary">Não foi possível carregar o clima agora.</p>
+    </div>
+  );
 
   if (isLoading || !data?.current) return (
     <div className="border-t-2 border-primary pt-3">
@@ -47,7 +59,7 @@ export default function ClimaWidget() {
 
   return (
     <div className="border-t-2 border-primary pt-3">
-      <p className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-2.5">Tempo agora</p>
+      <h2 className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-2.5">Tempo agora</h2>
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-baseline gap-1">

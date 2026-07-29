@@ -55,12 +55,17 @@ export default function NewsCarousel({ title, articles, viewAllLink, viewAllText
         ) : null}
       </div>
 
-      <div className="relative group">
+      {/* Named group: NewsCard below has its own unnamed `group` for the
+          per-card image zoom. A plain `group` here would leak — Tailwind's
+          `.group:hover .group-hover:x` matches ANY group-hover descendant of
+          ANY hovered ancestor group, not just the nearest one, so hovering
+          one card would zoom every card's image in the row. */}
+      <div className="relative group/carousel">
         {/* Left arrow */}
         <button
           onClick={scrollLeft}
           aria-label="Rolar para esquerda"
-          className="absolute left-2 top-[90px] -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-secondary transition-all opacity-0 group-hover:opacity-100 hover:bg-primary hover:border-transparent hover:text-white"
+          className="absolute left-2 top-[90px] -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md text-secondary transition-colors opacity-0 group-hover/carousel:opacity-100 hover:bg-primary hover:text-white active:scale-[0.96]"
         >
           <ChevronLeft className="h-6 w-6" />
         </button>
@@ -81,7 +86,7 @@ export default function NewsCarousel({ title, articles, viewAllLink, viewAllText
         <button
           onClick={scrollRight}
           aria-label="Rolar para direita"
-          className="absolute right-2 top-[90px] -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-secondary transition-all opacity-0 group-hover:opacity-100 hover:bg-primary hover:border-transparent hover:text-white"
+          className="absolute right-2 top-[90px] -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md text-secondary transition-colors opacity-0 group-hover/carousel:opacity-100 hover:bg-primary hover:text-white active:scale-[0.96]"
         >
           <ChevronRight className="h-6 w-6" />
         </button>

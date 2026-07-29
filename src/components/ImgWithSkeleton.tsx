@@ -49,7 +49,7 @@ export default function ImgWithSkeleton({
           {...rest}
           src={src}
           alt={alt}
-          className={className}
+          className={`outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 ${className}`}
           onLoad={e => { setState('loaded'); onLoad?.(e); }}
           onError={e => { setState('error'); onError?.(e); }}
         />

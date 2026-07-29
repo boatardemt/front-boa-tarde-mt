@@ -102,7 +102,7 @@ export default function NewsCard({ article, variant = 'standard' }: NewsCardProp
   }
 
   return (
-    <Link to={`/article/${article.slug || article.id}`} className="group flex flex-col h-full overflow-hidden rounded-lg border border-border bg-surface transition-all hover:shadow-md">
+    <Link to={`/article/${article.slug || article.id}`} className="group flex flex-col h-full overflow-hidden rounded-lg border border-border bg-surface transition-shadow hover:shadow-md">
       <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-border bg-[#e8e8e8]">
         {article.image ? (
           <ImgWithSkeleton

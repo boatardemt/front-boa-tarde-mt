@@ -5,7 +5,7 @@ import { imgSrc, imgSrcSet } from '../lib/imgUtils';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
 import NewsCarousel from '../components/NewsCarousel';
-import { Calendar, ChevronLeft, ChevronRight, Play } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Play, Pause } from 'lucide-react';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useQuery, useQueries } from '@tanstack/react-query';
 import { useConfig } from '../lib/configService';
@@ -78,7 +78,7 @@ function CrimeSectionBlock({
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600" />
           </span>
-          <span className="text-[11px] font-black uppercase tracking-[0.2em] text-red-700 truncate">{title}</span>
+          <h2 className="text-[11px] font-black uppercase tracking-[0.2em] text-red-700 truncate">{title}</h2>
         </div>
         <Link
           to={`/category/${categorySlug}`}
@@ -106,7 +106,7 @@ function CrimeSectionBlock({
                 height={500}
                 loading="lazy"
                 decoding="async"
-                className="h-full w-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
+                className="h-full w-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-[opacity,transform] duration-500"
               />
             ) : (
               <div className="h-full w-full flex items-center justify-center text-zinc-400 text-sm">Sem imagem</div>
@@ -197,7 +197,7 @@ function SalesSectionBlock({ title }: { title: string }) {
       </div>
 
       <div className="relative group">
-        <button onClick={scrollLeft} className="absolute left-2 top-[84px] -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-secondary transition-all opacity-0 group-hover:opacity-100 hover:bg-primary hover:border-transparent hover:text-white">
+        <button onClick={scrollLeft} aria-label="Rolar para esquerda" className="absolute left-2 top-[84px] -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md text-secondary transition-colors opacity-0 group-hover:opacity-100 hover:bg-primary hover:text-white active:scale-[0.96]">
           <ChevronLeft className="h-6 w-6" />
         </button>
 
@@ -281,7 +281,7 @@ function SalesSectionBlock({ title }: { title: string }) {
           })}
         </div>
 
-        <button onClick={scrollRight} className="absolute right-2 top-[84px] -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md border border-border text-secondary transition-all opacity-0 group-hover:opacity-100 hover:bg-primary hover:border-transparent hover:text-white">
+        <button onClick={scrollRight} aria-label="Rolar para direita" className="absolute right-2 top-[84px] -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md text-secondary transition-colors opacity-0 group-hover:opacity-100 hover:bg-primary hover:text-white active:scale-[0.96]">
           <ChevronRight className="h-6 w-6" />
         </button>
       </div>
@@ -344,7 +344,7 @@ function SectionCarousel({
       title={title}
       articles={allItems.map(formatArticle)}
       viewAllLink={!links ? `/category/${section.category1}` : undefined}
-      viewAllText="Ver tudo →"
+      viewAllText={!links ? `Ver tudo em ${getSectionTitle(section.category1)} →` : undefined}
       viewAllLinks={links}
     />
   );
@@ -357,15 +357,39 @@ function HeroCarousel({ items, renderAuthor, isMobile }: {
   isMobile: boolean;
 }) {
   const [current, setCurrent] = useState(0);
+  // Softens the hard image/title cut on every arrow click and 6s auto-rotate:
+  // drop opacity right as `current` changes, then release it next frame so
+  // the swapped-in content fades back in instead of snapping.
+  const [revealed, setRevealed] = useState(true);
+  // User-controlled pause, independent of the OS-level reduced-motion signal.
+  const [paused, setPaused] = useState(false);
+  // Content still changing under a `prefers-reduced-motion` user is exactly
+  // the kind of non-essential auto-motion that preference exists to stop —
+  // matchMedia isn't available during SSR, so this starts false there and
+  // syncs once the client mounts.
+  const [reducedMotion, setReducedMotion] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReducedMotion(mq.matches);
+    const onChange = () => setReducedMotion(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   const prev = useCallback(() => setCurrent(i => (i - 1 + items.length) % items.length), [items.length]);
   const next = useCallback(() => setCurrent(i => (i + 1) % items.length), [items.length]);
 
   useEffect(() => {
-    if (items.length <= 1) return;
+    if (items.length <= 1 || paused || reducedMotion) return;
     const t = setInterval(next, 6000);
     return () => clearInterval(t);
-  }, [next, items.length]);
+  }, [next, items.length, paused, reducedMotion]);
+
+  useEffect(() => {
+    setRevealed(false);
+    const raf = requestAnimationFrame(() => setRevealed(true));
+    return () => cancelAnimationFrame(raf);
+  }, [current]);
 
   if (items.length === 0) return null;
 
@@ -375,7 +399,7 @@ function HeroCarousel({ items, renderAuthor, isMobile }: {
     <div className="flex flex-col gap-4">
       {/* Image + overlay */}
       <div className="relative group overflow-hidden rounded-xl border border-border shadow-sm">
-        <Link to={`/article/${article.slug || article.id}`} className="block">
+        <Link to={`/article/${article.slug || article.id}`} className={`block transition-opacity duration-300 ease-out ${revealed ? 'opacity-100' : 'opacity-0'}`}>
           <div className="aspect-[16/9] sm:aspect-[16/9] lg:aspect-[16/10] w-full overflow-hidden bg-[#e8e8e8]">
             {article.image ? (
               <img
@@ -386,7 +410,7 @@ function HeroCarousel({ items, renderAuthor, isMobile }: {
                 width={1280}
                 height={720}
                 decoding="async"
-                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                className="h-full w-full object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 transition-transform duration-700 group-hover:scale-105"
                 fetchPriority="high"
                 loading="eager"
               />
@@ -412,14 +436,14 @@ function HeroCarousel({ items, renderAuthor, isMobile }: {
           <>
             <button
               onClick={e => { e.preventDefault(); prev(); }}
-              className="absolute left-2 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center h-9 w-9 rounded-full bg-black/50 text-white hover:bg-black/70 transition-all backdrop-blur-sm"
+              className="absolute left-2 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center h-9 w-9 rounded-full bg-black/50 text-white hover:bg-black/70 transition-colors backdrop-blur-sm active:scale-[0.96]"
               aria-label="Anterior"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
             <button
               onClick={e => { e.preventDefault(); next(); }}
-              className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center h-9 w-9 rounded-full bg-black/50 text-white hover:bg-black/70 transition-all backdrop-blur-sm"
+              className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center h-9 w-9 rounded-full bg-black/50 text-white hover:bg-black/70 transition-colors backdrop-blur-sm active:scale-[0.96]"
               aria-label="Próximo"
             >
               <ChevronRight className="h-5 w-5" />
@@ -427,9 +451,19 @@ function HeroCarousel({ items, renderAuthor, isMobile }: {
           </>
         )}
 
-        {/* Dots */}
+        {/* Dots + pause toggle */}
         {items.length > 1 && (
           <div className="absolute top-3 right-3 z-10 flex gap-1.5 items-center">
+            {!reducedMotion && (
+              <button
+                onClick={e => { e.preventDefault(); setPaused(p => !p); }}
+                className="h-8 w-8 flex items-center justify-center text-white/80 hover:text-white transition-colors active:scale-[0.96]"
+                aria-label={paused ? 'Retomar rotação automática' : 'Pausar rotação automática'}
+                aria-pressed={paused}
+              >
+                {paused ? <Play className="h-3.5 w-3.5 fill-white ml-0.5" /> : <Pause className="h-3.5 w-3.5 fill-white" />}
+              </button>
+            )}
             {items.map((_, i) => (
               <button
                 key={i}
@@ -437,7 +471,7 @@ function HeroCarousel({ items, renderAuthor, isMobile }: {
                 className="h-8 w-8 flex items-center justify-center"
                 aria-label={`Slide ${i + 1}`}
               >
-                <span className={`block rounded-full transition-all ${i === current ? 'h-1.5 w-5 bg-white' : 'h-1.5 w-1.5 bg-white/50'}`} />
+                <span className={`block rounded-full transition-[width,background-color] ${i === current ? 'h-1.5 w-5 bg-white' : 'h-1.5 w-1.5 bg-white/50'}`} />
               </button>
             ))}
           </div>
@@ -445,7 +479,7 @@ function HeroCarousel({ items, renderAuthor, isMobile }: {
       </div>
 
       {/* Excerpt + author below image */}
-      <div className="flex flex-col gap-3 px-1">
+      <div className={`flex flex-col gap-3 px-1 transition-opacity duration-300 ease-out ${revealed ? 'opacity-100' : 'opacity-0'}`}>
         <p className="text-base leading-relaxed text-secondary font-medium line-clamp-2 hidden sm:block">
           {article.excerpt}
         </p>

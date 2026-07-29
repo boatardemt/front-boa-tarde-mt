@@ -42,6 +42,7 @@ export default function ArticleDetail() {
   })();
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [subscribing, setSubscribing] = useState(false);
+  const [newsletterError, setNewsletterError] = useState('');
 
   const { data: apiArticle, isLoading, error } = useQuery({
     queryKey: ['article', id],
@@ -175,9 +176,10 @@ export default function ArticleDetail() {
   const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isValidEmail(newsletterEmail)) {
-      toast.error('Email inválido');
+      setNewsletterError('Digite um e-mail válido, ex: nome@email.com');
       return;
     }
+    setNewsletterError('');
 
     setSubscribing(true);
     try {
@@ -185,7 +187,7 @@ export default function ArticleDetail() {
       toast.success('Inscrito com sucesso na newsletter!');
       setNewsletterEmail('');
     } catch (err: any) {
-      toast.error('Erro ao inscrever. Tente novamente.');
+      setNewsletterError('Não foi possível inscrever. Tente novamente.');
     } finally {
       setSubscribing(false);
     }
@@ -264,15 +266,24 @@ export default function ArticleDetail() {
 
   return (
     <div className="flex flex-col gap-12 lg:flex-row overflow-hidden">
-      {scrolled && (
+      {/* Always mounted so the fade+slide can play on both directions — a
+          conditional `{scrolled && <ShareButton/>}` hard-unmounts the node,
+          which skips any exit transition. The transition lives on this
+          wrapper (not ShareButton's own className) so it doesn't collide
+          with the button's own internal `transition-colors`. */}
+      <div
+        className={`fixed bottom-20 right-4 z-50 transition-[opacity,transform] duration-200 ease-out ${
+          scrolled ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
+        }`}
+      >
         <ShareButton
           url={articleUrl}
           title={article.title}
           excerpt={article.excerpt}
           size="lg"
-          className="fixed bottom-20 right-4 z-50 shadow-xl"
+          className="shadow-xl"
         />
-      )}
+      </div>
       <SEO
         title={article.title}
         description={article.excerpt}
@@ -377,27 +388,37 @@ export default function ArticleDetail() {
           <article ref={contentRef} className="article-content" />
         </div>
 
-        {/* Newsletter mobile — aparece apenas abaixo de xl onde o aside fica oculto */}
-        {newsletterEnabled && <div className="xl:hidden mt-10 rounded-xl border border-border bg-surface p-5">
-          <p className="text-xs font-black uppercase tracking-widest text-primary mb-1">Newsletter</p>
+        {/* Newsletter mobile — aparece apenas abaixo de lg onde o aside fica oculto */}
+        {newsletterEnabled && <div className="lg:hidden mt-10 rounded-xl border border-border bg-surface p-5">
+          <h2 className="text-xs font-black uppercase tracking-widest text-primary mb-1">Newsletter</h2>
           <p className="text-xs text-secondary mb-3">Receba as principais notícias no seu e-mail.</p>
-          <form onSubmit={handleNewsletterSubmit} className="flex gap-2">
-            <input
-              type="email"
-              value={newsletterEmail}
-              onChange={e => setNewsletterEmail(e.target.value)}
-              placeholder="Seu e-mail"
-              required
-              disabled={subscribing}
-              className="flex-1 h-9 rounded-md border border-border bg-background px-3 text-xs focus:border-primary focus:outline-none transition-all disabled:opacity-50"
-            />
-            <button
-              type="submit"
-              disabled={subscribing || !newsletterEmail}
-              className="h-9 rounded-md bg-primary px-4 text-xs font-bold text-white hover:bg-primary-light transition-all disabled:opacity-50"
-            >
-              {subscribing ? '...' : 'Assinar'}
-            </button>
+          <form onSubmit={handleNewsletterSubmit} noValidate>
+            <label htmlFor="newsletter-email-mobile" className="sr-only">Seu e-mail</label>
+            <div className="flex gap-2">
+              <input
+                id="newsletter-email-mobile"
+                type="email"
+                autoComplete="email"
+                value={newsletterEmail}
+                onChange={e => { setNewsletterEmail(e.target.value); setNewsletterError(''); }}
+                placeholder="nome@email.com"
+                required
+                disabled={subscribing}
+                aria-invalid={newsletterError ? 'true' : undefined}
+                aria-describedby={newsletterError ? 'newsletter-error-mobile' : undefined}
+                className="flex-1 h-9 rounded-md border border-border bg-background px-3 text-base sm:text-sm focus:border-primary focus:outline-none transition-colors disabled:opacity-50"
+              />
+              <button
+                type="submit"
+                disabled={subscribing || !newsletterEmail}
+                className="h-9 rounded-md bg-primary px-4 text-xs font-bold text-white hover:bg-primary-light transition-colors disabled:opacity-50"
+              >
+                {subscribing ? '...' : 'Assinar'}
+              </button>
+            </div>
+            {newsletterError && (
+              <p id="newsletter-error-mobile" className="mt-1.5 text-[11px] text-red-600">{newsletterError}</p>
+            )}
           </form>
           <p className="text-[10px] text-secondary mt-2 leading-snug">
             Serviço para maiores de 18 anos. Ao assinar, você concorda com nossa{' '}
@@ -430,10 +451,10 @@ export default function ArticleDetail() {
 
         {relatedArticles.length > 0 && (
           <section className="mt-12 border-t border-border pt-8">
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-black uppercase tracking-widest">
+            <h2 className="mb-4 flex items-center gap-2 text-sm font-black uppercase tracking-widest">
               <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
               Leia também
-            </h3>
+            </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {relatedArticles.map((related) => (
                 <NewsCard
@@ -458,28 +479,38 @@ export default function ArticleDetail() {
         )}
       </main>
 
-      <aside className="sticky top-24 h-fit shrink-0 xl:w-56 hidden xl:flex flex-col gap-6">
+      <aside className="sticky top-24 h-fit shrink-0 lg:w-52 hidden lg:flex flex-col gap-6">
         {newsletterEnabled && (
           <section className="rounded-lg border border-border bg-surface p-4">
-            <p className="text-[9px] font-black uppercase tracking-widest text-primary mb-1">Newsletter</p>
+            <h2 className="text-[9px] font-black uppercase tracking-widest text-primary mb-1">Newsletter</h2>
             <p className="mb-3 text-xs text-secondary leading-relaxed">Receba as notícias no seu e-mail.</p>
-            <form onSubmit={handleNewsletterSubmit} className="flex flex-col gap-2">
-              <input
-                type="email"
-                value={newsletterEmail}
-                onChange={(e) => setNewsletterEmail(e.target.value)}
-                placeholder="Seu e-mail"
-                required
-                disabled={subscribing}
-                className="h-9 rounded-md border border-border bg-background px-3 text-xs focus:border-primary focus:outline-none transition-all disabled:opacity-50"
-              />
-              <button
-                type="submit"
-                disabled={subscribing || !newsletterEmail}
-                className="h-9 rounded-md bg-primary text-xs font-bold text-white transition-all hover:bg-primary-light disabled:opacity-50"
-              >
-                {subscribing ? 'Inscrevendo...' : 'Assinar'}
-              </button>
+            <form onSubmit={handleNewsletterSubmit} noValidate>
+              <label htmlFor="newsletter-email-aside" className="sr-only">Seu e-mail</label>
+              <div className="flex flex-col gap-2">
+                <input
+                  id="newsletter-email-aside"
+                  type="email"
+                  autoComplete="email"
+                  value={newsletterEmail}
+                  onChange={(e) => { setNewsletterEmail(e.target.value); setNewsletterError(''); }}
+                  placeholder="nome@email.com"
+                  required
+                  disabled={subscribing}
+                  aria-invalid={newsletterError ? 'true' : undefined}
+                  aria-describedby={newsletterError ? 'newsletter-error-aside' : undefined}
+                  className="h-9 rounded-md border border-border bg-background px-3 text-base sm:text-sm focus:border-primary focus:outline-none transition-colors disabled:opacity-50"
+                />
+                <button
+                  type="submit"
+                  disabled={subscribing || !newsletterEmail}
+                  className="h-9 rounded-md bg-primary text-xs font-bold text-white transition-colors hover:bg-primary-light disabled:opacity-50"
+                >
+                  {subscribing ? 'Inscrevendo...' : 'Assinar'}
+                </button>
+              </div>
+              {newsletterError && (
+                <p id="newsletter-error-aside" className="mt-1.5 text-[11px] text-red-600">{newsletterError}</p>
+              )}
             </form>
             <p className="text-[10px] text-secondary mt-2 leading-snug">
               Serviço para maiores de 18 anos. Ao assinar, você concorda com nossa{' '}
@@ -491,9 +522,9 @@ export default function ArticleDetail() {
 
         {relatedArticles.length > 0 && (
           <section>
-            <h3 className="mb-3 flex items-center gap-2 border-b border-border pb-2 text-sm font-black uppercase tracking-widest">
-              Mais Lidos
-            </h3>
+            <h2 className="mb-3 flex items-center gap-2 border-b border-border pb-2 text-sm font-black uppercase tracking-widest">
+              Mais lidas
+            </h2>
             <div className="flex flex-col gap-4">
               {relatedArticles.map((related) => (
                 <NewsCard

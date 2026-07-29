@@ -121,9 +121,10 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
         const pts = getStat(entry.stats, 'points');
 
         let posColor: string | undefined;
-        if (pos <= comp.clSpots) posColor = '#22c55e';
-        else if (pos <= comp.clSpots + comp.elSpots) posColor = '#f97316';
-        else if (total - pos < comp.relSpots) posColor = '#ef4444';
+        let zoneLabel: string | undefined;
+        if (pos <= comp.clSpots) { posColor = '#22c55e'; zoneLabel = 'Libertadores/Champions'; }
+        else if (pos <= comp.clSpots + comp.elSpots) { posColor = '#f97316'; zoneLabel = 'Sul-Americana/Europa'; }
+        else if (total - pos < comp.relSpots) { posColor = '#ef4444'; zoneLabel = 'Rebaixamento'; }
 
         return (
           <div
@@ -138,8 +139,12 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
               <span
                 className="inline-block w-2 h-2 rounded-full shrink-0"
                 style={{ backgroundColor: posColor ?? '#d1d5db' }}
+                aria-hidden="true"
               />
-              <span className="text-[11px] font-semibold text-[#313131] truncate">{entry.team.displayName}</span>
+              <span className="text-[11px] font-semibold text-[#313131] truncate">
+                {entry.team.displayName}
+                {zoneLabel && <span className="sr-only"> — {zoneLabel}</span>}
+              </span>
             </div>
             <span className="text-[10px] text-secondary text-center tabular-nums">{gp}</span>
             <span className="text-[10px] text-secondary text-center tabular-nums">{gd}</span>
@@ -149,6 +154,31 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
       })}
       </div>
 
+      {/* Legend — the dot/number colors above are otherwise the only cue for
+          qualification zones, which fails for colorblind users and anyone
+          unfamiliar with the convention. */}
+      {(comp.clSpots > 0 || comp.elSpots > 0 || comp.relSpots > 0) && (
+        <div className="flex flex-wrap gap-x-3 gap-y-1 px-3 py-2 border-t border-border text-[9px] text-secondary">
+          {comp.clSpots > 0 && (
+            <span className="flex items-center gap-1">
+              <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#22c55e' }} aria-hidden="true" />
+              Libertadores/Champions
+            </span>
+          )}
+          {comp.elSpots > 0 && (
+            <span className="flex items-center gap-1">
+              <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#f97316' }} aria-hidden="true" />
+              Sul-Americana/Europa
+            </span>
+          )}
+          {comp.relSpots > 0 && (
+            <span className="flex items-center gap-1">
+              <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#ef4444' }} aria-hidden="true" />
+              Rebaixamento
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

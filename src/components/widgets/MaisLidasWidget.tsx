@@ -13,14 +13,24 @@ async function fetchPopular() {
 }
 
 export default function MaisLidasWidget() {
-  const { data: top5 = [] } = useQuery({
+  const { data: top5 = [], isLoading, isError } = useQuery({
     queryKey: ['articles-popular'],
     queryFn: fetchPopular,
     staleTime: 5 * 60 * 1000,
     retry: 1,
   });
 
-  if (top5.length === 0) return (
+  // isError shows a distinct message instead of falling into the same
+  // "empty" branch as loading — otherwise a genuine fetch failure pulses
+  // the skeleton forever, indistinguishable from "still loading".
+  if (isError) return (
+    <div className="border-t-2 border-primary pt-3">
+      <h2 className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-3">Mais lidas</h2>
+      <p className="text-xs text-secondary">Não foi possível carregar as mais lidas agora.</p>
+    </div>
+  );
+
+  if (isLoading || top5.length === 0) return (
     <div className="border-t-2 border-primary pt-3">
       <div className="h-2.5 w-14 bg-[#e8e8e8] rounded animate-pulse mb-3" />
       {[...Array(5)].map((_, i) => (
@@ -37,7 +47,7 @@ export default function MaisLidasWidget() {
 
   return (
     <div className="border-t-2 border-primary pt-3">
-      <p className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-3">Mais lidas</p>
+      <h2 className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-3">Mais lidas</h2>
       <div className="flex flex-col">
         {top5.map((a, i) => (
           <Link
