@@ -53,7 +53,7 @@ export function PodcastSectionSkeleton() {
       <div className="flex flex-col lg:flex-row gap-4">
         <div className="w-full lg:w-3/4">
           <div className="aspect-video w-full rounded-xl bg-[#e8e8e8] animate-pulse" />
-          <div className="mt-2 min-h-[1.25rem]" />
+          <div className="mt-2 min-h-[2.5rem]" />
         </div>
         <div className="w-full lg:w-1/4">
           <InstagramSkeleton />
@@ -168,7 +168,7 @@ export default function PodcastSection() {
               )}
             </div>
             {/* min-h reserves space before title loads, preventing CLS */}
-            <p className="mt-2 min-h-[1.25rem] text-sm font-semibold text-[#313131] line-clamp-2 px-1">
+            <p className="mt-2 min-h-[2.5rem] text-sm font-semibold text-[#313131] line-clamp-2 px-1">
               {podcast?.title || ''}
             </p>
           </div>
