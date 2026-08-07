@@ -132,7 +132,7 @@ Consome `GET /api/authors/{slug}` → `{ author: { name, avatar, bio, expertise,
 
 > **Dependência de dados**: hoje a API devolve `bio: ""`, `expertise: []` e `sameAs: []` — o schema fica estruturalmente correto mas magro. O ganho real de E-E-A-T só vem quando esses campos forem preenchidos no admin (ver `BACKEND-SEO-TASKS.md`). O código já os consome assim que existirem, sem alteração.
 
-### Capa de artigo: mínimo de 1200px (`checkCoverImage`)
+### Capa de artigo: faixa de 870px/1200px (`checkCoverImage`)
 
 O Google só exibe a notícia com **imagem grande** no Top Stories / Discover quando a capa tem pelo menos **1200px de largura** — é o que o `max-image-preview:large` do site habilita. Medição em produção encontrou **11 das 15 matérias mais recentes abaixo disso**, sendo `438×292` o caso dominante (7 ocorrências): tamanho de miniatura, sinal de imagem salva do thumbnail de outro site em vez do arquivo original.
 
@@ -143,9 +143,21 @@ original:  438x292
 ?w=1200:   438x292   ← inalterado
 ```
 
-`checkCoverImage()` (`src/lib/uploadImage.ts`) lê a dimensão via `createImageBitmap` antes do upload e **bloqueia** capa com menos de 1200px, explicando o motivo ao editor. Também avisa (sem bloquear) quando a proporção fica perto do quadrado, já que o Google prefere paisagem.
+Rejeitar tudo abaixo de 1200px seria rígido demais para o quase-acerto — nos dados reais há duas matérias em `1199×800` (um pixel do limite) e uma em `870×770`. Mas ampliar sem limite também não serve: `438×292` → 1200px é 2,7x linear (~7,5x em área), passa na checagem de pixel e sai borrada no carrossel, trocando *"não aparece"* por *"aparece feio"* — e o que decide o clique ali é a nitidez ao lado da foto do concorrente.
 
-Aplicado **só à capa de artigo** (`AdminDashboard`) — avatar, banner e foto de classificado têm outros requisitos e continuam livres. Se a dimensão não puder ser lida, libera: melhor publicar do que travar a redação por causa do validador. A validação equivalente no servidor está registrada como task 11 no `BACKEND-SEO-TASKS.md`.
+Daí a regra de faixa, espelhada entre front e backend:
+
+| Largura | Comportamento |
+|---|---|
+| ≥ 1200px | ideal, sobe como está |
+| 870–1199px | sobe com aviso; o backend amplia para 1200px (fator ≤ 1,38x) |
+| < 870px | **rejeitado**, com mensagem explicando por que ampliar não resolve e onde achar o original |
+
+`checkCoverImage()` (`src/lib/uploadImage.ts`) lê a dimensão via `createImageBitmap` antes do upload e acumula os avisos aplicáveis (ampliação + proporção quase quadrada, já que o Google prefere paisagem).
+
+Aplicado **só à capa de artigo** (`AdminDashboard`) — avatar, banner e foto de classificado têm outros requisitos e continuam livres. Se a dimensão não puder ser lida, libera: melhor publicar do que travar a redação por causa do validador.
+
+Os limiares (`COVER_MIN_WIDTH = 870`, `COVER_IDEAL_WIDTH = 1200`) precisam ficar iguais aos do servidor — tasks **11** (rejeitar) e **12** (ampliar) no `BACKEND-SEO-TASKS.md`.
 
 ### Listagens renderizam para todos (fim do dynamic rendering)
 
