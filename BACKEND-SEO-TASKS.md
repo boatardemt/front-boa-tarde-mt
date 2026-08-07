@@ -266,6 +266,59 @@ upload é pass-through), então há um resize com off-by-one em algum ponto do f
 de edição — vale achar e corrigir para 1200, senão o validador vai rejeitar
 imagens que o próprio processo produziu.
 
+### 12. Upload de capa — ampliar automaticamente entre 870px e 1199px
+
+**Problem:** a task 11 rejeita tudo abaixo de 1200px, mas isso é rígido demais para
+o caso de quase-acerto. Nos dados reais de produção há duas matérias em `1199x800`
+— **um pixel** abaixo do limite — e uma em `870x770`. Rejeitar essas obriga a
+redação a reprocessar imagem que já está boa.
+
+Ampliar, porém, só vale quando o fator é pequeno. Ampliar `438x292` para 1200px é
+2,7x linear (~7,5x em área): passa na checagem de pixel mas sai borrado, e no
+carrossel do Top Stories a foto compete lado a lado com a do concorrente — perde
+o clique, que é a métrica que de fato importa.
+
+**Fix:** regra de faixa no `POST /api/admin/upload` quando `purpose=cover`:
+
+| Largura recebida | Ação |
+|---|---|
+| `>= 1200px` | aceita como está |
+| `870px .. 1199px` | **amplia para 1200px de largura** (mantendo proporção) e salva a versão ampliada |
+| `< 870px` | **rejeita com 422** (mensagem da task 11) |
+
+Detalhes de implementação:
+
+- Usar reamostragem de qualidade (Lanczos ou bicúbica) — não vizinho mais próximo.
+  Em Go, `golang.org/x/image/draw` com `draw.CatmullRom` resolve.
+- Manter a proporção original; **não** recortar para 16:9 automaticamente. Corte
+  automático já cortou rosto/legenda em foto de política mais de uma vez em
+  redação — o alerta de proporção fica no front, a decisão é do editor.
+- Preservar o formato de saída (WebP) e uma qualidade alta (>= 85) — ampliar e
+  depois comprimir agressivo anula o ganho.
+- Registrar em log quando ampliar, com dimensão de origem e destino, para dar
+  visibilidade de quantas capas estão chegando fora do ideal.
+
+**Já alinhado no frontend:** `checkCoverImage()` (`src/lib/uploadImage.ts`) usa os
+mesmos limiares — `COVER_MIN_WIDTH = 870` (rejeita abaixo) e
+`COVER_IDEAL_WIDTH = 1200`. Entre 870 e 1199 o editor sobe normalmente e recebe um
+aviso de que a imagem será ampliada, sugerindo o original quando existir. Se os
+limiares mudarem no servidor, mudar nas duas pontas.
+
+**Acceptance:**
+```bash
+# 1199x800 -> 200, e a URL retornada deve servir imagem com 1200px de largura
+curl -s -X POST -H "Authorization: Bearer $TOKEN" \
+  -F "file=@foto-1199.webp" "https://api.boatardemt.com/api/admin/upload?purpose=cover" | jq -r .url \
+  | xargs -I{} sh -c 'curl -s "{}" | file -'
+# esperado: 1200x801 (ou proporcional)
+
+# 438x292 -> 422 com cover_image_too_small
+# 1600x900 -> 200, inalterada (1600x900)
+```
+
+**Ordem:** implementar junto da task 11 — são a mesma rota e a mesma decisão, só
+que 11 é o "rejeita" e 12 é o "conserta o que dá para consertar".
+
 ## Priority 4 — Cleanup
 
 ### 7. Remove `ngrok-skip-browser-warning` from CORS allow-headers

@@ -8,9 +8,15 @@ const API_BASE = (() => {
 // site habilita). Medido em produção: 11 das 15 matérias mais recentes estavam
 // abaixo disso, sendo 438x292 o caso mais comum — tamanho de miniatura, sinal de
 // que a imagem foi salva do thumbnail de outro site em vez do arquivo original.
-// A CDN não faz upscale (?w=1200 numa imagem de 438px devolve 438px), então a
-// única correção possível é barrar na entrada.
-export const COVER_MIN_WIDTH = 1200;
+// A CDN não faz upscale (?w=1200 numa imagem de 438px devolve 438px).
+//
+// Regra de faixa (o backend amplia no upload — ver task 12 em BACKEND-SEO-TASKS.md):
+//   >= 1200px  ideal, sobe como está
+//   870..1199  sobe e o backend amplia para 1200 (fator <= 1,38x, perda aceitável)
+//   < 870px    rejeita — ampliar 438px para 1200px é 2,7x, sai borrado e perde
+//              o clique no carrossel, que é o que de fato importa
+export const COVER_IDEAL_WIDTH = 1200;
+export const COVER_MIN_WIDTH = 870;
 
 export type CoverImageCheck =
   | { ok: true; width: number; height: number; warning?: string }
@@ -44,26 +50,36 @@ export async function checkCoverImage(file: File): Promise<CoverImageCheck> {
       width,
       height,
       error:
-        `Esta imagem tem ${width}px de largura. O Google exige ${COVER_MIN_WIDTH}px ` +
-        `para destacar a notícia na aba Notícias. Use o arquivo original em vez da miniatura.`,
+        `Esta imagem tem só ${width}px de largura — o Google precisa de ${COVER_IDEAL_WIDTH}px ` +
+        `para destacar a notícia na aba Notícias. Ampliar a partir de ${width}px deixaria a foto ` +
+        `borrada no carrossel. Procure o arquivo original (a matéria de origem quase sempre tem ` +
+        `a versão grande) em vez da miniatura.`,
     };
+  }
+
+  const warnings: string[] = [];
+
+  // Faixa 870..1199: passa, mas o backend vai ampliar. Avisar para o editor
+  // preferir o original quando ele existir — ampliação nunca melhora nitidez.
+  if (width < COVER_IDEAL_WIDTH) {
+    warnings.push(
+      `Imagem tem ${width}px e será ampliada para ${COVER_IDEAL_WIDTH}px automaticamente. ` +
+      `Se você tiver o arquivo original maior, prefira ele — fica mais nítido no Google.`,
+    );
   }
 
   // Google prefere paisagem; quase-quadrado ou retrato costuma ser cortado ou
   // rebaixado para thumbnail pequeno no carrossel.
-  const ratio = width / height;
-  if (ratio < 1.2) {
-    return {
-      ok: true,
-      width,
-      height,
-      warning:
-        `Imagem ${width}x${height} está próxima do quadrado. O Google prefere ` +
-        `paisagem (perto de 16:9) — o corte pode ficar ruim no card da notícia.`,
-    };
+  if (width / height < 1.2) {
+    warnings.push(
+      `Proporção ${width}x${height} está próxima do quadrado. O Google prefere paisagem ` +
+      `(perto de 16:9) — o corte pode ficar ruim no card da notícia.`,
+    );
   }
 
-  return { ok: true, width, height };
+  return warnings.length > 0
+    ? { ok: true, width, height, warning: warnings.join(' ') }
+    : { ok: true, width, height };
 }
 
 export async function uploadImage(file: File): Promise<string> {
