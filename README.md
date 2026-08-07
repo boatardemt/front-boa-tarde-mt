@@ -12,7 +12,7 @@ Portal de notícias de Mato Grosso. React 19 + TypeScript + Vite + Tailwind CSS 
 | Estilo | Tailwind CSS 4 (`@theme` CSS vars) |
 | Roteamento | React Router v7 |
 | Data fetching | TanStack React Query v5 |
-| HTTP | Axios |
+| HTTP | Axios | 
 | Animações | Motion (Framer) |
 | SEO | react -helmet-async + SSR próprio (Vercel Edge Middleware) |
 | Analytics | Vercel Analytics + Google Analytics 4 |
