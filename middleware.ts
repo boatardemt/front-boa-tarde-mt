@@ -110,9 +110,12 @@ async function fetchImageDimensions(url: string): Promise<ImgDims | null> {
   return result;
 }
 
-const SITE_TITLE = 'Boa Tarde MT - Portal de Notícias de Mato Grosso';
+// "Cuiabá" precisa aparecer no title e na description: é a capital, o principal
+// público do portal, e aparecia 21 vezes no corpo da home mas zero vezes nos
+// dois sinais que o Google mais pondera para intenção local.
+const SITE_TITLE = 'Boa Tarde MT - Notícias de Cuiabá e Mato Grosso';
 const SITE_DESCRIPTION =
-  'Portal de notícias de Mato Grosso. Acompanhe as últimas notícias de política, economia, esportes, cultura e muito mais do estado e do Brasil.';
+  'Portal de notícias de Cuiabá e Mato Grosso. Acompanhe as últimas notícias de política, economia, esportes, cultura e muito mais do estado e do Brasil.';
 // Longer, definitional description for the Organization schema — no SERP
 // snippet length constraint there, so it spells out what/where explicitly
 // (helps AI answer engines describe the brand correctly for bare queries
@@ -201,12 +204,9 @@ export default async function middleware(request: Request) {
   if (pathname.startsWith('/autor/')) return withCache(`author:${pathname}`, 300, () => authorMeta(request));
   if (pathname === '/') return withCache('home', 120, () => homeMeta(request));
   if (pathname === '/all' || pathname === '/latest' || pathname.startsWith('/category/')) {
-    // listingMeta renders full SSR HTML for crawlers but next()-passthrough for
-    // everyone else — namespacing the key by UA class keeps a human's cache hit
-    // from ever handing them the bot-only rendered variant (or vice versa).
-    const ua = request.headers.get('user-agent') || '';
-    const isCrawler = SOCIAL_BOT_UA.test(ua) || SEARCH_BOT_UA.test(ua) || AI_BOT_UA.test(ua);
-    return withCache(`listing:${pathname}:${isCrawler ? 'bot' : 'human'}`, 120, () => listingMeta(request));
+    // Chave única: listingMeta agora entrega o mesmo HTML para bot e usuário,
+    // então não há mais duas variantes para separar no cache.
+    return withCache(`listing:${pathname}`, 120, () => listingMeta(request));
   }
 
   return genericMeta(request);
@@ -940,6 +940,12 @@ const HOME_DESCRIPTION_META = `<meta data-ssr="1" name="description" content="${
 // fetching the hero image in parallel with JS/CSS — no waiting for the feed.
 // Cold isolates fall back to chunk 2 injection (current behavior).
 let heroPreloadCache = '';
+// Último bloco SSR bom da home. Quando o feed estoura o limite de 1,2 s a home
+// entregava #root vazio — trocar conteúdo por velocidade justamente quando a API
+// está sob pressão, que é quando mais chega gente e crawler. Servir a última
+// versão boa é melhor que servir manchete nenhuma: o React remonta por cima
+// assim que o /api/feed do cliente resolve, igual já acontece no caminho normal.
+let heroSsrBodyCache = '';
 
 // Build the hero <link rel=preload> + SSR body from a resolved feed.
 // Returns empty strings when there's no usable hero (feed missing/empty).
@@ -1067,8 +1073,8 @@ async function homeMeta(request: Request) {
       //    bound the wait: the rest of the document (and thus the React mount at
       //    the end of <body>) can't complete until we flush this second chunk.
       //    If the feed is cold/slow we'd otherwise hold the stream open for up to
-      //    the 4 s fetch timeout. Cap it at 1.2 s and fall back to an empty #root
-      //    — the client SPA already preloads /api/feed and renders from that.
+      //    the 4 s fetch timeout. Cap it at 1.2 s e, se estourar, cai para o
+      //    último SSR bom em cache (nunca para #root vazio).
       const feed = await Promise.race([
         feedPromise,
         new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200)),
@@ -1078,6 +1084,11 @@ async function homeMeta(request: Request) {
       // Update isolate cache so the next request gets the current hero in chunk 1.
       // If feed timed out (preload = ''), keep the previous cached value.
       if (preload) heroPreloadCache = preload;
+      if (ssrBody) heroSsrBodyCache = ssrBody;
+
+      // Feed lento não pode custar as manchetes: reaproveita o último SSR bom.
+      // Só fica vazio se o isolate for novo E o feed falhar na primeira request.
+      const bodyToServe = ssrBody || heroSsrBodyCache;
 
       // 3. Flush the rest. The hero preload is injected just before </head> so it
       //    still lives in <head>; the SSR block seeds #root for instant FCP.
@@ -1085,7 +1096,7 @@ async function homeMeta(request: Request) {
       //    (no double download). If the hero changed, the new URL is preloaded here.
       const tail = tailPart
         .replace(/<\/head>/i, `${preload}\n</head>`)
-        .replace(/<div id="root"><\/div>/i, ssrBody ? `<div id="root">${ssrBody}</div>` : '<div id="root"></div>');
+        .replace(/<div id="root"><\/div>/i, bodyToServe ? `<div id="root">${bodyToServe}</div>` : '<div id="root"></div>');
       controller.enqueue(encoder.encode(tail));
       controller.close();
     },
@@ -1231,12 +1242,16 @@ Fonte: [${canonical}](${canonical}) · Boa Tarde MT
 // Serves article links to Googlebot so it can discover all articles without
 // needing to execute JavaScript. Social bots also get this for OG tags.
 
+// Renderiza o mesmo HTML para bot e usuário — mesmo padrão do articleMeta().
+// Antes isto era dynamic rendering (`if (!isCrawler) return next()`): o bot
+// recebia 18 links de artigo e o usuário real recebia zero, porque a SPA só
+// montava depois do JS. Além de ser um padrão que o Google descontinuou como
+// recomendação em 2022, significava que a camada de links internos que
+// distribui autoridade para as matérias só existia para o crawler — e sumiria
+// por completo se a detecção de user-agent falhasse.
 async function listingMeta(request: Request) {
-  const ua = request.headers.get('user-agent') || '';
-  const isCrawler = SOCIAL_BOT_UA.test(ua) || SEARCH_BOT_UA.test(ua) || AI_BOT_UA.test(ua);
-  if (!isCrawler) return next();
-
-  const pathname = new URL(request.url).pathname;
+  const reqUrl = new URL(request.url);
+  const pathname = reqUrl.pathname;
   const canonical = `${SITE_URL}${pathname}`;
 
   // heading stays free of the brand suffix (the <title> keeps it) and each
@@ -1262,19 +1277,26 @@ async function listingMeta(request: Request) {
     description = 'Todo o acervo de notícias de Mato Grosso publicado pelo Boa Tarde MT.';
   }
 
-  let articles: any[] = [];
-  try {
-    let apiUrl = `${API_BASE}/articles?limit=100&status=published`;
-    if (pathname.startsWith('/category/')) {
-      // pathname is already percent-encoded (e.g. "justi%C3%A7a"); decode first
-      // so encodeURIComponent doesn't double-encode it into "justi%25C3%25A7a"
-      // (which never matches a real category slug on the backend).
-      const slug = safeDecode(pathname.replace(/^\/category\//, '').replace(/\/$/, ''));
-      apiUrl = `${API_BASE}/articles?limit=100&status=published&category=${encodeURIComponent(slug)}`;
-    }
-    const data = await fetchJSON(apiUrl);
-    articles = Array.isArray(data) ? data : (data?.data || data?.articles || []);
-  } catch { /* serve page without article list */ }
+  let apiUrl = `${API_BASE}/articles?limit=100&status=published`;
+  if (pathname.startsWith('/category/')) {
+    // pathname is already percent-encoded (e.g. "justi%C3%A7a"); decode first
+    // so encodeURIComponent doesn't double-encode it into "justi%25C3%25A7a"
+    // (which never matches a real category slug on the backend).
+    const slug = safeDecode(pathname.replace(/^\/category\//, '').replace(/\/$/, ''));
+    apiUrl = `${API_BASE}/articles?limit=100&status=published&category=${encodeURIComponent(slug)}`;
+  }
+
+  // Shell e lista em paralelo — o shell é o index.html buildado, onde o SSR é
+  // costurado para o React hidratar por cima (sem ele o usuário receberia uma
+  // página estática sem JS).
+  const [articles, shellText] = await Promise.all([
+    fetchJSON(apiUrl)
+      .then((data: any) => (Array.isArray(data) ? data : (data?.data || data?.articles || [])))
+      .catch(() => [] as any[]),
+    fetch(`${reqUrl.origin}/index.html`, { signal: AbortSignal.timeout(3000) })
+      .then(r => (r.ok ? r.text() : ''))
+      .catch(() => ''),
+  ]);
 
   const articleLinks = articles.map((a: any) => {
     const slug = a.slug || a.id;
@@ -1351,33 +1373,48 @@ ${JSON.stringify({
     },
   })}</script>` : '';
 
-  const html = `<!doctype html>
+  // data-ssr="1" para o main.tsx remover essas tags antes do react-helmet-async
+  // montar (ele acrescenta em vez de substituir, então sem isso o <head> ficaria
+  // com dois <title> e dois canonical).
+  const dynamicHead = `<title data-ssr="1">${esc(title)}</title>
+<meta data-ssr="1" name="description" content="${esc(description)}"/>
+<meta data-ssr="1" name="robots" content="index, follow, max-image-preview:large, max-snippet:-1"/>
+<meta data-ssr="1" property="og:type" content="website"/>
+<meta data-ssr="1" property="og:locale" content="pt_BR"/>
+<meta data-ssr="1" property="og:site_name" content="Boa Tarde MT"/>
+<meta data-ssr="1" property="og:title" content="${esc(title)}"/>
+<meta data-ssr="1" property="og:description" content="${esc(description)}"/>
+<meta data-ssr="1" property="og:url" content="${esc(canonical)}"/>
+<meta data-ssr="1" property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
+<meta data-ssr="1" property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}"/>
+<meta data-ssr="1" property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>
+<meta data-ssr="1" name="twitter:card" content="summary_large_image"/>
+<meta data-ssr="1" name="twitter:title" content="${esc(title)}"/>
+<meta data-ssr="1" name="twitter:description" content="${esc(description)}"/>
+<meta data-ssr="1" name="twitter:image" content="${esc(DEFAULT_IMAGE)}"/>
+<link data-ssr="1" rel="canonical" href="${esc(canonical)}"/>${orgSchema}${collectionSchema}`;
+
+  const ssrBody = `<section data-ssr="listing">
+<h1>${esc(heading)}</h1>
+<p>${esc(description)}</p>
+${articleLinks ? `<ul>\n${articleLinks}\n</ul>` : ''}
+</section>`;
+
+  const html = shellText
+    ? shellText
+      .replace(/<title>[^<]*<\/title>/i, '')
+      .replace(/<!--[\s\S]*?-->/g, m => (m.includes('Primary meta') ? '' : m))
+      .replace(/<\/head>/i, `${dynamicHead}\n</head>`)
+      .replace(/<div id="root"><\/div>/i, `<div id="root">${ssrBody}</div>`)
+    : `<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>${esc(title)}</title>
-<meta name="description" content="${esc(description)}"/>
-<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1"/>
-<meta property="og:type" content="website"/>
-<meta property="og:locale" content="pt_BR"/>
-<meta property="og:site_name" content="Boa Tarde MT"/>
-<meta property="og:title" content="${esc(title)}"/>
-<meta property="og:description" content="${esc(description)}"/>
-<meta property="og:url" content="${esc(canonical)}"/>
-<meta property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
-<meta property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}"/>
-<meta property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>
-<meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="${esc(title)}"/>
-<meta name="twitter:description" content="${esc(description)}"/>
-<meta name="twitter:image" content="${esc(DEFAULT_IMAGE)}"/>
-<link rel="canonical" href="${esc(canonical)}"/>${orgSchema}${collectionSchema}
+${dynamicHead}
 </head>
 <body>
-<h1>${esc(heading)}</h1>
-<p>${esc(description)}</p>
-${articleLinks ? `<ul>\n${articleLinks}\n</ul>` : ''}
+<div id="root">${ssrBody}</div>
 </body>
 </html>`;
 
@@ -1385,7 +1422,6 @@ ${articleLinks ? `<ul>\n${articleLinks}\n</ul>` : ''}
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 's-maxage=120, stale-while-revalidate=60',
-      'Vary': 'User-Agent',
     },
   });
 }

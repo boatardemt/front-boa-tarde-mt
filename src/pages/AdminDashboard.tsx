@@ -7,7 +7,7 @@ import { getUsers, updateMe, createUser, updateUserRole, deleteUser } from '../s
 import apiClient from '../services/api';
 import { useAdminArticles, useCategories, useInvalidateData } from '../lib/store';
 import { isValidSlug, generateSlug } from '../lib/validators';
-import { uploadImage } from '../lib/uploadImage';
+import { uploadImage, checkCoverImage } from '../lib/uploadImage';
 import { imgSrc } from '../lib/imgUtils';
 import { useConfig } from '../lib/configService';
 import { parseRolePermissions, canAccess, Feature, DEFAULT_ROLE_PERMISSIONS, FEATURE_LABELS, ALL_FEATURES, normalizeRole, KNOWN_ROLES } from '../lib/permissions';
@@ -1414,6 +1414,15 @@ export default function AdminDashboard() {
                         const file = e.target.files?.[0];
                         if (!file) return;
                         if (file.size > 10 * 1024 * 1024) { toast.error('Imagem deve ter no máximo 10MB'); return; }
+                        // Capa abaixo de 1200px impede o Google de destacar a
+                        // notícia — barra antes de subir e explica o porquê.
+                        const check = await checkCoverImage(file);
+                        if (check.ok === false) {
+                          toast.error(check.error, { duration: 8000 });
+                          e.target.value = '';
+                          return;
+                        }
+                        if (check.warning) toast(check.warning, { duration: 6000, icon: '⚠️' });
                         try {
                           const url = await uploadImage(file);
                           setFormData(prev => ({ ...prev, image: url }));

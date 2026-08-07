@@ -216,6 +216,56 @@ curl -s https://api.boatardemt.com/api/authors/luizao | jq '.author | {bio, expe
 Nenhuma mudança de frontend é necessária depois disso — o `authorMeta()` já lê os
 três campos e só os inclui no schema quando não estão vazios.
 
+### 11. `POST /api/admin/upload` — rejeitar capa de artigo com menos de 1200px
+
+**Problem:** medido em produção, **11 das 15 matérias mais recentes têm capa abaixo
+de 1200px de largura** — o mínimo que o Google exige para exibir a notícia com
+imagem grande no Top Stories / Discover. Distribuição:
+
+```
+438x292  → 7 ocorrências (tamanho de miniatura)
+1199x800 → 2 ocorrências (um pixel abaixo do limite)
+600x318  → 1
+870x770  → 1
+1200x800 / 1200x659 → 4 (únicas aprovadas)
+```
+
+Isso é a causa principal de as notícias não ganharem destaque na aba Notícias.
+Não dá para corrigir na saída: a CDN **não faz upscale** (`?w=1200` numa imagem
+de 438px devolve 438px), então o `og:image` sai pequeno mesmo com o parâmetro.
+
+**Já mitigado no frontend:** `checkCoverImage()` (`src/lib/uploadImage.ts`) bloqueia
+o upload no formulário de artigo do admin e explica o motivo ao editor. Isso pega
+o caso dominante na origem, mas validação de cliente é conveniência — quem chamar
+a API direto continua passando.
+
+**Fix:** validar no servidor, no endpoint de upload:
+
+- Ler a dimensão da imagem recebida e **rejeitar com 422** quando `width < 1200`,
+  com mensagem acionável (não um erro genérico):
+  ```json
+  { "error": "cover_image_too_small", "width": 438, "minWidth": 1200,
+    "message": "Imagem tem 438px de largura; o mínimo para destaque no Google é 1200px." }
+  ```
+- Aplicar **apenas** à capa de artigo. Avatar, banner e foto de classificado têm
+  outros requisitos e não devem ser bloqueados por esta regra — hoje todos passam
+  pelo mesmo endpoint, então provavelmente é preciso um parâmetro de contexto
+  (ex.: `?purpose=cover`) ou um endpoint dedicado.
+
+**Acceptance:**
+```bash
+# imagem 438x292 como capa -> 422
+curl -s -X POST -H "Authorization: Bearer $TOKEN" \
+  -F "file=@thumb-438.webp" "https://api.boatardemt.com/api/admin/upload?purpose=cover" | jq .
+
+# imagem 1200x800 -> 200 com url
+```
+
+**Investigar junto:** de onde vêm os `1199x800`. O frontend não redimensiona (o
+upload é pass-through), então há um resize com off-by-one em algum ponto do fluxo
+de edição — vale achar e corrigir para 1200, senão o validador vai rejeitar
+imagens que o próprio processo produziu.
+
 ## Priority 4 — Cleanup
 
 ### 7. Remove `ngrok-skip-browser-warning` from CORS allow-headers

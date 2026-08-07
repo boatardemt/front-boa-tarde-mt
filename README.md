@@ -132,6 +132,29 @@ Consome `GET /api/authors/{slug}` → `{ author: { name, avatar, bio, expertise,
 
 > **Dependência de dados**: hoje a API devolve `bio: ""`, `expertise: []` e `sameAs: []` — o schema fica estruturalmente correto mas magro. O ganho real de E-E-A-T só vem quando esses campos forem preenchidos no admin (ver `BACKEND-SEO-TASKS.md`). O código já os consome assim que existirem, sem alteração.
 
+### Capa de artigo: mínimo de 1200px (`checkCoverImage`)
+
+O Google só exibe a notícia com **imagem grande** no Top Stories / Discover quando a capa tem pelo menos **1200px de largura** — é o que o `max-image-preview:large` do site habilita. Medição em produção encontrou **11 das 15 matérias mais recentes abaixo disso**, sendo `438×292` o caso dominante (7 ocorrências): tamanho de miniatura, sinal de imagem salva do thumbnail de outro site em vez do arquivo original.
+
+Não é corrigível na saída — a CDN **não faz upscale**:
+
+```
+original:  438x292
+?w=1200:   438x292   ← inalterado
+```
+
+`checkCoverImage()` (`src/lib/uploadImage.ts`) lê a dimensão via `createImageBitmap` antes do upload e **bloqueia** capa com menos de 1200px, explicando o motivo ao editor. Também avisa (sem bloquear) quando a proporção fica perto do quadrado, já que o Google prefere paisagem.
+
+Aplicado **só à capa de artigo** (`AdminDashboard`) — avatar, banner e foto de classificado têm outros requisitos e continuam livres. Se a dimensão não puder ser lida, libera: melhor publicar do que travar a redação por causa do validador. A validação equivalente no servidor está registrada como task 11 no `BACKEND-SEO-TASKS.md`.
+
+### Listagens renderizam para todos (fim do dynamic rendering)
+
+`listingMeta()` fazia `if (!isCrawler) return next()` — o bot recebia HTML pronto e o usuário real recebia a SPA vazia. Medido: `/category/automobilismo` entregava **18 links de artigo para o bot e 0 para o humano**.
+
+Além de o Google ter descontinuado dynamic rendering como recomendação em 2022, isso significava que a camada de links internos que distribui autoridade para as matérias **só existia para o crawler** — e sumiria por inteiro se a detecção de user-agent falhasse.
+
+Agora segue o mesmo padrão do `articleMeta()`: o HTML é costurado no shell (`index.html`) e servido igual para todos, com `data-ssr="1"` para o `main.tsx` limpar antes do Helmet montar. A chave do `withCache` voltou a ser única (`listing:{path}`), sem a variante `bot|human`.
+
 ### Robustez de URL (`safeDecode`)
 
 `decodeURIComponent` lança `URIError` em escape malformado. Sem proteção, isso derrubava a invocação inteira do Edge Middleware e a origem respondia **5xx** — o pior sinal possível pra crawl health (Google reduz a taxa de rastreamento em resposta a 5xx repetido).
