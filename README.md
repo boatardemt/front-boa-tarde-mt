@@ -1,7 +1,7 @@
 # Boa Tarde MT — Frontend
 
 Portal de notícias de Mato Grosso. React 19 + TypeScript + Vite + Tailwind CSS 4.
-
+  
 ---
   
 ## Stack
