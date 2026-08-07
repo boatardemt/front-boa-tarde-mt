@@ -1424,10 +1424,15 @@ export default function AdminDashboard() {
                         }
                         if (check.warning) toast(check.warning, { duration: 6000, icon: '⚠️' });
                         try {
-                          const url = await uploadImage(file);
+                          // purpose=cover ativa a regra de capa no servidor
+                          // (rejeita < 870px, amplia 870–1199 para 1200).
+                          const url = await uploadImage(file, 'cover');
                           setFormData(prev => ({ ...prev, image: url }));
-                        } catch {
-                          toast.error('Erro ao fazer upload da imagem');
+                        } catch (err) {
+                          toast.error(
+                            err instanceof Error && err.message ? err.message : 'Erro ao fazer upload da imagem',
+                            { duration: 8000 },
+                          );
                         }
                       }}
                     />

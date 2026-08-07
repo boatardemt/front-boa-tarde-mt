@@ -82,20 +82,45 @@ export async function checkCoverImage(file: File): Promise<CoverImageCheck> {
     : { ok: true, width, height };
 }
 
-export async function uploadImage(file: File): Promise<string> {
+/**
+ * `purpose` define o tratamento no servidor. Só `'cover'` ativa a regra de
+ * capa (rejeita < 870px, amplia 870–1199 para 1200). Sem o parâmetro o
+ * comportamento é o de sempre — é o que mantém avatar, banner e imagem de
+ * conteúdo fora da regra, já que todos usam este mesmo endpoint.
+ */
+export type UploadPurpose = 'cover';
+
+export async function uploadImage(file: File, purpose?: UploadPurpose): Promise<string> {
   const form = new FormData();
   form.append('file', file);
   const token = localStorage.getItem('token');
-  const res = await fetch(`${API_BASE}/admin/upload`, {
+  const url = purpose
+    ? `${API_BASE}/admin/upload?purpose=${encodeURIComponent(purpose)}`
+    : `${API_BASE}/admin/upload`;
+  const res = await fetch(url, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token ?? ''}` },
     body: form,
   });
-  if (!res.ok) throw new Error('Upload falhou');
+
+  if (!res.ok) {
+    // O servidor recusa capa pequena com 422 + mensagem pronta pro editor
+    // (cover_image_too_small). Repassar essa mensagem em vez de engolir num
+    // "Upload falhou" genérico — a validação de cliente cobre o caso comum,
+    // mas os limiares podem divergir e o texto do servidor é o que explica.
+    const serverMessage = await res
+      .json()
+      .then((body: any) => (typeof body?.message === 'string' ? body.message : ''))
+      .catch(() => '');
+    throw new Error(serverMessage || 'Upload falhou');
+  }
+
   const data = await res.json();
   return data.url as string;
 }
 
 export async function uploadImages(files: File[]): Promise<string[]> {
-  return Promise.all(files.map(uploadImage));
+  // Arrow explícita: `files.map(uploadImage)` passaria o índice do array como
+  // `purpose`, mandando "?purpose=0" pro servidor.
+  return Promise.all(files.map(f => uploadImage(f)));
 }
