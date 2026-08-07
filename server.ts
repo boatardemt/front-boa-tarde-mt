@@ -101,6 +101,17 @@ async function startServer() {
       .replace(/'/g, '&apos;');
   }
 
+  // Mirrors middleware.ts: decodeURIComponent throws URIError on a malformed
+  // escape ('%', '%zz'). Falling back to the raw value keeps the request on the
+  // normal 404 path instead of surfacing as a server error.
+  function safeDecode(value: string): string {
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value;
+    }
+  }
+
   function stripTags(html: string): string {
     return String(html)
       .replace(/<[^>]+>/g, ' ')
@@ -361,7 +372,9 @@ async function startServer() {
     const categoryUrls = categories
       .filter((c: any) => c.slug)
       .map((c: any) => ({
-        loc: `${SITE_URL}/category/${c.slug}`,
+        // Accented slugs ("eleições") must be percent-encoded to be a valid
+        // sitemap entry — mirrors middleware.ts.
+        loc: `${SITE_URL}/category/${encodeURIComponent(c.slug)}`,
         priority: '0.7',
         changefreq: 'daily',
       }));
@@ -535,7 +548,7 @@ ${items}
   app.get('/article/:slug', async (req, res, next) => {
     try {
       const rawSlug = req.params.slug;
-      const slug = decodeURIComponent(rawSlug);
+      const slug = safeDecode(rawSlug);
       const rawUrl = `${SITE_URL}/article/${rawSlug}`;
 
       let articleResp: { status: number; location: string | null; body: any | null };

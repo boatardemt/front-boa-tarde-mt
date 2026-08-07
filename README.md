@@ -121,6 +121,22 @@ Injetado via SSR em `middleware.ts` (produção) e `server.ts` (dev), não só c
 - **`BreadcrumbList`** (Início → Categoria → Artigo).
 - **`WebSite` + `SearchAction`** na home — habilita a sitelinks search box do Google.
 - **`ImageObject`** com `width`/`height` reais (ver seção abaixo) em vez de valor fixo.
+- **`ProfilePage` + `Person`** em `/autor/:slug` (`authorMeta()`) — `name`, `url`, `image`, `sameAs`, `knowsAbout` (expertise), `worksFor` apontando pra Organization.
+- **`CollectionPage` + `ItemList`** nas listagens (`/category/*`, `/all`, `/latest`) — declara que a página *é* uma lista de artigos, com os itens ordenados, em vez de deixar o bot inferir do `<ul>`.
+
+### Página de autor (`/autor/:slug`)
+
+A rota não estava no `config.matcher`, então servia o shell da SPA com o título genérico do site — apesar de estar no `sitemap.xml` e ser o `author.url` de **todo** JSON-LD `NewsArticle`. Identidade de autor pesa em E-E-A-T e Google News, então `authorMeta()` renderiza SSR pra todo mundo (mesmo padrão do `articleMeta()`: tags `data-ssr="1"` que o `main.tsx` remove antes do Helmet montar).
+
+Consome `GET /api/authors/{slug}` → `{ author: { name, avatar, bio, expertise, sameAs }, articles, total }`.
+
+> **Dependência de dados**: hoje a API devolve `bio: ""`, `expertise: []` e `sameAs: []` — o schema fica estruturalmente correto mas magro. O ganho real de E-E-A-T só vem quando esses campos forem preenchidos no admin (ver `BACKEND-SEO-TASKS.md`). O código já os consome assim que existirem, sem alteração.
+
+### Robustez de URL (`safeDecode`)
+
+`decodeURIComponent` lança `URIError` em escape malformado (`%` solto, `%zz`). Sem proteção, isso derrubava a invocação inteira do Edge Middleware e a origem respondia **5xx** — confirmado em produção: `/article/teste%` retornava HTTP 520. 5xx repetido é o pior sinal possível pra crawl health (Google reduz a taxa de rastreamento).
+
+`safeDecode()` cai de volta pro valor cru, que simplesmente não casa com nenhum artigo real e segue pro caminho normal de 404. Usado nos 3 pontos de decode do `middleware.ts` e espelhado no `server.ts`.
 
 ### Dimensão real de imagem (`fetchImageDimensions`)
 
@@ -139,6 +155,7 @@ Fix: lê os bytes do header do arquivo WebP (RIFF/VP8/VP8L/VP8X) direto da CDN d
 - `/sitemap.xml` — todas as páginas (estáticas + categorias + artigos, com `image:image`).
 - `/sitemap-news.xml` — só artigos das últimas 48h, formato Google News (`news:news`).
 - Ambos servidos dinamicamente pelo `middleware.ts` (`buildSitemap()` / `buildNewsSitemap()`).
+- Slug de categoria passa por `encodeURIComponent` — 9 das 21 categorias têm acento (`eleições`, `notícias`, `política`…) e o protocolo de sitemaps exige a URL percent-encoded. Sem isso o XML saía com acento cru e era tecnicamente inválido, mesmo a página encoded respondendo 200.
 
 ---
 

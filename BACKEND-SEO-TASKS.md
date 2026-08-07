@@ -184,6 +184,38 @@ curl -s https://api.boatardemt.com/api/articles/<slug> | jq '.imageCaption // .d
 Frontend is already live: once this ships, published articles get
 `news_keywords` + JSON-LD `keywords` automatically, no frontend change needed.
 
+### 10. Perfil de autor — preencher `bio`, `expertise` e `sameAs`
+
+**Problem:** `GET /api/authors/:slug` já retorna os campos, mas todos vazios:
+
+```json
+"bio": "", "expertise": [], "sameAs": []
+```
+
+O frontend agora renderiza `/autor/:slug` via SSR com schema `ProfilePage` + `Person`
+(`authorMeta()` no `middleware.ts`), e essa URL é o `author.url` de todo JSON-LD
+`NewsArticle` do site. Com os campos vazios o schema fica estruturalmente correto
+mas sem sinal de autoridade — que é justamente o que Google News e E-E-A-T pesam.
+
+**Fix:** expor os campos no admin (form de autor) e persistir:
+
+- `bio` — 1-3 frases, quem é e o que cobre. Vira a `<meta name="description">` e o
+  `Person.description`.
+- `expertise` — array de strings (ex.: `["política de Mato Grosso", "segurança pública"]`).
+  Vira `Person.knowsAbout`.
+- `sameAs` — array de URLs de perfis oficiais (LinkedIn, X, Instagram, página da
+  redação). Vira `Person.sameAs` — é o principal sinal de desambiguação de entidade
+  pro Google.
+
+**Acceptance:**
+```bash
+curl -s https://api.boatardemt.com/api/authors/luizao | jq '.author | {bio, expertise, sameAs}'
+# esperado: bio não-vazia, expertise e sameAs com pelo menos 1 item
+```
+
+Nenhuma mudança de frontend é necessária depois disso — o `authorMeta()` já lê os
+três campos e só os inclui no schema quando não estão vazios.
+
 ## Priority 4 — Cleanup
 
 ### 7. Remove `ngrok-skip-browser-warning` from CORS allow-headers

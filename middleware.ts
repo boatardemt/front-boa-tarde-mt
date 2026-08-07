@@ -133,6 +133,7 @@ export const config = {
     '/privacidade',
     '/termos',
     '/article/:path*',
+    '/autor/:path*',
     '/category/:path*',
     '/listing/:path*',
     '/sitemap.xml',
@@ -197,6 +198,7 @@ export default async function middleware(request: Request) {
   if (pathname === '/sitemap-news.xml') return withCache('sitemap:news', 60, () => buildNewsSitemap());
   if (pathname.startsWith('/article/')) return withCache(`article:${pathname}`, 300, () => articleMeta(request));
   if (pathname.startsWith('/listing/')) return withCache(`listing-ad:${pathname}`, 180, () => adMeta(request));
+  if (pathname.startsWith('/autor/')) return withCache(`author:${pathname}`, 300, () => authorMeta(request));
   if (pathname === '/') return withCache('home', 120, () => homeMeta(request));
   if (pathname === '/all' || pathname === '/latest' || pathname.startsWith('/category/')) {
     // listingMeta renders full SSR HTML for crawlers but next()-passthrough for
@@ -221,7 +223,7 @@ async function articleMeta(request: Request) {
   const reqUrl = new URL(request.url);
   const rawSlug = reqUrl.pathname.replace(/^\/article\//, '');
   if (!rawSlug) return next();
-  const slug = decodeURIComponent(rawSlug);
+  const slug = safeDecode(rawSlug);
   const rawUrl = `${SITE_URL}/article/${rawSlug}`;
 
   try {
@@ -555,7 +557,7 @@ async function adMeta(request: Request) {
   const reqUrl = new URL(request.url);
   const rawId = reqUrl.pathname.replace(/^\/listing\//, '');
   if (!rawId) return next();
-  const id = decodeURIComponent(rawId);
+  const id = safeDecode(rawId);
   const rawUrl = `${SITE_URL}/listing/${rawId}`;
 
   try {
@@ -740,6 +742,130 @@ ${dynamicHead}
       'Vary': 'User-Agent',
     },
   });
+}
+
+// --- Author profile: SSR + Person schema ---------------------------------
+// Every NewsArticle's JSON-LD points author.url here and the page is listed in
+// sitemap.xml, but the route had no SSR at all — bots got the SPA shell with
+// the generic site title and no Person entity. Author identity is a heavy
+// E-E-A-T / Google News signal, so this renders for everyone (same approach as
+// articleMeta: data-ssr="1" tags that main.tsx strips before Helmet mounts).
+async function authorMeta(request: Request) {
+  const reqUrl = new URL(request.url);
+  const rawSlug = reqUrl.pathname.replace(/^\/autor\//, '').replace(/\/$/, '');
+  if (!rawSlug) return next();
+  const slug = safeDecode(rawSlug);
+  const canonical = `${SITE_URL}/autor/${rawSlug}`;
+
+  try {
+    const [authorRes, shellRes] = await Promise.all([
+      fetch(`${API_BASE}/authors/${encodeURIComponent(slug)}`, {
+        signal: AbortSignal.timeout(6000),
+      }),
+      fetch(`${reqUrl.origin}/index.html`, { signal: AbortSignal.timeout(3000) }).catch(() => null),
+    ]);
+
+    if (!authorRes.ok) return next();
+
+    const json = await authorRes.json();
+    const payload = json?.data ?? json;
+    const author = payload?.author;
+    if (!author?.name) return next();
+
+    const articles: any[] = Array.isArray(payload?.articles) ? payload.articles : [];
+    const total = typeof payload?.total === 'number' ? payload.total : articles.length;
+
+    const name = author.name;
+    const rawTitle = `${name} — Boa Tarde MT`;
+    // bio is often empty in the CMS today; the fallback keeps the description
+    // unique per author instead of falling back to the sitewide boilerplate.
+    const bio = typeof author.bio === 'string' ? author.bio.trim() : '';
+    const rawDescription = bio
+      || `${name} escreve sobre notícias de Mato Grosso no Boa Tarde MT${total > 0 ? `. ${total} matérias publicadas` : ''}.`;
+    const avatar = author.avatar || DEFAULT_IMAGE;
+    const sameAs: string[] = Array.isArray(author.sameAs) ? author.sameAs.filter(Boolean) : [];
+    const expertise: string[] = Array.isArray(author.expertise) ? author.expertise.filter(Boolean) : [];
+
+    const personLd: Record<string, unknown> = {
+      '@type': 'Person',
+      '@id': `${canonical}#person`,
+      name,
+      url: canonical,
+      image: avatar,
+      description: rawDescription,
+      worksFor: { '@id': `${SITE_URL}/#organization` },
+    };
+    if (sameAs.length > 0) personLd.sameAs = sameAs;
+    if (expertise.length > 0) personLd.knowsAbout = expertise;
+
+    const profileLd = {
+      '@context': 'https://schema.org',
+      '@type': 'ProfilePage',
+      '@id': `${canonical}#profile`,
+      url: canonical,
+      name: rawTitle,
+      description: rawDescription,
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+      inLanguage: 'pt-BR',
+      mainEntity: personLd,
+    };
+
+    const dynamicHead = `<title data-ssr="1">${esc(rawTitle)}</title>
+<meta data-ssr="1" name="description" content="${esc(rawDescription)}"/>
+<meta data-ssr="1" name="robots" content="index, follow, max-image-preview:large, max-snippet:-1"/>
+<meta data-ssr="1" property="og:type" content="profile"/>
+<meta data-ssr="1" property="og:locale" content="pt_BR"/>
+<meta data-ssr="1" property="og:site_name" content="Boa Tarde MT"/>
+<meta data-ssr="1" property="og:title" content="${esc(rawTitle)}"/>
+<meta data-ssr="1" property="og:description" content="${esc(rawDescription)}"/>
+<meta data-ssr="1" property="og:url" content="${esc(canonical)}"/>
+<meta data-ssr="1" property="og:image" content="${esc(avatar)}"/>
+<link data-ssr="1" rel="canonical" href="${esc(canonical)}"/>
+<script data-ssr="1" type="application/ld+json">${jsonLdScript(profileLd)}</script>`;
+
+    const articleLinks = articles.map((a: any) => {
+      const s = a.slug || a.id;
+      return `<li><a href="${esc(`${SITE_URL}/article/${s}`)}">${esc(a.title || s)}</a></li>`;
+    }).join('\n');
+
+    const ssrBody = `<section data-ssr="author">
+<h1>${esc(name)}</h1>
+<p>${esc(rawDescription)}</p>
+${articleLinks ? `<ul>\n${articleLinks}\n</ul>` : ''}
+</section>`;
+
+    const shellText = shellRes && shellRes.ok ? await shellRes.text() : '';
+
+    const html = shellText
+      ? shellText
+        .replace(/<title>[^<]*<\/title>/i, '')
+        .replace(/<!--[\s\S]*?-->/g, m => (m.includes('Primary meta') ? '' : m))
+        .replace(/<\/head>/i, `${dynamicHead}\n</head>`)
+        .replace(/<div id="root"><\/div>/i, `<div id="root">${ssrBody}</div>`)
+      : `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+${dynamicHead}
+</head>
+<body>
+<div id="root">${ssrBody}</div>
+</body>
+</html>`;
+
+    return new Response(html, {
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 's-maxage=300, stale-while-revalidate=60',
+        'Vary': 'User-Agent',
+      },
+    });
+  } catch {
+    // Transient failure — let the SPA render it client-side rather than
+    // serving a stub that could get indexed in place of the real profile.
+    return next();
+  }
 }
 
 // --- Homepage: hero preload + SSR for everyone ---------------------------
@@ -1052,7 +1178,7 @@ async function articleMarkdown(request: Request): Promise<Response> {
   const reqUrl = new URL(request.url);
   const rawSlug = reqUrl.pathname.replace(/^\/article\//, '');
   if (!rawSlug) return next();
-  const slug = decodeURIComponent(rawSlug);
+  const slug = safeDecode(rawSlug);
   const canonical = `${SITE_URL}/article/${rawSlug}`;
 
   let res: Response;
@@ -1113,14 +1239,27 @@ async function listingMeta(request: Request) {
   const pathname = new URL(request.url).pathname;
   const canonical = `${SITE_URL}${pathname}`;
 
+  // heading stays free of the brand suffix (the <title> keeps it) and each
+  // listing gets its own description — every category used to share the single
+  // generic SITE_DESCRIPTION, which reads as duplicate metadata sitewide.
   let title = SITE_TITLE;
+  let heading = 'Boa Tarde MT';
+  let description = SITE_DESCRIPTION;
   if (pathname.startsWith('/category/')) {
     const label = titleCaseSlug(pathname.replace(/^\/category\//, ''));
-    if (label) title = `${label} — Boa Tarde MT`;
+    if (label) {
+      title = `${label} — Boa Tarde MT`;
+      heading = label;
+      description = `Últimas notícias de ${label} em Mato Grosso. Acompanhe a cobertura do Boa Tarde MT.`;
+    }
   } else if (pathname === '/latest') {
     title = 'Recentes — Boa Tarde MT';
+    heading = 'Recentes';
+    description = 'As notícias mais recentes de Mato Grosso publicadas pelo Boa Tarde MT.';
   } else if (pathname === '/all') {
     title = 'Todas as Notícias — Boa Tarde MT';
+    heading = 'Todas as Notícias';
+    description = 'Todo o acervo de notícias de Mato Grosso publicado pelo Boa Tarde MT.';
   }
 
   let articles: any[] = [];
@@ -1130,7 +1269,7 @@ async function listingMeta(request: Request) {
       // pathname is already percent-encoded (e.g. "justi%C3%A7a"); decode first
       // so encodeURIComponent doesn't double-encode it into "justi%25C3%25A7a"
       // (which never matches a real category slug on the backend).
-      const slug = decodeURIComponent(pathname.replace(/^\/category\//, '').replace(/\/$/, ''));
+      const slug = safeDecode(pathname.replace(/^\/category\//, '').replace(/\/$/, ''));
       apiUrl = `${API_BASE}/articles?limit=100&status=published&category=${encodeURIComponent(slug)}`;
     }
     const data = await fetchJSON(apiUrl);
@@ -1187,32 +1326,57 @@ ${JSON.stringify({
   })}
 </script>` : '';
 
+  // CollectionPage + ItemList: tells search engines this page *is* a list of
+  // articles and gives it the ordered items, instead of leaving a bare <ul>
+  // for them to infer structure from.
+  const collectionSchema = articles.length > 0 ? `
+<script type="application/ld+json">${jsonLdScript({
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    '@id': `${canonical}#collection`,
+    url: canonical,
+    name: heading,
+    description,
+    isPartOf: { '@id': `${SITE_URL}/#website` },
+    inLanguage: 'pt-BR',
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: articles.length,
+      itemListElement: articles.map((a: any, i: number) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        url: `${SITE_URL}/article/${a.slug || a.id}`,
+        name: a.title || a.slug || a.id,
+      })),
+    },
+  })}</script>` : '';
+
   const html = `<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>${esc(title)}</title>
-<meta name="description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta name="description" content="${esc(description)}"/>
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1"/>
 <meta property="og:type" content="website"/>
 <meta property="og:locale" content="pt_BR"/>
 <meta property="og:site_name" content="Boa Tarde MT"/>
 <meta property="og:title" content="${esc(title)}"/>
-<meta property="og:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta property="og:description" content="${esc(description)}"/>
 <meta property="og:url" content="${esc(canonical)}"/>
 <meta property="og:image" content="${esc(DEFAULT_IMAGE)}"/>
 <meta property="og:image:width" content="${DEFAULT_IMAGE_WIDTH}"/>
 <meta property="og:image:height" content="${DEFAULT_IMAGE_HEIGHT}"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="${esc(title)}"/>
-<meta name="twitter:description" content="${esc(SITE_DESCRIPTION)}"/>
+<meta name="twitter:description" content="${esc(description)}"/>
 <meta name="twitter:image" content="${esc(DEFAULT_IMAGE)}"/>
-<link rel="canonical" href="${esc(canonical)}"/>${orgSchema}
+<link rel="canonical" href="${esc(canonical)}"/>${orgSchema}${collectionSchema}
 </head>
 <body>
-<h1>${esc(title)}</h1>
-<p>${esc(SITE_DESCRIPTION)}</p>
+<h1>${esc(heading)}</h1>
+<p>${esc(description)}</p>
 ${articleLinks ? `<ul>\n${articleLinks}\n</ul>` : ''}
 </body>
 </html>`;
@@ -1380,7 +1544,10 @@ async function buildSitemap(): Promise<Response> {
   const categoryUrls = categories
     .filter((c: any) => c.slug)
     .map((c: any) => ({
-      loc: `${SITE_URL}/category/${c.slug}`,
+      // Slugs carry accents ("eleições"); the sitemap protocol requires the
+      // URL to be percent-encoded, otherwise the entry is invalid XML-sitemap
+      // input even though the encoded path itself resolves fine.
+      loc: `${SITE_URL}/category/${encodeURIComponent(c.slug)}`,
       priority: '0.7',
       changefreq: 'daily',
     }));
@@ -1549,9 +1716,22 @@ function decodeEntities(s: string): string {
     .trim();
 }
 
+// decodeURIComponent throws URIError on a malformed escape (a bare '%', '%zz').
+// Uncaught, that kills the whole middleware invocation and the origin answers
+// 5xx — the worst possible signal for crawl health. Falling back to the raw
+// value just means the slug won't match a real article, which lands on the
+// normal 404 path.
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 // Title-case a URL slug, e.g. "meio-ambiente" -> "Meio Ambiente".
 function titleCaseSlug(slug: string): string {
-  return decodeURIComponent(slug)
+  return safeDecode(slug)
     .replace(/\/+$/, '')
     .replace(/-/g, ' ')
     .trim()
