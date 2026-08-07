@@ -134,9 +134,17 @@ Consome `GET /api/authors/{slug}` → `{ author: { name, avatar, bio, expertise,
 
 ### Robustez de URL (`safeDecode`)
 
-`decodeURIComponent` lança `URIError` em escape malformado (`%` solto, `%zz`). Sem proteção, isso derrubava a invocação inteira do Edge Middleware e a origem respondia **5xx** — confirmado em produção: `/article/teste%` retornava HTTP 520. 5xx repetido é o pior sinal possível pra crawl health (Google reduz a taxa de rastreamento).
+`decodeURIComponent` lança `URIError` em escape malformado. Sem proteção, isso derrubava a invocação inteira do Edge Middleware e a origem respondia **5xx** — o pior sinal possível pra crawl health (Google reduz a taxa de rastreamento em resposta a 5xx repetido).
 
-`safeDecode()` cai de volta pro valor cru, que simplesmente não casa com nenhum artigo real e segue pro caminho normal de 404. Usado nos 3 pontos de decode do `middleware.ts` e espelhado no `server.ts`.
+O caso alcançável é o escape **sintaticamente válido mas com UTF-8 inválido**, tipo `%C3%28`: passa pela validação do proxy, chega no middleware, e `decodeURIComponent` lança. Verificado em produção depois do fix:
+
+```
+/article/%C3%28  -> 404  (x-vercel-id presente: chegou na origem e tratou)
+```
+
+`safeDecode()` cai de volta pro valor cru, que não casa com nenhum artigo real e segue pro caminho normal de 404. Usado em todos os pontos de decode do `middleware.ts` (artigo, categoria, listing, markdown, `titleCaseSlug`) e espelhado no `server.ts`.
+
+> Nota: `/article/teste%` (um `%` solto) devolve **520**, mas isso **não** é o app — o Cloudflare rejeita o request-target malformado antes de encaminhar (a resposta não tem `x-vercel-id`, ou seja, nunca chega no Vercel). Não é corrigível daqui e não é sintoma do mesmo bug.
 
 ### Dimensão real de imagem (`fetchImageDimensions`)
 
