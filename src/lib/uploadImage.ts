@@ -3,12 +3,9 @@ const API_BASE = (() => {
   return raw.startsWith('http') ? `${raw}/api` : '/api';
 })();
 
-// O Google só exibe a notícia com imagem grande no Top Stories/Discover quando a
-// capa tem pelo menos 1200px de largura (é o que o max-image-preview:large do
-// site habilita). Medido em produção: 11 das 15 matérias mais recentes estavam
-// abaixo disso, sendo 438x292 o caso mais comum — tamanho de miniatura, sinal de
-// que a imagem foi salva do thumbnail de outro site em vez do arquivo original.
-// A CDN não faz upscale (?w=1200 numa imagem de 438px devolve 438px).
+// O Google recomenda capas com pelo menos 1200px de largura para imagens
+// grandes no Discover. Isso não garante recomendação nem é condição universal
+// de indexação. A CDN não amplia arquivos pequenos com ?w=1200.
 //
 // Regra de faixa (o backend amplia no upload — ver task 12 em BACKEND-SEO-TASKS.md):
 //   >= 1200px  ideal, sobe como está
@@ -50,10 +47,9 @@ export async function checkCoverImage(file: File): Promise<CoverImageCheck> {
       width,
       height,
       error:
-        `Esta imagem tem só ${width}px de largura — o Google precisa de ${COVER_IDEAL_WIDTH}px ` +
-        `para destacar a notícia na aba Notícias. Ampliar a partir de ${width}px deixaria a foto ` +
-        `borrada no carrossel. Procure o arquivo original (a matéria de origem quase sempre tem ` +
-        `a versão grande) em vez da miniatura.`,
+        `Esta capa tem ${width}px de largura e está abaixo do mínimo de ${COVER_MIN_WIDTH}px aceito pelo site. ` +
+        `Para imagens grandes no Google Discover, prefira um original nítido com pelo menos ${COVER_IDEAL_WIDTH}px. ` +
+        `Procure o arquivo original maior em vez de ampliar uma miniatura.`,
     };
   }
 
@@ -63,8 +59,8 @@ export async function checkCoverImage(file: File): Promise<CoverImageCheck> {
   // preferir o original quando ele existir — ampliação nunca melhora nitidez.
   if (width < COVER_IDEAL_WIDTH) {
     warnings.push(
-      `Imagem tem ${width}px e será ampliada para ${COVER_IDEAL_WIDTH}px automaticamente. ` +
-      `Se você tiver o arquivo original maior, prefira ele — fica mais nítido no Google.`,
+      `Imagem tem ${width}px; o ideal para imagens grandes no Discover é um original com pelo menos ${COVER_IDEAL_WIDTH}px. ` +
+      `O servidor pode ampliar o arquivo, mas isso não recupera detalhes. Prefira o original maior.`,
     );
   }
 
