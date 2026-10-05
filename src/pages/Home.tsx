@@ -15,7 +15,7 @@ import BannerSlot from '../components/BannerSlot';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import ShareButton from '../components/ShareButton';
 import ImgWithSkeleton from '../components/ImgWithSkeleton';
-import ElectionResults from '../components/ElectionResults';
+import ElectionTicker from '../components/ElectionTicker';
 import { readElectionConfig } from '../lib/elections';
 
 
@@ -513,7 +513,7 @@ export default function Home() {
   const { data: rawConfig } = useConfig(true);
   const electionConfig = readElectionConfig(rawConfig?.electionConfig);
   const electionPanel = electionConfig.enabled
-    ? <ElectionResults key={`${electionConfig.defaultUF}:${electionConfig.defaultOffice}:${electionConfig.defaultRound}`} config={electionConfig} />
+    ? <ElectionTicker key={`${electionConfig.defaultUF}:${electionConfig.defaultOffice}:${electionConfig.defaultRound}`} config={electionConfig} />
     : null;
   const homeConfig: HomeLayoutConfig | null = (() => {
     const raw = rawConfig?.homeLayout;

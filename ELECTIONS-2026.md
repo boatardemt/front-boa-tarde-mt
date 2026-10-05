@@ -6,11 +6,15 @@ Implantar primeiro a alteração correspondente do backend (`electionConfig`, `/
 
 No painel ADM, abrir **Layout da Home → Apuração das Eleições 2026**, marcar **Exibir apuração na página inicial** e clicar em **Salvar apuração eleitoral**. A seção começa desativada quando não existe configuração.
 
-O ADM pode escolher título, posição acima/abaixo das notícias em destaque e abrangência, cargo e turno iniciais. **Visualizar quadro** mostra uma prévia com dados oficiais antes de salvar. A configuração eleitoral é salva separadamente de `homeLayout`, preservando as seções de notícias.
+O ADM escolhe título e posição da faixa na home, além da única abrangência, cargo e turno exibidos nela. **Visualizar quadro** mostra a prévia dessa faixa com dados oficiais antes de salvar. A configuração eleitoral é salva separadamente de `homeLayout`, preservando as seções de notícias.
 
 ## Experiência do visitante
 
-Filtros de Brasil, 27 UFs, cargos, turno e municípios; busca por candidato/número/partido; fotos, votos, percentuais, situação oficial e progresso da totalização. Brasil mostra presidente. Os demais cargos são disputados por estado, incluindo deputado distrital no DF. No segundo turno ficam disponíveis presidente e governador.
+A home usa uma faixa horizontal compacta com fotos e percentuais dos seis candidatos mais votados na disputa escolhida no ADM. A passagem dos resultados pode ser pausada e respeita a preferência por movimento reduzido. Não há filtros na faixa. O botão **Apuração completa** abre `/eleicoes-2026` na seleção configurada, sem mudar as preferências do ADM.
+
+A página completa tem filtros de Brasil, 27 UFs, cargos, turno e municípios; busca por candidato/número/partido; fotos, votos, percentuais, situação oficial e progresso da totalização. A seleção fica na URL para recarregar ou compartilhar. Brasil mostra presidente. Os demais cargos são disputados por estado, incluindo deputado distrital no DF. No segundo turno ficam disponíveis presidente e governador. A página pode ser acessada diretamente mesmo quando a faixa da home está desativada.
+
+As duas telas usam as cores do tema e Work Sans, a fonte padrão do site. O arquivo WOFF2 variável latin é servido localmente, com a licença OFL em `public/fonts`.
 
 Resultados são consultados a cada 30s enquanto a aba está ativa, com nova consulta ao voltar à aba/reconectar e botão Atualizar. A atualização efetiva depende da publicação do TSE e do cache do backend. O horário exibido é convertido para Cuiabá. Falha de foto mostra um avatar; resultados pendentes, indisponíveis e respostas antigas têm mensagens próprias. A ordem dos candidatos não determina os eleitos proporcionais; o indicador de eleito vem do TSE.
 

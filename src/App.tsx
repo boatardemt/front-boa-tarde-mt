@@ -41,6 +41,7 @@ const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const CorrectionsPage = lazy(() => import('./pages/CorrectionsPage'));
 const AuthorPage = lazy(() => import('./pages/AuthorPage'));
+const ElectionsPage = lazy(() => import('./pages/ElectionsPage'));
 
 function FullPageSpinner() {
   return (
@@ -93,7 +94,8 @@ function AppContent() {
   const isAdmin = location.pathname.startsWith('/admin');
   // ArticleDetail has its own aside — avoid 4-column layout
   const isArticle = location.pathname.startsWith('/article/');
-  const showRightSidebar = !isAdmin && !isArticle;
+  const isElection = location.pathname === '/eleicoes-2026';
+  const showRightSidebar = !isAdmin && !isArticle && !isElection;
 
   return (
     <div className="flex min-h-screen flex-col bg-background selection:bg-primary/20">
@@ -110,6 +112,7 @@ function AppContent() {
             <Suspense fallback={<FullPageSpinner />}>
               <Routes location={location} key={location.pathname}>
                 <Route path="/" element={<PageWrapper><Home /></PageWrapper>} />
+                <Route path="/eleicoes-2026" element={<PageWrapper><ElectionsPage /></PageWrapper>} />
                 <Route path="/about" element={<PageWrapper><AboutPage /></PageWrapper>} />
                 <Route path="/latest" element={<PageWrapper><LatestPage /></PageWrapper>} />
                 <Route path="/all" element={<PageWrapper><AllNewsPage /></PageWrapper>} />
@@ -149,7 +152,7 @@ function AppContent() {
         </main>
         {showRightSidebar && <RightSidebar />}
       </div>
-      {!isAdmin && (
+      {!isAdmin && !isElection && (
         <div className="lg:hidden w-full max-w-[1600px] mx-auto px-4 pb-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
           <ClimaWidget />
           <MaisLidasWidget />
@@ -228,3 +231,4 @@ export default function App() {
     </AuthProvider>
   );
 }
+
