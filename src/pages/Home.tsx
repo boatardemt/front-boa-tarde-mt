@@ -15,6 +15,8 @@ import BannerSlot from '../components/BannerSlot';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import ShareButton from '../components/ShareButton';
 import ImgWithSkeleton from '../components/ImgWithSkeleton';
+import ElectionResults from '../components/ElectionResults';
+import { readElectionConfig } from '../lib/elections';
 
 
 export interface HomeSectionConfig {
@@ -508,7 +510,11 @@ export default function Home() {
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: rawConfig } = useConfig();
+  const { data: rawConfig } = useConfig(true);
+  const electionConfig = readElectionConfig(rawConfig?.electionConfig);
+  const electionPanel = electionConfig.enabled
+    ? <ElectionResults key={`${electionConfig.defaultUF}:${electionConfig.defaultOffice}:${electionConfig.defaultRound}`} config={electionConfig} />
+    : null;
   const homeConfig: HomeLayoutConfig | null = (() => {
     const raw = rawConfig?.homeLayout;
     if (!raw) return null;
@@ -540,6 +546,7 @@ export default function Home() {
   if (loading && !feed) {
     return (
       <div className="flex flex-col gap-12 pt-4 pb-8 md:pb-0 animate-pulse">
+        {electionPanel}
         {/* Hero — mirrors HeroCarousel: image + author row */}
         <section className="grid gap-6 grid-cols-1 lg:grid-cols-3">
           <div className="lg:col-span-2 flex flex-col gap-4">
@@ -603,10 +610,10 @@ export default function Home() {
   }
 
   if (error && !feed) {
-    return <div className="p-12 text-center text-secondary border border-dashed border-border rounded-xl mt-8">{error}</div>;
+    return <div className="flex flex-col gap-8">{electionPanel}<div className="p-12 text-center text-secondary border border-dashed border-border rounded-xl mt-8">{error}</div></div>;
   }
 
-  if (!feed) return null;
+  if (!feed) return electionPanel;
 
   const { heroArticle, breakingNews, carousels } = feed ?? {};
   const safeCarousels = (carousels ?? {}) as Record<string, any[]>;
@@ -716,6 +723,8 @@ export default function Home() {
 
       <BannerSlot position="home_top" className="w-full" />
 
+      {electionConfig.position === 'before_hero' && electionPanel}
+
       {/* Top Section: Hero Carousel + Sidebar Categorias */}
       <section className={`grid gap-6 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-3'}`}>
         <div className={isMobile ? '' : 'lg:col-span-2'}>
@@ -775,6 +784,7 @@ export default function Home() {
       </section>
 
       {/* Por Categoria — faixa horizontal */}
+      {electionConfig.position === 'after_hero' && electionPanel}
       {categoryArticles.length > 0 && (
         <section>
           <div className="flex items-center gap-2 mb-3">
@@ -859,3 +869,4 @@ export default function Home() {
     </div>
   );
 }
+
