@@ -50,7 +50,7 @@ export async function getMe(): Promise<User> {
 
 export async function updateMe(data: Partial<User>): Promise<User> {
   const response = await apiClient.put<any>('/admin/me', data);
-  const raw = response.data?.data ?? response.data;
+  const raw = response.data?.user ?? response.data?.data ?? response.data;
   return normalizeUserRole(raw) as User;
 }
 
