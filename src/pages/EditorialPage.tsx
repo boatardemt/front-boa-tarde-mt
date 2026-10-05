@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
 
-const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com.br';
+const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com';
 
 // Avatar atual do responsável (mesma imagem usada nas matérias). Quando o backend
 // expuser o perfil de autor (ver task de enriquecimento de autor), passar a buscar.
@@ -9,8 +9,8 @@ const TEAM = [
   {
     id: 1,
     name: 'Luizão',
-    role: 'Fundador, Editor e Jornalista Responsável',
-    bio: 'Fundador do Boa Tarde MT, responde pela linha editorial, pela apuração e pela apresentação do portal. Cobre o noticiário de Mato Grosso com foco em Cuiabá e região metropolitana.',
+    role: 'Fundador, Jornalista, Repórter e Apresentador',
+    bio: 'Luizão é fundador do Boa Tarde MT, onde atua como principal jornalista e repórter do portal. Também apresenta o podcast Boa Tarde MT, conduzindo entrevistas e conversas sobre os acontecimentos que fazem parte da vida dos mato-grossenses.',
     avatar: 'https://images.boatardemt.com/3e9c2e4a-cd1e-4281-b395-e3e01533a26a.webp',
   },
 ];
@@ -19,7 +19,8 @@ const personSchema = {
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: 'Luizão',
-  jobTitle: 'Fundador, editor e jornalista responsável',
+  jobTitle: 'Fundador, jornalista, repórter e apresentador',
+  description: TEAM[0].bio,
   url: 'https://www.boatardemt.com/autor/luizao',
   image: 'https://images.boatardemt.com/3e9c2e4a-cd1e-4281-b395-e3e01533a26a.webp',
   worksFor: {

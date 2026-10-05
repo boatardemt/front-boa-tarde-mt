@@ -626,7 +626,7 @@ export default function AdminDashboard() {
     }
   }, [user?.role, activeTab]);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-  const [profileData, setProfileData] = useState<{name: string, avatar: string}>({ name: '', avatar: '' });
+  const [profileData, setProfileData] = useState<{name: string, avatar: string, bio: string}>({ name: '', avatar: '', bio: '' });
   const [passwordData, setPasswordData] = useState({ current: '', next: '', confirm: '' });
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
@@ -635,7 +635,8 @@ export default function AdminDashboard() {
   const handleOpenProfileModal = () => {
     setProfileData({
       name: user?.name || '',
-      avatar: user?.avatar || ''
+      avatar: user?.avatar || '',
+      bio: user?.bio || ''
     });
     setPasswordData({ current: '', next: '', confirm: '' });
     setIsProfileModalOpen(true);
@@ -710,6 +711,7 @@ export default function AdminDashboard() {
       const updatedUser = await updateMe({
         name: profileData.name,
         avatar: profileData.avatar || undefined,
+        bio: profileData.bio.trim(),
       });
       updateUser(updatedUser);
       toast.success("Perfil atualizado com sucesso!");
@@ -1820,6 +1822,18 @@ export default function AdminDashboard() {
                     className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
                     required
                   />
+                </div>
+                <div>
+                  <label htmlFor="profile-bio" className="block text-xs font-bold text-[#313131] mb-1 uppercase tracking-wider">Biografia pública</label>
+                  <textarea
+                    id="profile-bio"
+                    value={profileData.bio}
+                    onChange={(e) => setProfileData(prev => ({ ...prev, bio: e.target.value }))}
+                    rows={4}
+                    aria-describedby="profile-bio-help"
+                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                  />
+                  <p id="profile-bio-help" className="mt-1 text-xs text-secondary">Conte sua atuação e trajetória. Este texto aparece na sua página pública de autor.</p>
                 </div>
                 <button
                   type="submit"
