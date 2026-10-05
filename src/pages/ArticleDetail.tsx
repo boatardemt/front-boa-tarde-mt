@@ -194,18 +194,19 @@ export default function ArticleDetail() {
   };
 
   const articleUrl = `${SITE_URL}/article/${article.slug}`;
+  // Match the server's preferred cover URL. Unknown dimensions are omitted:
+  // uploads have different sizes, so declaring 1280x720 would be inaccurate.
+  const articleImage = article.image ? imgSrc(article.image, 1200) : undefined;
   const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
     mainEntityOfPage: { '@type': 'WebPage', '@id': articleUrl },
     headline: article.title,
     description: article.excerpt,
-    image: article.image
+    image: articleImage
       ? [{
           '@type': 'ImageObject',
-          url: article.image,
-          width: 1280,
-          height: 720,
+          url: articleImage,
           ...(article.imageCaption ? { caption: article.imageCaption } : {}),
         }]
       : [],
@@ -288,7 +289,7 @@ export default function ArticleDetail() {
         title={article.title}
         description={article.excerpt}
         type="article"
-        image={article.image}
+        image={articleImage}
         imageAlt={article.imageCaption || article.title}
         url={`${SITE_URL}/article/${article.slug}`}
         structuredData={[structuredData, breadcrumbSchema, ...(videoSchema ? [videoSchema] : [])]}
