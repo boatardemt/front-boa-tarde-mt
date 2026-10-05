@@ -8,6 +8,21 @@
   animation: page-enter 0.22s ease-out both;
 }
 
+@keyframes election-ticker-scroll {
+  to { transform: translateX(-50%); }
+}
+.election-ticker-track {
+  animation: election-ticker-scroll 40s linear infinite;
+}
+.election-ticker-viewport:hover .election-ticker-track,
+.election-ticker-paused {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .election-ticker-track { animation: none; width: 100%; overflow-x: auto; }
+  .election-ticker-copy { display: none; }
+}
+
 @keyframes menu-enter {
   from { opacity: 0; transform: translateY(-6px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -230,3 +245,4 @@
   border-radius: 0 0.375rem 0.375rem 0;
   font-style: italic;
 }
+

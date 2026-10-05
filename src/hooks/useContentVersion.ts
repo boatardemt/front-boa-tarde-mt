@@ -31,6 +31,7 @@ export function useContentVersion() {
             queryClient.invalidateQueries({ queryKey: ['feed'] });
             queryClient.invalidateQueries({ queryKey: ['articles'] });
             queryClient.invalidateQueries({ queryKey: ['categories'] });
+            queryClient.invalidateQueries({ queryKey: ['config'] });
           }
         } catch {}
       };
@@ -51,3 +52,4 @@ export function useContentVersion() {
     };
   }, [queryClient]);
 }
+

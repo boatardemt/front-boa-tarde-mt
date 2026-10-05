@@ -4,6 +4,7 @@ import { useCategories } from '../lib/store';
 import { Save, Settings, Plus, Trash2, Radio, GripVertical, Eye, EyeOff, Youtube, Instagram, ImageIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { uploadImage } from '../lib/uploadImage';
+import ElectionLayoutPanel from '../components/admin/ElectionLayoutPanel';
 
 interface PodcastConfig {
   channelId: string;
@@ -715,6 +716,8 @@ export default function AdminHomeLayout() {
       {/* Widgets Panel */}
       <WidgetsPanel />
 
+      <ElectionLayoutPanel />
+
       {/* Layout Sections Panel */}
       <div className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
         <h2 className="text-xl font-black mb-1 flex items-center gap-2">
@@ -851,3 +854,4 @@ export default function AdminHomeLayout() {
     </div>
   );
 }
+
