@@ -33,10 +33,10 @@ export default function PrivacyPage() {
               <li>
                 <strong>E-mail:</strong>{' '}
                 <a
-                  href={`mailto:${import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com.br'}`}
+                  href={`mailto:${import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com'}`}
                   className="text-primary hover:underline"
                 >
-                  {import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com.br'}
+                  {import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com'}
                 </a>
               </li>
             </ul>
@@ -156,10 +156,10 @@ export default function PrivacyPage() {
             <p className="text-secondary leading-relaxed mt-2">
               Para exercer seus direitos, entre em contato pelo e-mail:{' '}
               <a
-                href={`mailto:${import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com.br'}`}
+                href={`mailto:${import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com'}`}
                 className="text-primary hover:underline"
               >
-                {import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com.br'}
+                {import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com'}
               </a>.{' '}
               Respondemos em até <strong>15 dias úteis</strong>, conforme Art. 18 da LGPD.
             </p>
@@ -206,10 +206,10 @@ export default function PrivacyPage() {
                 Para <strong>solicitar a remoção de um anúncio</strong> ou relatar conteúdo publicitário
                 inadequado, entre em contato pelo e-mail{' '}
                 <a
-                  href={`mailto:${import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com.br'}`}
+                  href={`mailto:${import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com'}`}
                   className="text-primary hover:underline"
                 >
-                  {import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com.br'}
+                  {import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com'}
                 </a>.
               </li>
             </ul>
@@ -228,10 +228,10 @@ export default function PrivacyPage() {
               <li>
                 Envie e-mail para{' '}
                 <a
-                  href={`mailto:${import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com.br'}?subject=Cancelar%20newsletter`}
+                  href={`mailto:${import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com'}?subject=Cancelar%20newsletter`}
                   className="text-primary hover:underline"
                 >
-                  {import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com.br'}
+                  {import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com'}
                 </a>{' '}
                 com o assunto <strong>"Cancelar newsletter"</strong>.
               </li>
@@ -277,10 +277,10 @@ export default function PrivacyPage() {
               <li>
                 <strong>E-mail:</strong>{' '}
                 <a
-                  href={`mailto:${import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com.br'}`}
+                  href={`mailto:${import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com'}`}
                   className="text-primary hover:underline"
                 >
-                  {import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com.br'}
+                  {import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com'}
                 </a>
               </li>
               <li><strong>CNPJ:</strong> 52.900.447/0001-10</li>

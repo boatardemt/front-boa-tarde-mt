@@ -1,6 +1,6 @@
 import SEO from '../components/SEO';
 
-const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com.br';
+const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com';
 
 export default function CorrectionsPage() {
   return (

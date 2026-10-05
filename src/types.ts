@@ -3,6 +3,7 @@
 export interface User {
   id: number;
   name: string;
+  bio?: string;
   email?: string;           // Apenas em endpoints autenticados
   avatar?: string;
   createdAt?: string;

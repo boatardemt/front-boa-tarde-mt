@@ -3,7 +3,7 @@ import SEO from '../components/SEO';
 import { Mail, MessageCircle, MapPin, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
 
-const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com.br';
+const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com';
 const CONTACT_WHATSAPP = import.meta.env.VITE_CONTACT_WHATSAPP || '';
 
 export default function ContactPage() {
