@@ -14,6 +14,12 @@
 .election-ticker-track {
   animation: election-ticker-scroll 40s linear infinite;
 }
+@media (max-width: 1023px) {
+  .election-ticker-viewport { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
+  .election-ticker-track { animation: none; }
+  .election-ticker-copy { display: none; }
+  .election-ticker-candidate { scroll-snap-align: start; scroll-margin-left: 12px; }
+}
 .election-ticker-viewport:hover .election-ticker-track,
 .election-ticker-paused {
   animation-play-state: paused;
