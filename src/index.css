@@ -14,8 +14,7 @@
 .election-ticker-track {
   animation: election-ticker-scroll 40s linear infinite;
 }
-.election-ticker:hover .election-ticker-track,
-.election-ticker:focus-within .election-ticker-track,
+.election-ticker-viewport:hover .election-ticker-track,
 .election-ticker-paused {
   animation-play-state: paused;
 }

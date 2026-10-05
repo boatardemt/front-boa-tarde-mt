@@ -33,7 +33,7 @@ export default function ElectionTicker({ config }: { config: ElectionConfig }) {
         <p className="mt-1 text-[11px] text-secondary">{office} · {selection.uf === 'BR' ? 'Brasil' : selection.uf} · {selection.round}º turno</p>
         <p className="mt-1 flex items-center gap-1.5 text-[10px] text-secondary" role="status"><span className={`h-1.5 w-1.5 rounded-full ${data?.state === 'live' && !old ? 'bg-primary' : 'bg-secondary/50'}`} />{label}{data?.fetchedAt && ` · ${percent.format(data.percentageCounted)}% totalizado`}</p>
       </div>
-      <div className="order-3 w-full min-w-0 overflow-hidden border-t border-border lg:order-none lg:flex-1 lg:border-t-0" title={`${office} · ${state}`}>
+      <div className="election-ticker-viewport order-3 w-full min-w-0 overflow-hidden border-t border-border lg:order-none lg:flex-1 lg:border-t-0" title={`${office} · ${state}`}>
         {candidates.length ? <div className={`election-ticker-track flex w-max ${paused ? 'election-ticker-paused' : ''}`}>
           {[0, 1].map(copy => <div key={copy} aria-hidden={copy === 1 || undefined} className={`flex shrink-0 items-center gap-6 py-3 pl-4 pr-6 ${copy === 1 ? 'election-ticker-copy' : ''}`}>
             {candidates.map(candidate => <div key={candidate.id || candidate.number} className="flex shrink-0 items-center gap-2.5">
