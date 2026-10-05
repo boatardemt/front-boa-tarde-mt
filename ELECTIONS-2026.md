@@ -10,7 +10,7 @@ O ADM escolhe título e posição da faixa na home, além da única abrangência
 
 ## Experiência do visitante
 
-A home usa uma faixa horizontal compacta com fotos e percentuais dos seis candidatos mais votados na disputa escolhida no ADM. A passagem dos resultados pode ser pausada e respeita a preferência por movimento reduzido. Não há filtros na faixa. O botão **Apuração completa** abre `/eleicoes-2026` na seleção configurada, sem mudar as preferências do ADM.
+A home usa uma faixa horizontal compacta com fotos, percentuais, número de votos e situação oficial dos seis candidatos mais votados na disputa escolhida no ADM. A indicação de eleito aparece quando confirmada pelo TSE. A passagem dos resultados pode ser pausada e respeita a preferência por movimento reduzido. Não há filtros na faixa. O botão **Apuração completa** abre `/eleicoes-2026` na seleção configurada, sem mudar as preferências do ADM.
 
 A página completa tem filtros de Brasil, 27 UFs, cargos, turno e municípios; busca por candidato/número/partido; fotos, votos, percentuais, situação oficial e progresso da totalização. A seleção fica na URL para recarregar ou compartilhar. Brasil mostra presidente. Os demais cargos são disputados por estado, incluindo deputado distrital no DF. No segundo turno ficam disponíveis presidente e governador. A página pode ser acessada diretamente mesmo quando a faixa da home está desativada.
 

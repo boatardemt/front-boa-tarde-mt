@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Pause, Play } from 'lucide-react';
+import { ArrowUpRight, Pause, Play, CheckCircle2 } from 'lucide-react';
 import { ElectionConfig, ELECTION_STATES, electionOffices } from '../lib/elections';
 import { fetchElectionResults } from '../services/electionService';
 import ElectionCandidatePhoto from './ElectionCandidatePhoto';
 
 const percent = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const number = new Intl.NumberFormat('pt-BR');
 
 export default function ElectionTicker({ config }: { config: ElectionConfig }) {
   const [paused, setPaused] = useState(false);
@@ -38,8 +39,8 @@ export default function ElectionTicker({ config }: { config: ElectionConfig }) {
           {[0, 1].map(copy => <div key={copy} aria-hidden={copy === 1 || undefined} className={`flex shrink-0 items-center gap-6 py-3 pl-4 pr-6 ${copy === 1 ? 'election-ticker-copy' : ''}`}>
             {candidates.map(candidate => <div key={candidate.id || candidate.number} className="flex shrink-0 items-center gap-2.5">
               <ElectionCandidatePhoto candidate={candidate} className="h-9 w-9" />
-              <div className="min-w-0"><p className="max-w-36 truncate text-xs font-semibold">{candidate.name}</p><p className="text-[10px] text-secondary">{candidate.party} · {candidate.number}</p></div>
-              <strong className="text-sm font-bold tabular-nums text-primary">{percent.format(candidate.percentage)}%</strong>
+              <div className="min-w-0"><p className="max-w-36 truncate text-xs font-semibold">{candidate.name}</p><p className="text-[10px] text-secondary">{candidate.party} · {candidate.number}</p>{(candidate.elected || candidate.status) && <p className={`mt-0.5 flex items-center gap-1 text-[10px] ${candidate.elected ? 'font-semibold text-success' : 'text-secondary'}`}>{candidate.elected && <CheckCircle2 className="h-3 w-3" />}{candidate.status || 'Eleito'}</p>}</div>
+              <div className="shrink-0 text-right"><strong className="text-sm font-bold tabular-nums text-primary">{percent.format(candidate.percentage)}%</strong><p className="mt-0.5 text-[10px] tabular-nums text-secondary">{number.format(candidate.votes)} votos</p></div>
             </div>)}
           </div>)}
         </div> : <p className="px-4 py-4 text-xs text-secondary">{results.isLoading ? 'Consultando os resultados…' : failed ? 'Consulta indisponível. Tentaremos novamente.' : 'Aguardando divulgação oficial do TSE.'}</p>}
