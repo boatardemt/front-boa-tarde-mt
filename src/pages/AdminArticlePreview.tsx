@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, Eye, AlertCircle } from 'lucide-react';
 import { processContent } from '../lib/processContent';
+import { renderInstagramEmbeds } from '../lib/instagramEmbed';
 import { imgSrc } from '../lib/imgUtils';
 import SEO from '../components/SEO';
 
@@ -47,9 +48,11 @@ export default function AdminArticlePreview() {
   const lastWrittenHtmlRef = useRef<string | null>(null);
   useEffect(() => {
     if (!contentRef.current) return;
-    if (lastWrittenHtmlRef.current === processedContent) return;
-    contentRef.current.innerHTML = processedContent;
-    lastWrittenHtmlRef.current = processedContent;
+    if (lastWrittenHtmlRef.current !== processedContent) {
+      contentRef.current.innerHTML = processedContent;
+      lastWrittenHtmlRef.current = processedContent;
+    }
+    return renderInstagramEmbeds(contentRef.current);
   }, [processedContent]);
 
   if (missing) {

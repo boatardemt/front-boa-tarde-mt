@@ -5,6 +5,8 @@ export function extractYouTubeId(html: string): string | null {
   return match ? match[1] : null;
 }
 
+import { embedInstagramLinks } from './instagramEmbed';
+
 export function processContent(html: string): string {
   const toEmbed = (_: string, id: string) =>
     `<div class="yt-embed"><iframe src="https://www.youtube-nocookie.com/embed/${id}" allowfullscreen></iframe></div>`;
@@ -49,5 +51,5 @@ export function processContent(html: string): string {
   out = out.replace(/­/g, '');
   // Replace &nbsp; and unicode non-breaking spaces with regular spaces
   out = out.replace(/&nbsp;/g, ' ').replace(/ /g, ' ');
-  return out;
+  return embedInstagramLinks(out);
 }
