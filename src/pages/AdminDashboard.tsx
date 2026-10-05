@@ -12,6 +12,7 @@ import { imgSrc } from '../lib/imgUtils';
 import { useConfig } from '../lib/configService';
 import { parseRolePermissions, canAccess, Feature, DEFAULT_ROLE_PERMISSIONS, FEATURE_LABELS, ALL_FEATURES, normalizeRole, KNOWN_ROLES } from '../lib/permissions';
 import { extractApiError, getStatus } from '../lib/apiError';
+import { normalizeInstagramPostUrl } from '../lib/instagramEmbed';
 import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, LogOut, Settings, Upload, Sparkles, Copy, Check, ShoppingBag, Users, Shield, Lock, Key, AlertTriangle, Image as ImageIcon, HardDrive, Search } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
@@ -1032,6 +1033,34 @@ export default function AdminDashboard() {
   };
 
   const quillRef = useRef<any>(null);
+  const [linkDialog, setLinkDialog] = useState<{ index: number; length: number; url: string } | null>(null);
+
+  const insertEditorLink = () => {
+    const quill = quillRef.current?.getEditor();
+    if (!quill || !linkDialog?.url.trim()) return;
+    const input = linkDialog.url.trim();
+    let url = normalizeInstagramPostUrl(input);
+    if (!url) {
+      try {
+        const parsed = new URL(/^[a-z][a-z\d+.-]*:/i.test(input) ? input : `https://${input}`);
+        if (!['http:', 'https:', 'mailto:', 'tel:'].includes(parsed.protocol)) throw new Error();
+        url = parsed.href;
+      } catch {
+        toast.error('Informe um link válido.');
+        return;
+      }
+    }
+    const { index, length } = linkDialog;
+    if (length) {
+      quill.formatText(index, length, 'link', url, 'user');
+      quill.setSelection(index + length, 0, 'silent');
+    } else {
+      quill.insertText(index, url, { link: url }, 'user');
+      quill.setSelection(index + url.length, 0, 'silent');
+    }
+    quill.format('link', false, 'silent');
+    setLinkDialog(null);
+  };
 
   const formats = [
     'header', 'font', 'size',
@@ -1059,6 +1088,19 @@ export default function AdminDashboard() {
           ['clean'],
         ],
         handlers: {
+          link: (value: boolean) => {
+            const quill = quillRef.current?.getEditor();
+            if (!quill) return;
+            const range = quill.getSelection(true);
+            if (!range) return;
+            if (!value) {
+              quill.format('link', false, 'user');
+              return;
+            }
+            const selected = quill.getText(range.index, range.length);
+            setLinkDialog({ index: range.index, length: range.length,
+              url: /^https?:\/\//i.test(selected) ? selected : '' });
+          },
           video: () => {
             const url = prompt('URL do vídeo YouTube (ex: https://www.youtube.com/watch?v=...):');
             if (!url) return;
@@ -1126,6 +1168,29 @@ export default function AdminDashboard() {
 
   return (
     <div className="flex flex-col w-full h-full">
+      {linkDialog && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
+          onKeyDown={event => { if (event.key === 'Escape') setLinkDialog(null); }}>
+          <form role="dialog" aria-modal="true" aria-labelledby="editor-link-title"
+            className="w-full max-w-md rounded-xl bg-surface p-6 shadow-xl"
+            onSubmit={event => { event.preventDefault(); insertEditorLink(); }}>
+            <h2 id="editor-link-title" className="mb-4 text-lg font-bold">Inserir link</h2>
+            <label htmlFor="editor-link-url" className="mb-1 block text-sm font-medium">Endereço do link</label>
+            <input id="editor-link-url" autoFocus required type="text" value={linkDialog.url}
+              placeholder="https://www.instagram.com/p/..."
+              onChange={event => setLinkDialog(previous => previous ? { ...previous, url: event.target.value } : null)}
+              className="w-full rounded-md border border-border bg-background px-3 py-2" />
+            <p className="mt-2 text-xs text-secondary">Posts e Reels do Instagram aparecem incorporados na pré-visualização e na notícia.</p>
+            <div className="mt-5 flex justify-end gap-3">
+              <button type="button" onClick={() => {
+                quillRef.current?.getEditor().setSelection(linkDialog.index, linkDialog.length, 'silent');
+                setLinkDialog(null);
+              }} className="rounded-md border border-border px-4 py-2">Cancelar</button>
+              <button type="submit" className="rounded-md bg-primary px-4 py-2 font-bold text-white">Inserir</button>
+            </div>
+          </form>
+        </div>, document.body
+      )}
       {/* Tabs */}
       <div className="bg-surface border-b border-border shadow-sm sticky top-14 md:top-20 z-20">
         <div className="w-full max-w-7xl mx-auto px-4 md:px-6 flex flex-wrap justify-between items-center gap-x-2">
@@ -1489,6 +1554,11 @@ export default function AdminDashboard() {
                     formats={formats}
                   />
                 </div>
+                <p className="mt-2 text-xs text-secondary">
+                  Para inserir um post ou Reel do Instagram, posicione o cursor no local desejado,
+                  clique no botão de link e cole o endereço da publicação. Use “Pré-visualizar”
+                  para ver o post incorporado antes de salvar.
+                </p>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-4 mt-8">
@@ -1517,7 +1587,21 @@ export default function AdminDashboard() {
                       toast.error('Falha ao preparar a pré-visualização.');
                       return;
                     }
-                    window.open('/admin/preview-noticia', '_blank', 'noopener,noreferrer');
+                    // Explicitly copy the preview into the new tab: noopener
+                    // prevents browsers from cloning sessionStorage.
+                    const preview = window.open('about:blank', '_blank');
+                    if (!preview) {
+                      toast.error('Permita abrir a aba de pré-visualização no navegador.');
+                      return;
+                    }
+                    try {
+                      preview.sessionStorage.setItem('admin-article-preview', JSON.stringify(formData));
+                      preview.opener = null;
+                      preview.location.replace('/admin/preview-noticia');
+                    } catch {
+                      preview.close();
+                      toast.error('Falha ao abrir a pré-visualização.');
+                    }
                   }}
                   className="flex-1 flex items-center justify-center gap-2 rounded-md bg-zinc-800 py-3 font-bold text-white transition-all hover:bg-zinc-700 active:scale-95"
                 >

@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { imgSrc, imgSrcSet } from '../lib/imgUtils';
 import { processContent, extractYouTubeId } from '../lib/processContent';
+import { renderInstagramEmbeds } from '../lib/instagramEmbed';
 
 const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
 const SITE_NAME = import.meta.env.VITE_SITE_NAME || 'Boa Tarde MT';
@@ -137,9 +138,11 @@ export default function ArticleDetail() {
   const lastWrittenHtmlRef = useRef<string | null>(null);
   useEffect(() => {
     if (!contentRef.current) return;
-    if (lastWrittenHtmlRef.current === processedContent) return;
-    contentRef.current.innerHTML = processedContent;
-    lastWrittenHtmlRef.current = processedContent;
+    if (lastWrittenHtmlRef.current !== processedContent) {
+      contentRef.current.innerHTML = processedContent;
+      lastWrittenHtmlRef.current = processedContent;
+    }
+    return renderInstagramEmbeds(contentRef.current);
   }, [processedContent]);
 
   if (isLoading && !article) {
