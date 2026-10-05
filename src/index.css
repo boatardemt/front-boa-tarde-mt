@@ -159,7 +159,8 @@
   border-radius: 8px;
 }
 
-.article-content .instagram-media {
+.article-content .instagram-media,
+.instagram-embed .instagram-media {
   width: 100% !important;
   min-width: 0 !important;
   max-width: 540px !important;
@@ -170,8 +171,17 @@
   font-style: normal;
 }
 
-.article-content iframe.instagram-media {
+.article-content iframe.instagram-media,
+.instagram-embed iframe.instagram-media {
   aspect-ratio: auto;
+}
+
+.instagram-embed {
+  min-height: 480px;
+}
+
+.instagram-embed .instagram-media {
+  margin: 0 auto !important;
 }
 
 .article-content pre,
@@ -266,3 +276,4 @@
   border-radius: 0 0.375rem 0.375rem 0;
   font-style: italic;
 }
+

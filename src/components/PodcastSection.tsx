@@ -1,13 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ExternalLink, Instagram, Youtube, Play } from 'lucide-react';
-import { imgSrc, imgSrcSet } from '../lib/imgUtils';
+import { ExternalLink, Youtube, Play } from 'lucide-react';
+import InstagramPost from './InstagramPost';
+import { normalizeInstagramPostUrl } from '../lib/instagramEmbed';
 import { useConfig } from '../lib/configService';
 
-const EMPTY = {
-  channelId: '', instagramPostUrl: '', instagramImageUrl: '',
-  instagramCaption: '', instagramUsername: '', instagramProfileImage: '',
-};
+const EMPTY = { channelId: '', instagramPostUrl: '' };
 
 async function fetchLatestPodcast(channelId: string) {
   const res = await fetch(`/api/podcast/latest?channelId=${encodeURIComponent(channelId)}`);
@@ -15,9 +13,7 @@ async function fetchLatestPodcast(channelId: string) {
   return res.json() as Promise<{ videoId: string; title: string; publishedAt: string }>;
 }
 
-// The Instagram card's height is deterministic (fixed chrome + aspect-square
-// image + a fixed-height caption area), so both the skeleton and the loaded
-// card occupy the same box — no layout shift when config resolves.
+// Reserve space while the publication loads.
 function InstagramSkeleton() {
   return (
     <div className="flex flex-col rounded-xl border border-border bg-surface overflow-hidden">
@@ -51,11 +47,11 @@ export function PodcastSectionSkeleton() {
         <div className="h-7 w-48 rounded bg-[#e8e8e8] animate-pulse" />
       </div>
       <div className="flex flex-col lg:flex-row gap-4">
-        <div className="w-full lg:w-3/4">
+        <div className="w-full lg:flex-1 min-w-0">
           <div className="aspect-video w-full rounded-xl bg-[#e8e8e8] animate-pulse" />
           <div className="mt-2 min-h-[2.5rem]" />
         </div>
-        <div className="w-full lg:w-1/4">
+        <div className="w-full lg:w-[340px] lg:shrink-0">
           <InstagramSkeleton />
         </div>
       </div>
@@ -68,11 +64,11 @@ export default function PodcastSection() {
   const config = rawConfig ? {
     ...EMPTY,
     ...rawConfig,
-    instagramUsername: (rawConfig as any).instagramHandle || (rawConfig as any).instagramUsername || '',
   } : null;
 
   const hasYoutube = !!config?.channelId;
-  const hasInstagram = !!config?.instagramPostUrl;
+  const instagramUrl = normalizeInstagramPostUrl(config?.instagramPostUrl || '');
+  const hasInstagram = !!instagramUrl;
 
   const { data: podcast, isLoading: loadingPodcast } = useQuery({
     queryKey: ['podcast-latest', config?.channelId],
@@ -111,7 +107,7 @@ export default function PodcastSection() {
       <div className="flex flex-col lg:flex-row gap-4">
         {/* YouTube */}
         {hasYoutube && (
-          <div className={hasInstagram ? 'w-full lg:w-3/4' : 'w-full'}>
+          <div className={hasInstagram ? 'w-full lg:flex-1 min-w-0' : 'w-full'}>
             {/* Constant aspect-video box across all states — no CLS */}
             <div className="aspect-video w-full overflow-hidden rounded-xl bg-black">
               {loadingPodcast && (
@@ -174,75 +170,14 @@ export default function PodcastSection() {
           </div>
         )}
 
-        {/* Instagram */}
-        {hasInstagram && (
-          <div className={hasYoutube ? 'w-full lg:w-1/4' : 'w-full max-w-sm'}>
-            <a
-              href={config!.instagramPostUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex flex-col rounded-xl border border-border bg-surface overflow-hidden hover:shadow-md transition-shadow group h-full"
-            >
-              {/* Header */}
-              <div className="flex items-center gap-2.5 p-3 border-b border-border">
-                <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 flex items-center justify-center">
-                  {config!.instagramProfileImage
-                    ? <img src={imgSrc(config!.instagramProfileImage, 64)} alt={config!.instagramUsername} width={32} height={32} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-                    : <span className="text-white text-xs font-black">{config!.instagramUsername?.[0]?.toUpperCase() || 'I'}</span>
-                  }
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-[#313131] truncate">
-                    {config!.instagramUsername || 'instagram'}
-                  </p>
-                  <p className="text-[10px] text-secondary">Instagram</p>
-                </div>
-                <Instagram className="w-4 h-4 text-secondary shrink-0" />
-              </div>
-
-              {/* Image — aspect-ratio preserves proportions on all screen sizes */}
-              <div className="w-full overflow-hidden bg-gradient-to-br from-pink-100 to-purple-100 aspect-square">
-                {config!.instagramImageUrl ? (
-                  <img
-                    src={imgSrc(config!.instagramImageUrl, 400)}
-                    srcSet={imgSrcSet(config!.instagramImageUrl, [200, 300, 400])}
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 230px"
-                    alt="Post do Instagram"
-                    width={400}
-                    height={400}
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-contain outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 group-hover:scale-105 transition-transform duration-300"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <Instagram className="w-12 h-12 text-pink-400" />
-                  </div>
-                )}
-              </div>
-
-              {/* Caption — fixed min-height so short/long/absent captions don't
-                  change the card height (keeps the reserved space stable) */}
-              <div className="p-3 pb-1 min-h-[3.5rem]">
-                {config!.instagramCaption && (
-                  <p className="text-xs text-[#313131] line-clamp-3 leading-relaxed">
-                    <span className="font-bold">{config!.instagramUsername}</span>{' '}
-                    {config!.instagramCaption}
-                  </p>
-                )}
-              </div>
-
-              {/* Footer */}
-              <div className="px-3 py-2.5 mt-auto">
-                <span className="text-[10px] font-bold text-primary flex items-center gap-1">
-                  Ver no Instagram <ExternalLink className="w-3 h-3" />
-                </span>
-              </div>
-            </a>
+        {/* Instagram: the publication supplies its own profile, media and caption. */}
+        {instagramUrl && (
+          <div className={hasYoutube ? 'w-full lg:w-[340px] lg:shrink-0' : 'w-full max-w-[540px]'}>
+            <InstagramPost url={instagramUrl} />
           </div>
         )}
       </div>
     </section>
   );
 }
+
