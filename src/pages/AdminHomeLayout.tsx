@@ -5,14 +5,12 @@ import { Save, Settings, Plus, Trash2, Radio, GripVertical, Eye, EyeOff, Youtube
 import toast from 'react-hot-toast';
 import { uploadImage } from '../lib/uploadImage';
 import ElectionLayoutPanel from '../components/admin/ElectionLayoutPanel';
+import InstagramPost from '../components/InstagramPost';
+import { normalizeInstagramPostUrl } from '../lib/instagramEmbed';
 
 interface PodcastConfig {
   channelId: string;
   instagramPostUrl: string;
-  instagramImageUrl: string;
-  instagramCaption: string;
-  instagramUsername: string;
-  instagramProfileImage: string;
 }
 
 export interface HomeSectionConfig {
@@ -61,10 +59,6 @@ const FOOTBALL_COMPETITIONS = [
 const EMPTY_PODCAST: PodcastConfig = {
   channelId: '',
   instagramPostUrl: '',
-  instagramImageUrl: '',
-  instagramCaption: '',
-  instagramUsername: '',
-  instagramProfileImage: '',
 };
 
 function LogoPanel() {
@@ -205,9 +199,8 @@ function PodcastPanel() {
         if (data) {
           const d = data.data ?? data;
           setConfig({
-            ...EMPTY_PODCAST,
-            ...d,
-            instagramUsername: d.instagramHandle || d.instagramUsername || '',
+            channelId: d.channelId || '',
+            instagramPostUrl: d.instagramPostUrl || '',
           });
         }
       })
@@ -215,16 +208,22 @@ function PodcastPanel() {
   }, []);
 
   const save = async () => {
+    const instagramPostUrl = config.instagramPostUrl.trim() ? normalizeInstagramPostUrl(config.instagramPostUrl) : '';
+    if (instagramPostUrl === null) {
+      toast.error('Cole o link de uma publicação ou Reel do Instagram.');
+      return;
+    }
     setSaving(true);
     try {
       const token = localStorage.getItem('token');
       const res = await fetch('/api/admin/config', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ ...config, instagramHandle: config.instagramUsername }),
+        body: JSON.stringify({ channelId: config.channelId, instagramPostUrl }),
       });
       if (!res.ok) throw new Error('save failed');
       queryClient.invalidateQueries({ queryKey: ['config'] });
+      setConfig(p => ({ ...p, instagramPostUrl }));
       toast.success('Podcast/Instagram salvos!');
     } catch {
       toast.error('Erro ao salvar. Tente novamente.');
@@ -270,102 +269,24 @@ function PodcastPanel() {
             <Instagram className="w-4 h-4 text-pink-500" />
             <span className="text-sm font-black uppercase tracking-widest">Instagram</span>
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold text-[#313131]">@ do perfil</label>
-              <input
-                type="text"
-                value={config.instagramUsername}
-                onChange={e => setConfig(p => ({ ...p, instagramUsername: e.target.value }))}
-                placeholder="boatardemt"
-                className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold text-[#313131]">Foto do perfil</label>
-              <div className="flex items-center gap-3">
-                {config.instagramProfileImage && (
-                  <img src={config.instagramProfileImage} alt="perfil" className="w-12 h-12 rounded-full object-cover border border-border shrink-0" />
-                )}
-                <label className="cursor-pointer flex items-center gap-2 rounded-md border border-border bg-background px-4 py-2.5 text-sm text-secondary hover:border-primary transition-all">
-                  <Instagram className="w-4 h-4" />
-                  {config.instagramProfileImage ? 'Trocar foto' : 'Enviar foto'}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={async e => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      try {
-                        const url = await uploadImage(file);
-                        setConfig(p => ({ ...p, instagramProfileImage: url }));
-                      } catch {
-                        toast.error('Erro ao fazer upload da foto');
-                      }
-                    }}
-                  />
-                </label>
-                {config.instagramProfileImage && (
-                  <button onClick={() => setConfig(p => ({ ...p, instagramProfileImage: '' }))} className="text-xs text-secondary hover:text-red-500 transition-colors">Remover</button>
-                )}
-              </div>
-              <p className="text-[11px] text-secondary">Salva no servidor junto com o restante da configuração</p>
-            </div>
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold text-[#313131]">URL do post</label>
-              <input
-                type="url"
-                value={config.instagramPostUrl}
-                onChange={e => setConfig(p => ({ ...p, instagramPostUrl: e.target.value }))}
-                placeholder="https://www.instagram.com/p/..."
-                className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold text-[#313131]">Imagem do post</label>
-              <div className="flex flex-col gap-2">
-                {config.instagramImageUrl && (
-                  <img src={config.instagramImageUrl} alt="post" className="w-full max-h-48 rounded-lg object-cover border border-border" />
-                )}
-                <div className="flex items-center gap-3">
-                  <label className="cursor-pointer flex items-center gap-2 rounded-md border border-border bg-background px-4 py-2.5 text-sm text-secondary hover:border-primary transition-all">
-                    <Instagram className="w-4 h-4" />
-                    {config.instagramImageUrl ? 'Trocar imagem' : 'Enviar imagem'}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={async e => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        try {
-                          const url = await uploadImage(file);
-                          setConfig(p => ({ ...p, instagramImageUrl: url }));
-                        } catch {
-                          toast.error('Erro ao fazer upload da imagem');
-                        }
-                      }}
-                    />
-                  </label>
-                  {config.instagramImageUrl && (
-                    <button onClick={() => setConfig(p => ({ ...p, instagramImageUrl: '' }))} className="text-xs text-secondary hover:text-red-500 transition-colors">Remover</button>
-                  )}
-                </div>
-                <p className="text-[11px] text-secondary">Salva no servidor junto com o restante da configuração</p>
-              </div>
-            </div>
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold text-[#313131]">Legenda</label>
-              <textarea
-                value={config.instagramCaption}
-                onChange={e => setConfig(p => ({ ...p, instagramCaption: e.target.value }))}
-                placeholder="Texto da legenda do post..."
-                rows={3}
-                className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all resize-none"
-              />
-            </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="home-instagram-url" className="text-sm font-bold text-[#313131]">Link da publicação</label>
+            <input
+              id="home-instagram-url"
+              type="url"
+              value={config.instagramPostUrl}
+              onChange={e => setConfig(p => ({ ...p, instagramPostUrl: e.target.value }))}
+              placeholder="https://www.instagram.com/p/... ou /reel/..."
+              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
+            />
+            <p className="text-xs text-secondary">Cole o link de um post ou Reel público. Foto, perfil e legenda aparecem automaticamente pelo Instagram. Deixe vazio para ocultar na home.</p>
           </div>
+          {normalizeInstagramPostUrl(config.instagramPostUrl) && (
+            <div className="w-full max-w-[540px]">
+              <p className="text-sm font-bold mb-3">Prévia da publicação</p>
+              <InstagramPost url={config.instagramPostUrl} />
+            </div>
+          )}
         </div>
 
         <button
