@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { RefreshCw, Search, CheckCircle2, ExternalLink, MapPin, Vote, Clock3 } from 'lucide-react';
 import { ElectionConfig, ELECTION_STATES, electionOffices, validOffice } from '../lib/elections';
 import { fetchElectionMunicipalities, fetchElectionResults } from '../services/electionService';
@@ -101,11 +101,14 @@ export default function ElectionResults({ config }: { config: ElectionConfig }) 
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold">Candidatos <span className="ml-1 text-xs font-normal text-secondary">{data?.candidates.length ? `(${number.format(data.candidates.length)})` : ''}</span></h2>{!!data?.candidates.length && <label className="relative w-full sm:w-64"><span className="sr-only">Buscar candidato, número ou partido</span><Search className="absolute left-3 top-3 h-4 w-4 text-secondary" /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Nome, número ou partido" className={`${field} pl-9 text-xs`} /></label>}</div>
         <div className="grid gap-3 sm:grid-cols-2">
           {visible.map(candidate => <article key={candidate.id || candidate.number} className="rounded-xl border border-border bg-surface p-4 transition hover:border-primary/30">
+            <Link to={`/eleicoes-2026/candidato/${encodeURIComponent(candidate.id || candidate.number)}?${new URLSearchParams({ uf, office: String(office), round: String(round), ...(municipality ? { municipality } : {}) })}`} aria-label={`Ver detalhes de ${candidate.name}`} className="block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
             <div className="flex items-center gap-3"><ElectionCandidatePhoto candidate={candidate} /><div className="min-w-0 flex-1"><h3 className="text-sm font-bold leading-snug">{candidate.name}</h3><p className="mt-1 text-[11px] text-secondary">{candidate.party} <span className="mx-1 text-border">/</span> {candidate.number}</p></div></div>
             <div className="mt-4 flex flex-wrap items-baseline justify-between gap-1"><strong className="text-2xl font-bold tabular-nums text-primary">{percent.format(candidate.percentage)}<span className="ml-0.5 text-sm">%</span></strong><span className="text-xs tabular-nums text-secondary">{number.format(candidate.votes)} votos</span></div>
             <div className="mt-2 h-1 overflow-hidden rounded-full bg-primary/10"><div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, Math.max(0, candidate.percentage))}%` }} /></div>
             {candidate.status && <p className={`mt-3 flex items-center gap-1 text-[11px] ${candidate.elected ? 'font-semibold text-success' : 'text-secondary'}`}>{candidate.elected && <CheckCircle2 className="h-3.5 w-3.5" />}{candidate.status}</p>}
             {candidate.voteDestination && candidate.voteDestination !== 'Válido' && <p className="mt-1 text-[11px] text-secondary">Votos: {candidate.voteDestination}</p>}
+            <p className="mt-3 text-xs font-semibold text-primary">Ver detalhes do candidato →</p>
+            </Link>
           </article>)}
         </div>
         {!!data?.candidates.length && !visible.length && <p className="py-8 text-center text-sm text-secondary">Nenhum candidato encontrado.</p>}
