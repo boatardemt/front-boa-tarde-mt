@@ -1,16 +1,19 @@
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2, ExternalLink, RefreshCw } from 'lucide-react';
 import SEO from '../components/SEO';
 import ElectionCandidatePhoto from '../components/ElectionCandidatePhoto';
 import { ELECTION_STATES, electionOffices, validOffice } from '../lib/elections';
 import { fetchElectionResults } from '../services/electionService';
+import { candidateKey, candidatePath } from '../lib/electionLinks';
 
 const number = new Intl.NumberFormat('pt-BR');
 const percent = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function ElectionCandidatePage() {
   const { candidateId } = useParams();
+  const navigate = useNavigate();
   const [params] = useSearchParams();
   const uf = ELECTION_STATES.some(([code]) => code === params.get('uf')) ? params.get('uf')! : 'BR';
   const round = params.get('round') === '2' ? 2 : 1;
@@ -25,13 +28,17 @@ export default function ElectionCandidatePage() {
     staleTime: 0, refetchInterval: 30_000, refetchIntervalInBackground: false, retry: 1,
   });
   const data = results.data;
-  const candidate = data?.candidates.find(c => (c.id || c.number) === candidateId);
+  const candidate = data?.candidates.find(c => (c.id || c.number) === candidateKey(candidateId || ''));
+  const canonical = candidate ? `${candidatePath(candidate)}?${query}` : `/eleicoes-2026/candidato/${encodeURIComponent(candidateId || '')}?${query}`;
+  useEffect(() => {
+    if (candidate && window.location.pathname !== candidatePath(candidate)) navigate(canonical, { replace: true });
+  }, [candidate, canonical, navigate]);
   const unavailable = results.isError || data?.state === 'unavailable';
   const scope = data?.municipalityName || ELECTION_STATES.find(([code]) => code === uf)?.[1];
   const officeName = electionOffices(uf, round).find(o => o.code === office)?.name;
 
   return <div className="mx-auto max-w-4xl font-sans">
-    <SEO title={candidate ? `${candidate.name} · Eleições 2026` : 'Candidato · Eleições 2026'} description="Votos e informações da candidatura na divulgação oficial do TSE." url={`/eleicoes-2026/candidato/${encodeURIComponent(candidateId || '')}?${query}`} />
+    <SEO title={candidate ? `${candidate.name} · Eleições 2026` : 'Candidato · Eleições 2026'} description={candidate ? `${candidate.party} · ${officeName} · ${scope} · ${round}º turno. ${number.format(candidate.votes)} votos (${percent.format(candidate.percentage)}%). Dados oficiais do TSE.` : 'Votos e informações da candidatura na divulgação oficial do TSE.'} image={candidate?.photoUrl || undefined} imageAlt={candidate ? `Foto de ${candidate.name}` : undefined} url={canonical} />
     <Link to={back} className="mb-6 inline-flex items-center gap-2 text-xs font-semibold text-secondary hover:text-primary"><ArrowLeft className="h-4 w-4" />Voltar para a apuração</Link>
     <p className="mb-2 text-xs font-semibold text-primary">ELEIÇÕES 2026 · DADOS OFICIAIS DO TSE</p>
     {results.isLoading ? <div role="status" className="rounded-xl border border-border bg-surface p-8 text-sm text-secondary">Consultando a candidatura…</div> : <>
