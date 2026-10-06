@@ -1,5 +1,7 @@
 import { next } from '@vercel/edge';
 import { getCache } from '@vercel/functions';
+import { ELECTION_STATES, electionOffices, validOffice, ElectionResult } from './src/lib/elections';
+import { candidateKey, candidatePath } from './src/lib/electionLinks';
 
 // Social/link-preview crawlers — do NOT execute JavaScript.
 const SOCIAL_BOT_UA =
@@ -136,6 +138,7 @@ export const config = {
     '/privacidade',
     '/termos',
     '/article/:path*',
+    '/eleicoes-2026/candidato/:path*',
     '/autor/:path*',
     '/category/:path*',
     '/listing/:path*',
@@ -185,6 +188,7 @@ async function withCache(key: string, ttlSeconds: number, build: () => Promise<R
 
 export default async function middleware(request: Request) {
   const pathname = new URL(request.url).pathname;
+  if (pathname.startsWith('/eleicoes-2026/candidato/')) return electionCandidateMeta(request);
 
   // Markdown for Agents: when a client explicitly asks for text/markdown we
   // serve a markdown rendering of the page instead of HTML. Browsers never send
@@ -210,6 +214,43 @@ export default async function middleware(request: Request) {
   }
 
   return genericMeta(request);
+}
+
+// Candidate previews must exist in the HTTP HTML: WhatsApp does not run React.
+async function electionCandidateMeta(request: Request) {
+  const ua = request.headers.get('user-agent') || '';
+  if (!SOCIAL_BOT_UA.test(ua) && !SEARCH_BOT_UA.test(ua) && !AI_BOT_UA.test(ua)) return next();
+  const url = new URL(request.url);
+  const segment = safeDecode(url.pathname.slice('/eleicoes-2026/candidato/'.length).replace(/\/$/, ''));
+  const key = candidateKey(segment);
+  if (!/^\d{1,20}$/.test(key)) return new Response('Candidato não encontrado', { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
+  const uf = ELECTION_STATES.some(([code]) => code === url.searchParams.get('uf')) ? url.searchParams.get('uf')! : 'BR';
+  const round = url.searchParams.get('round') === '2' ? 2 : 1;
+  const office = validOffice(uf, round, Number(url.searchParams.get('office')));
+  const municipality = uf !== 'BR' && /^\d{5}$/.test(url.searchParams.get('municipality') || '') ? url.searchParams.get('municipality')! : '';
+  const selection = new URLSearchParams({ uf, office: String(office), round: String(round), ...(municipality ? { municipality } : {}) });
+  let data: ElectionResult;
+  try {
+    const response = await fetch(`${API_BASE}/elections/results?${selection}`, { signal: AbortSignal.timeout(5000), cache: 'no-store' });
+    if (!response.ok) throw new Error('API unavailable');
+    data = await response.json();
+    if (!Array.isArray(data.candidates) || data.state === 'unavailable' || data.state === 'pending') throw new Error('Results unavailable');
+  } catch {
+    return new Response('Dados temporariamente indisponíveis', { status: 503, headers: { 'Cache-Control': 'no-store', 'Retry-After': '30' } });
+  }
+  const candidate = data.candidates.find(c => (c.id || c.number) === key);
+  if (!candidate) return new Response('Candidato não encontrado nesta seleção', { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
+  const canonical = `${SITE_URL}${candidatePath(candidate)}?${selection}`;
+  if (url.pathname !== candidatePath(candidate)) return new Response(null, { status: 301, headers: { Location: canonical, 'Cache-Control': 'no-store' } });
+  const scope = data.municipalityName || ELECTION_STATES.find(([code]) => code === uf)?.[1] || uf;
+  const officeName = electionOffices(uf, round).find(o => o.code === office)?.name || '';
+  const title = `${candidate.name} · Eleições 2026 | Boa Tarde MT`;
+  const description = `${candidate.party} · ${officeName} · ${scope} · ${round}º turno. ${new Intl.NumberFormat('pt-BR').format(candidate.votes)} votos (${new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(candidate.percentage)}%). ${candidate.status || ''} Dados oficiais do TSE.${data.stale ? ' Última consulta disponível.' : ''}`;
+  // Only official HTTPS TSE photos may become an external preview image.
+  let image = DEFAULT_IMAGE;
+  try { const photo = new URL(candidate.photoUrl); if (photo.protocol === 'https:' && photo.hostname === 'resultados.tse.jus.br') image = photo.href; } catch { /* Use portal banner when a photo is absent. */ }
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${esc(canonical)}"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:site_name" content="Boa Tarde MT"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(canonical)}"><meta property="og:image" content="${esc(image)}"><meta property="og:image:secure_url" content="${esc(image)}"><meta property="og:image:alt" content="${esc(`Foto de ${candidate.name}`)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}"></head><body><h1>${esc(candidate.name)}</h1><img src="${esc(image)}" alt="${esc(`Foto de ${candidate.name}`)}"><p>${esc(description)}</p><a href="${esc(`${SITE_URL}/eleicoes-2026?${selection}`)}">Voltar para a apuração</a></body></html>`;
+  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=30', Vary: 'User-Agent', 'X-Content-Type-Options': 'nosniff' } });
 }
 
 // --- Article meta injection for crawlers/social bots ---------------------
@@ -1778,3 +1819,4 @@ function titleCaseSlug(slug: string): string {
 function jsonLdScript(obj: unknown): string {
   return JSON.stringify(obj).replace(/</g, '\\u003c');
 }
+
