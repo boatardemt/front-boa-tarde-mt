@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Youtube, Play } from 'lucide-react';
 import InstagramPost from './InstagramPost';
 import { normalizeInstagramPostUrl } from '../lib/instagramEmbed';
@@ -56,6 +56,43 @@ export function PodcastSectionSkeleton() {
         </div>
       </div>
     </section>
+  );
+}
+
+function HomeInstagramPost({ url }: { url: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const [canExpand, setCanExpand] = useState(false);
+  const postRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const post = postRef.current?.firstElementChild;
+    if (!post) return;
+    const measure = () => setCanExpand(post.getBoundingClientRect().height > 620);
+    const observer = new ResizeObserver(measure);
+    observer.observe(post);
+    measure();
+    return () => observer.disconnect();
+  }, [url]);
+
+  return (
+    <div>
+      <div ref={postRef} className={expanded ? '' : 'relative lg:h-[620px] lg:overflow-hidden'}>
+        <InstagramPost url={url} />
+        {!expanded && canExpand && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-16 bg-gradient-to-t from-background to-transparent lg:block" />
+        )}
+      </div>
+      {canExpand && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(value => !value)}
+          className="mt-2 hidden w-full rounded-md border border-border bg-surface px-4 py-2 text-sm font-bold text-primary hover:border-primary lg:block"
+        >
+          {expanded ? 'Ler menos' : 'Ler mais'}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -173,11 +210,10 @@ export default function PodcastSection() {
         {/* Instagram: the publication supplies its own profile, media and caption. */}
         {instagramUrl && (
           <div className={hasYoutube ? 'w-full lg:w-[340px] lg:shrink-0' : 'w-full max-w-[540px]'}>
-            <InstagramPost url={instagramUrl} />
+            <HomeInstagramPost key={instagramUrl} url={instagramUrl} />
           </div>
         )}
       </div>
     </section>
   );
 }
-
