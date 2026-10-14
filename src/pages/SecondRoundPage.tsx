@@ -86,9 +86,9 @@ function StateElectionOverview({ uf, stateName, president, governor, senate }: {
   const senateWinners = senateCandidates.filter(candidate => candidate.elected);
   return <section className="rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5 shadow-xl backdrop-blur-xl" aria-label={`Resumo eleitoral de ${stateName}`}>
     <div className="mb-3 flex items-center gap-2.5"><StateMark code={uf} /><div className="min-w-0"><h2 className="truncate text-sm font-semibold text-white">{stateName}</h2><p className="text-[10px] text-[#aaa9a3]">Resultados oficiais · TSE</p></div></div>
-    {race(`Senado · ${senateWinners.length ? 'Eleitos' : 'duas vagas'}`, senate, 2, senateWinners.length > 0)}
-    {race('Governador', governor, 2)}
     {race(`Presidente em ${stateName}`, president, 3, false, false)}
+    {race('Governador', governor, 2)}
+    {race(`Senado · ${senateWinners.length ? 'Eleitos' : 'duas vagas'}`, senate, 2, senateWinners.length > 0)}
   </section>;
 }
 
@@ -606,12 +606,12 @@ export default function SecondRoundPage() {
     </div>
 
     <div className="pointer-events-none absolute inset-0 z-10">
-      <div className="pointer-events-auto absolute left-4 top-[70px] z-20 hidden max-h-[calc(100dvh-86px)] w-[290px] flex-col gap-3 overflow-y-auto [scrollbar-width:thin] lg:flex">
+      <div className="pointer-events-auto absolute left-4 top-[70px] z-20 hidden max-h-[calc(100dvh-86px)] w-[290px] flex-col gap-3 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex">
         <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#171715]/90 px-3 py-2 shadow-xl backdrop-blur-xl"><span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-[#d0cfc9]"><Flag className="h-3.5 w-3.5 text-[#b696ff]" />{round}º turno · {title}</span><a href="https://resultados.tse.jus.br/oficial/app/index.html" target="_blank" rel="noopener noreferrer" aria-label="Fonte oficial TSE" className="text-[#aaa9a3] hover:text-white"><ExternalLink className="h-3.5 w-3.5" /></a></div>
         {uf === 'EX' && exteriorRacePanel}
         {uf !== 'EX' && !(office === 3 && uf === 'BR') && !stateOverview && (uf === 'BR' || municipalityName || municipalityId ? mainRacePanel : null)}
         {stateOverview && <StateElectionOverview uf={uf} stateName={stateName} president={statePresident.data} governor={stateGovernor.data} senate={stateSenate.data} />}
-        {uf !== 'EX' && office !== 5 && office !== 6 && !(uf === 'BR' && office === 3) && <ElectionHistoryPanel points={historyPoints} title={historyTitle} />}
+        {uf !== 'EX' && office !== 5 && office !== 6 && !(uf === 'BR' && office === 3) && !stateOverview && <ElectionHistoryPanel points={historyPoints} title={historyTitle} />}
       </div>
       <div className="pointer-events-auto absolute right-4 top-[70px] z-20 hidden max-h-[calc(100dvh-86px)] w-[285px] flex-col gap-3 overflow-y-auto [scrollbar-width:thin] lg:flex">
         {uf === 'BR' && office === 3 && round === 2 && <GovernorRunoffStatesPanel selectedUF={uf} onSelect={nextUF => changeSelection(nextUF)} />}
