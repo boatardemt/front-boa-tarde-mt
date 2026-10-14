@@ -191,9 +191,11 @@ export default function ElectionMap({
   const nationalMunicipalityMaps = useQueries({ queries: ELECTION_STATES.filter(([code]) => code !== 'BR' && (!hasStateFilter || allowedStates.has(code))).map(([stateUF]) => ({
     queryKey: ['election-map', stateUF, office, round],
     queryFn: ({ signal }: { signal: AbortSignal }) => fetchElectionMap({ uf: stateUF, office, round }, signal),
-    enabled: canZoom && uf === 'BR',
+    // The national state snapshot is quick and provides immediate colors;
+    // hold back the 5,570-town fan-out until that baseline is ready.
+    enabled: canZoom && uf === 'BR' && result?.state === 'ready',
     staleTime: 10_000,
-    refetchInterval: (query: { state: { data?: ElectionMapSnapshot } }) => query.state.data?.state === 'loading' ? 15_000 : 120_000,
+    refetchInterval: (query: { state: { data?: ElectionMapSnapshot } }) => query.state.data?.state === 'loading' ? 5_000 : 120_000,
     refetchIntervalInBackground: false,
     retry: 1,
   })) });
@@ -473,8 +475,10 @@ export default function ElectionMap({
           const isFilteredOutState = hasStateFilter && !allowedStates.has(feature.uf);
           const hasMunicipalitySelection = Boolean(selectedMunicipalityId || selectedMunicipality);
           const inSelectedArea = uf === 'BR' || (hasMunicipalitySelection ? selected : feature.uf === uf);
+          // Use state results as an immediate color base, then replace them
+          // with each municipality's official result as detailed files arrive.
           const mappedArea = !inSelectedArea ? undefined : uf === 'BR'
-            ? canZoom ? nationalMunicipalityAreas.get(`${feature.uf}:${normalize(feature.name)}`) : areaByUF.get(feature.uf)
+            ? canZoom ? nationalMunicipalityAreas.get(`${feature.uf}:${normalize(feature.name)}`) || areaByUF.get(feature.uf) : areaByUF.get(feature.uf)
             : areaByName.get(normalize(feature.name));
           const area = selected && municipalityResult ? municipalityResult : mappedArea;
           const winner = area?.candidates[0];

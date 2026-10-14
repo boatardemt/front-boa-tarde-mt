@@ -198,21 +198,27 @@ function NationalGovernorsPanel({ snapshot, round }: { snapshot?: ElectionMapSna
   </section>;
 }
 
-function StateCargoResultsPanel({ stateName, uf, office, round, data }: { stateName: string; uf: string; office: number; round: number; data?: ElectionResult }) {
-  const candidates = data?.candidates || [];
-  const elected = candidates.filter(candidate => candidate.elected).sort((a, b) => b.votes - a.votes);
+function StateCargoResultsPanel({ stateName, uf, office, round, data, federalDeputies, stateDeputies }: { stateName: string; uf: string; office: number; round: number; data?: ElectionResult; federalDeputies?: ElectionResult; stateDeputies?: ElectionResult }) {
+  const [deputyType, setDeputyType] = useState<'federal' | 'state'>('federal');
+  const [showAllDeputies, setShowAllDeputies] = useState(false);
+  const deputyData = deputyType === 'federal' ? federalDeputies : stateDeputies;
+  const activeData = office === 6 ? deputyData || data : data;
+  const candidates = activeData?.candidates || [];
+  const rankedCandidates = [...candidates].sort((a, b) => Number(b.elected) - Number(a.elected) || b.votes - a.votes);
+  const elected = rankedCandidates.filter(candidate => candidate.elected);
   const isRunoff = office === 3 && round === 2 && data?.state !== 'finished';
-  const visible = office === 6 && elected.length ? elected : candidates.slice(0, office === 5 ? 2 : office === 3 ? 2 : 8);
+  const visible = office === 6 ? (showAllDeputies ? rankedCandidates : (elected.length ? elected : rankedCandidates).slice(0, 10)) : candidates.slice(0, office === 5 ? 2 : office === 3 ? 2 : 8);
   const title = office === 5 ? `Senado · ${stateName}` : office === 6 ? `Deputados · ${stateName}` : office === 3 ? `Governador · ${stateName}` : `Presidente · ${stateName}`;
-  const description = office === 5 ? 'Duas vagas no Senado' : office === 6 ? 'Deputados federais eleitos' : office === 3 && isRunoff ? 'Candidatos no 2º turno' : office === 3 ? 'Disputa para governador' : 'Apuração presidencial no estado';
+  const description = office === 5 ? 'Duas vagas no Senado' : office === 6 ? `${deputyType === 'federal' ? 'Deputados federais' : 'Deputados estaduais'} · ${elected.length} eleitos` : office === 3 && isRunoff ? 'Candidatos no 2º turno' : office === 3 ? 'Disputa para governador' : 'Apuração presidencial no estado';
   return <section className="flex min-h-0 flex-col rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5 shadow-xl backdrop-blur-xl lg:h-full lg:flex-1" aria-label={title}>
-    <header className="mb-2 flex items-center gap-2"><StateMark code={uf} /><div className="min-w-0 flex-1"><h2 className="truncate text-sm font-semibold text-white">{title}</h2><p className="text-[10px] text-[#aaa9a3]">{description} · {data ? `${percent.format(data.percentageCounted)}% apurado` : 'aguardando dados'}</p></div><span className="text-[9px] text-[#aaa9a3]">{data ? `${number.format(data.sectionsCounted)} / ${number.format(data.sectionsTotal)}` : ''}</span></header>
-    <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{visible.map((candidate, index) => {
-      const showElected = candidate.elected && data?.state === 'finished' && !isRunoff;
+    <header className="mb-2 flex items-center gap-2"><StateMark code={uf} /><div className="min-w-0 flex-1"><h2 className="truncate text-sm font-semibold text-white">{title}</h2><p className="text-[10px] text-[#aaa9a3]">{description} · {activeData ? `${percent.format(activeData.percentageCounted)}% apurado` : 'aguardando dados'}</p></div><span className="text-[9px] text-[#aaa9a3]">{activeData ? `${number.format(activeData.sectionsCounted)} / ${number.format(activeData.sectionsTotal)}` : ''}</span></header>
+    {office === 6 && <div className="mb-2 flex gap-1 border-b border-white/10 pb-2" role="group" aria-label="Tipo de deputado"><button type="button" aria-pressed={deputyType === 'federal'} onClick={() => { setDeputyType('federal'); setShowAllDeputies(false); }} className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${deputyType === 'federal' ? 'bg-white/15 text-white' : 'text-[#aaa9a3] hover:bg-white/5'}`}>Federais</button><button type="button" aria-pressed={deputyType === 'state'} onClick={() => { setDeputyType('state'); setShowAllDeputies(false); }} className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${deputyType === 'state' ? 'bg-white/15 text-white' : 'text-[#aaa9a3] hover:bg-white/5'}`}>Estaduais</button></div>}
+    <div className={`${office === 6 && showAllDeputies ? 'max-h-[55vh] lg:max-h-none' : 'min-h-0 flex-1'} min-h-0 space-y-1 overflow-y-auto pr-1 [scrollbar-width:thin] [scrollbar-color:#555_transparent]`}>{visible.map((candidate, index) => {
+      const showElected = candidate.elected && !isRunoff;
       return <div key={candidate.id || candidate.number} className="flex items-center gap-2 border-b border-white/[.07] py-2 last:border-0"><span className="w-4 shrink-0 text-right text-[9px] tabular-nums text-[#aaa9a3]">{index + 1}</span><ElectionCandidatePhoto candidate={candidate} className="h-8 w-8" accentColor={electionCandidateColor(candidate)} /><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-white">{candidate.name}</p><p className="text-[9px]" style={{ color: electionCandidateColor(candidate) }}>{candidate.party} {candidate.number}{showElected ? ' · Eleito' : ''}</p></div><div className="shrink-0 text-right"><p className="text-[11px] font-semibold tabular-nums text-white">{percent.format(candidate.percentage)}%</p><p className="text-[9px] tabular-nums text-[#aaa9a3]">{number.format(candidate.votes)} votos</p></div></div>;
     })}</div>
-    {!visible.length && <p role="status" className="flex-1 py-4 text-xs leading-relaxed text-[#aaa9a3]">{data?.message || 'Aguardando os resultados oficiais deste cargo.'}</p>}
-    {office === 6 && elected.length > 0 && <p className="mt-2 border-t border-white/10 pt-2 text-[10px] text-[#aaa9a3]">{elected.length} deputados eleitos em {stateName}</p>}
+    {!visible.length && <p role="status" className="flex-1 py-4 text-xs leading-relaxed text-[#aaa9a3]">{activeData?.message || 'Aguardando os resultados oficiais deste cargo.'}</p>}
+    {office === 6 && rankedCandidates.length > 10 && <button type="button" onClick={() => setShowAllDeputies(value => !value)} aria-expanded={showAllDeputies} className="mt-2 w-full shrink-0 rounded-lg border border-white/20 px-3 py-2 text-[11px] font-semibold text-white transition hover:border-white/40 hover:bg-white/5">{showAllDeputies ? 'Mostrar só os 10 primeiros' : `Ver todos os ${rankedCandidates.length} candidatos`}</button>}
   </section>;
 }
 
@@ -476,6 +482,11 @@ export default function SecondRoundPage() {
     queryFn: ({ signal }) => fetchElectionResults({ uf, office: 5, round: 1, municipality: '' }, signal),
     enabled: stateOverviewEnabled, staleTime: 0, refetchInterval: 30_000, refetchIntervalInBackground: false, retry: 1,
   });
+  const stateDeputies = useQuery({
+    queryKey: ['election-results', uf, uf === 'DF' ? 8 : 7, 1, '', ''],
+    queryFn: ({ signal }) => fetchElectionResults({ uf, office: uf === 'DF' ? 8 : 7, round: 1, municipality: '' }, signal),
+    enabled: stateOverviewEnabled && office === 6, staleTime: 0, refetchInterval: 30_000, refetchIntervalInBackground: false, retry: 1,
+  });
   const firstRoundFinalistsQuery = useQuery({
     queryKey: ['election-runoff-finalists', uf, office],
     queryFn: ({ signal }) => fetchElectionResults({ uf, office, round: 1, municipality: '' }, signal),
@@ -635,9 +646,9 @@ export default function SecondRoundPage() {
       {uf === 'BR' && office === 3 && <NationalGovernorsPanel snapshot={map.data} round={round} />}
       {uf === 'BR' && office !== 5 && office !== 6 && <RegionPanel snapshot={map.data} title={officeSingular.toLowerCase()} mode={office === 1 ? 'leaders' : 'coverage'} />}
       {uf === 'EX' && <ExteriorSummaryPanel snapshot={map.data} />}
-      {uf === 'BR' && <LatestUpdatesPanel snapshot={map.data} uf={uf} />}
+      {uf === 'BR' && office === 1 && <LatestUpdatesPanel snapshot={map.data} uf={uf} />}
       {stateOverview && <StateElectionOverview uf={uf} stateName={stateName} round={round} president={statePresident.data} governor={stateGovernor.data} senate={stateSenate.data} />}
-      {stateOverview && <StateCargoResultsPanel stateName={stateName} uf={uf} office={office} round={round} data={stateCargoData} />}
+      {stateOverview && <StateCargoResultsPanel stateName={stateName} uf={uf} office={office} round={round} data={stateCargoData} federalDeputies={results.data} stateDeputies={stateDeputies.data} />}
       {uf !== 'BR' && uf !== 'EX' && !stateOverview && <LocalAreaPanel stateName={stateName} uf={uf} municipalityName={municipalityName} towns={towns.data?.data.length || 0} data={results.data} />}
       {uf !== 'BR' && uf !== 'EX' && office !== 5 && office !== 6 && <ElectionHistoryPanel points={historyPoints} title={historyTitle} />}
       {uf === 'BR' && <MapDetailsPanel snapshot={map.data} />}
@@ -657,8 +668,8 @@ export default function SecondRoundPage() {
         {uf === 'BR' && office === 3 && <NationalGovernorsPanel snapshot={map.data} round={round} />}
         {uf === 'BR' && office === 1 && <RegionPanel snapshot={map.data} title={officeSingular.toLowerCase()} mode="leaders" />}
         {uf === 'EX' && <ExteriorSummaryPanel snapshot={map.data} />}
-        {uf === 'BR' && <LatestUpdatesPanel snapshot={map.data} uf={uf} />}
-        {stateOverview && <StateCargoResultsPanel stateName={stateName} uf={uf} office={office} round={round} data={stateCargoData} />}
+        {uf === 'BR' && office === 1 && <LatestUpdatesPanel snapshot={map.data} uf={uf} />}
+        {stateOverview && <StateCargoResultsPanel stateName={stateName} uf={uf} office={office} round={round} data={stateCargoData} federalDeputies={results.data} stateDeputies={stateDeputies.data} />}
         {uf !== 'BR' && uf !== 'EX' && !stateOverview && <LocalAreaPanel stateName={stateName} uf={uf} municipalityName={municipalityName} towns={towns.data?.data.length || 0} data={results.data} />}
         {uf === 'BR' && <MapDetailsPanel snapshot={map.data} />}
       </div>
