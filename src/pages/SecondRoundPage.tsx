@@ -73,12 +73,12 @@ function LocalAreaPanel({ stateName, uf, municipalityName, towns, data }: { stat
 }
 
 function StateElectionOverview({ uf, stateName, president, governor, senate }: { uf: string; stateName: string; president?: ElectionResult; governor?: ElectionResult; senate?: ElectionResult }) {
-  const race = (title: string, data: ElectionResult | undefined, limit: number, electedOnly = false) => {
+  const race = (title: string, data: ElectionResult | undefined, limit: number, electedOnly = false, showElectedStatus = true) => {
     const candidates = data?.candidates || [];
     const visible = electedOnly ? candidates.filter(candidate => candidate.elected).slice(0, limit) : candidates.slice(0, limit);
     return <section className="border-t border-white/10 pt-3">
       <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-xs font-semibold text-[#d8d6cf]">{title}</h3><span className="text-[10px] text-[#aaa9a3]">{data ? `${percent.format(data.percentageCounted)}% apurado` : 'Carregando'}</span></div>
-      {visible.length ? <div className="space-y-2">{visible.map(candidate => <div key={candidate.id || candidate.number} className="flex min-w-0 items-center gap-2"><ElectionCandidatePhoto candidate={candidate} className="h-8 w-8" accentColor={electionCandidateColor(candidate)} /><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-white">{candidate.name}</p><p className="text-[10px]" style={{ color: electionCandidateColor(candidate) }}>{candidate.party} {candidate.number}{candidate.elected ? ' · Eleito' : ''}</p></div><div className="shrink-0 text-right"><p className="text-[11px] font-semibold tabular-nums text-white">{percent.format(candidate.percentage)}%</p><p className="text-[9px] tabular-nums text-[#aaa9a3]">{number.format(candidate.votes)} votos</p></div></div>)}</div> : <p className="text-[11px] leading-relaxed text-[#aaa9a3]">{data?.message || 'Aguardando resultado oficial do TSE.'}</p>}
+      {visible.length ? <div className="space-y-2">{visible.map(candidate => <div key={candidate.id || candidate.number} className="flex min-w-0 items-center gap-2"><ElectionCandidatePhoto candidate={candidate} className="h-8 w-8" accentColor={electionCandidateColor(candidate)} /><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-white">{candidate.name}</p><p className="text-[10px]" style={{ color: electionCandidateColor(candidate) }}>{candidate.party} {candidate.number}{showElectedStatus && candidate.elected ? ' · Eleito' : ''}</p></div><div className="shrink-0 text-right"><p className="text-[11px] font-semibold tabular-nums text-white">{percent.format(candidate.percentage)}%</p><p className="text-[9px] tabular-nums text-[#aaa9a3]">{number.format(candidate.votes)} votos</p></div></div>)}</div> : <p className="text-[11px] leading-relaxed text-[#aaa9a3]">{data?.message || 'Aguardando resultado oficial do TSE.'}</p>}
       {data && <p className="mt-2 text-[10px] text-[#aaa9a3]">{number.format(data.sectionsCounted)} de {number.format(data.sectionsTotal)} seções</p>}
     </section>;
   };
@@ -88,7 +88,7 @@ function StateElectionOverview({ uf, stateName, president, governor, senate }: {
     <div className="mb-3 flex items-center gap-2.5"><StateMark code={uf} /><div className="min-w-0"><h2 className="truncate text-sm font-semibold text-white">{stateName}</h2><p className="text-[10px] text-[#aaa9a3]">Resultados oficiais · TSE</p></div></div>
     {race(`Senado · ${senateWinners.length ? 'Eleitos' : 'duas vagas'}`, senate, 2, senateWinners.length > 0)}
     {race('Governador', governor, 2)}
-    {race(`Presidente em ${stateName}`, president, 3)}
+    {race(`Presidente em ${stateName}`, president, 3, false, false)}
   </section>;
 }
 

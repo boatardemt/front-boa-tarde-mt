@@ -40,9 +40,10 @@ const mix = (base: string, color: string, amount: number) => {
 
 function stateMarkerCandidates(area: ElectionMapSnapshot['areas'][number] | undefined, office: number, round: number) {
   if (!area) return [] as ElectionCandidate[];
-  if (office === 3 && round === 2) return area.candidates.slice().sort((a, b) => b.votes - a.votes).slice(0, 2);
   if (office === 1 && round === 2) return area.candidates.slice().sort((a, b) => b.votes - a.votes).slice(0, 2);
-  if (office === 1 || office === 3) return area.candidates.find(candidate => candidate.elected) ? [area.candidates.find(candidate => candidate.elected)!] : [];
+  if (office === 1) return area.candidates.slice().sort((a, b) => b.votes - a.votes).slice(0, 1);
+  if (office === 3 && round === 2) return area.candidates.slice().sort((a, b) => b.votes - a.votes).slice(0, 2);
+  if (office === 3) return area.candidates.find(candidate => candidate.elected) ? [area.candidates.find(candidate => candidate.elected)!] : [];
   if (office === 5) return area.candidates.filter(candidate => candidate.elected).sort((a, b) => b.votes - a.votes).slice(0, 2);
   return [];
 }
@@ -472,7 +473,9 @@ export default function ElectionMap({
         {showMunicipalityLabels && visibleMunicipalityLabels.map(item => <text key={item.id} x={item.x} y={item.y} pointerEvents="none" textAnchor="middle" dominantBaseline="central" fill="#fff" stroke="#111110" strokeWidth={Number(viewBox.split(/\s+/)[2]) / 360} paintOrder="stroke" fontSize={Number(viewBox.split(/\s+/)[2]) / 125} fontWeight="650">{item.name}</text>)}
         {uf === 'BR' && !showMunicipalityLabels && Object.entries(stateCenters).filter(([code]) => !SMALL_STATE_LABELS.has(code) && (!hasStateFilter || allowedStates.has(code))).map(([code, point]) => {
           const area = areaByUF.get(code);
-          const portraits = stateMarkerCandidates(area, office, round).filter(candidate => candidate.photoUrl);
+          // Presidential photos belong in the side callouts, not above every
+          // state abbreviation where they compete with the vote map.
+          const portraits = office === 1 ? [] : stateMarkerCandidates(area, office, round).filter(candidate => candidate.photoUrl);
           const value = mode === 'counted' ? area?.percentageCounted : mode === 'candidate' ? area?.candidates.find(candidate => (candidate.id || candidate.number) === activeCandidateKey)?.percentage : area?.candidates[0]?.percentage;
           const photoSize = portraits.length > 1 ? 18 : 21;
           const photoGap = 2;
@@ -482,7 +485,8 @@ export default function ElectionMap({
           const area = areaByUF.get(code);
           const value = mode === 'counted' ? area?.percentageCounted : mode === 'candidate' ? area?.candidates.find(candidate => (candidate.id || candidate.number) === activeCandidateKey)?.percentage : area?.candidates[0]?.percentage;
           const label = stateNames.get(code) || code;
-          return <g key={code} className="hidden lg:block" aria-hidden="true" pointerEvents="none"><path d={`M${callout.anchorX} ${callout.anchorY} L1038 ${callout.y} L1052 ${callout.y}`} fill="none" stroke="#8a8881" strokeWidth="1.25" vectorEffect="non-scaling-stroke" /><rect x="1054" y={callout.y - 15} width={typeof value === 'number' ? 100 : 44} height="30" rx="5" fill={area?.candidates[0] ? colorFor(area) : '#2c2b28'} stroke="#ffffff22" strokeWidth="1" /><text x="1062" y={callout.y + 5} fill="#fff" fontSize="14" fontWeight="700">{code}</text>{typeof value === 'number' && <text x="1145" y={callout.y + 5} textAnchor="end" fill="#fff" fontSize="14" fontWeight="700">{Math.round(value)}%</text>}<title>{label}{typeof value === 'number' ? ` · ${percent.format(value)}%` : ''}</title></g>;
+          const portraits = stateMarkerCandidates(area, office, round).filter(candidate => candidate.photoUrl).slice(0, 2);
+          return <g key={code} className="hidden lg:block" aria-hidden="true" pointerEvents="none"><path d={`M${callout.anchorX} ${callout.anchorY} L1038 ${callout.y} L1052 ${callout.y}`} fill="none" stroke="#8a8881" strokeWidth="1.25" vectorEffect="non-scaling-stroke" /><rect x="1054" y={callout.y - 15} width={typeof value === 'number' ? 100 : 44} height="30" rx="5" fill={area?.candidates[0] ? colorFor(area) : '#2c2b28'} stroke="#ffffff22" strokeWidth="1" /><text x="1060" y={callout.y + 5} fill="#fff" fontSize="12" fontWeight="700">{code}</text>{portraits.map((candidate, index) => { const size = portraits.length > 1 ? 15 : 18; const x = 1082 + index * 16; const y = callout.y - size / 2; const clipId = `callout-portrait-${code}-${index}`; return <g key={candidate.id || candidate.number}><defs><clipPath id={clipId}><circle cx={x + size / 2} cy={callout.y} r={size / 2} /></clipPath></defs><circle cx={x + size / 2} cy={callout.y} r={size / 2 + 1} fill={electionCandidateColor(candidate)} /><image href={candidate.photoUrl} x={x} y={y} width={size} height={size} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clipId})`} /></g>; })}{typeof value === 'number' && <text x="1150" y={callout.y + 5} textAnchor="end" fill="#fff" fontSize="13" fontWeight="700">{Math.round(value)}%</text>}<title>{label}{portraits.length ? ` · ${portraits.map(candidate => candidate.name).join(' e ')}` : ''}{typeof value === 'number' ? ` · ${percent.format(value)}%` : ''}</title></g>;
         })}
       </svg>}
       {canZoom && <div data-map-control className="absolute bottom-4 left-4 flex flex-col overflow-hidden rounded-full border border-white/15 bg-[#1b1b19]/95 shadow-lg backdrop-blur" role="group" aria-label="Zoom do mapa">
