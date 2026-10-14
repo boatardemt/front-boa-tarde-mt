@@ -10,6 +10,7 @@
     "start": "node server.ts",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
+    "generate:election-map": "node scripts/build-election-map-data.mjs",
     "lhci": "lhci autorun",
     "indexnow": "node scripts/indexnow-submit.mjs"
   },
@@ -23,6 +24,7 @@
     "@vercel/speed-insights": "^2.0.0",
     "@vitejs/plugin-react": "^5.0.4",
     "axios": "^1.16.0",
+    "br-state-flags": "^0.1.0",
     "dotenv": "^17.2.3",
     "express": "^4.22.2",
     "http-proxy-middleware": "^4.0.0",

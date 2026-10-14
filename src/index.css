@@ -33,6 +33,19 @@
   from { opacity: 0; transform: translateY(-6px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+
+@keyframes world-map-arrive {
+  from { opacity: .35; transform: scale(1.55); transform-origin: 35% 52%; }
+  to { opacity: .9; transform: scale(1); transform-origin: 50% 50%; }
+}
+
+.world-map-arrive {
+  animation: world-map-arrive 780ms cubic-bezier(.2, .75, .25, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-map-arrive { animation-duration: 1ms; }
+}
 .menu-enter {
   animation: menu-enter 0.15s ease-out both;
 }

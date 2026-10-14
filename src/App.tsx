@@ -43,6 +43,7 @@ const CorrectionsPage = lazy(() => import('./pages/CorrectionsPage'));
 const AuthorPage = lazy(() => import('./pages/AuthorPage'));
 const ElectionsPage = lazy(() => import('./pages/ElectionsPage'));
 const ElectionCandidatePage = lazy(() => import('./pages/ElectionCandidatePage'));
+const SecondRoundPage = lazy(() => import('./pages/SecondRoundPage'));
 
 function FullPageSpinner() {
   return (
@@ -93,27 +94,29 @@ function AppContent() {
     });
   }, [location.pathname, location.search]);
   const isAdmin = location.pathname.startsWith('/admin');
+  const isSecondRound = location.pathname === '/eleicoes-2026/segundo-turno';
   // ArticleDetail has its own aside — avoid 4-column layout
   const isArticle = location.pathname.startsWith('/article/');
   const isElection = location.pathname === '/eleicoes-2026' || location.pathname.startsWith('/eleicoes-2026/');
   const showRightSidebar = !isAdmin && !isArticle && !isElection;
 
   return (
-    <div className="flex min-h-screen flex-col bg-background selection:bg-primary/20">
-      <Navbar />
-      {!isAdmin && <LiveBanner />}
+    <div className={`flex min-h-screen flex-col selection:bg-primary/20 ${isSecondRound ? 'bg-[#10100f] text-white' : 'bg-background'}`}>
+      {!isSecondRound && <Navbar />}
+      {!isAdmin && !isSecondRound && <LiveBanner />}
       <div
         className={`mx-auto flex flex-1 ${
-          isAdmin ? 'w-full' : 'w-full max-w-[1600px] px-4 py-8 md:px-6'
+          isAdmin || isSecondRound ? 'w-full' : 'w-full max-w-[1600px] px-4 py-8 md:px-6'
         }`}
       >
-        {!isAdmin && <Sidebar />}
+        {!isAdmin && !isSecondRound && <Sidebar />}
         <main className={`flex-1 min-w-0 ${!isAdmin ? '' : 'w-full max-w-none'}`}>
           <ErrorBoundary>
             <Suspense fallback={<FullPageSpinner />}>
               <Routes location={location} key={location.pathname}>
                 <Route path="/" element={<PageWrapper><Home /></PageWrapper>} />
                 <Route path="/eleicoes-2026" element={<PageWrapper><ElectionsPage /></PageWrapper>} />
+                <Route path="/eleicoes-2026/segundo-turno" element={<PageWrapper><SecondRoundPage /></PageWrapper>} />
                 <Route path="/eleicoes-2026/candidato/:candidateId" element={<PageWrapper><ElectionCandidatePage /></PageWrapper>} />
                 <Route path="/about" element={<PageWrapper><AboutPage /></PageWrapper>} />
                 <Route path="/latest" element={<PageWrapper><LatestPage /></PageWrapper>} />
@@ -161,7 +164,7 @@ function AppContent() {
           <FootballWidget />
         </div>
       )}
-      <Footer />
+      {!isSecondRound && <Footer />}
     </div>
   );
 }
