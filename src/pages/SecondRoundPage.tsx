@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ExternalLink, Flag, Radio } from 'lucide-react';
+import { ExternalLink, Flag, Radio, RefreshCw } from 'lucide-react';
 import { Flag as BrazilianStateFlag } from 'br-state-flags';
 import toast from 'react-hot-toast';
 import SEO from '../components/SEO';
@@ -9,7 +9,7 @@ import ElectionMap, { createElectionMapShareImage } from '../components/Election
 import ElectionRaceDashboard from '../components/ElectionRaceDashboard';
 import ElectionCandidatePhoto from '../components/ElectionCandidatePhoto';
 import ElectionHeader from '../components/ElectionHeader';
-import { ElectionResult, ELECTION_STATES } from '../lib/elections';
+import { ElectionResult, ELECTION_STATES, electionCandidateColor } from '../lib/elections';
 import { ElectionMapSnapshot, ElectionMapArea, ExteriorPlace, fetchElectionMap, fetchElectionMunicipalities, fetchElectionResults, fetchExteriorPlaces, pingElectionPresence } from '../services/electionService';
 
 const number = new Intl.NumberFormat('pt-BR');
@@ -31,7 +31,6 @@ const REGIONS = [
   { name: 'Sudeste', codes: ['ES', 'MG', 'RJ', 'SP'] },
   { name: 'Sul', codes: ['PR', 'RS', 'SC'] },
 ];
-const COLORS = ['#5278f5', '#f0444d', '#27b69b', '#e8b34d'];
 
 function countryFlag(code: string) {
   const normalized = code.toUpperCase();
@@ -67,9 +66,143 @@ function LocalAreaPanel({ stateName, uf, municipalityName, towns, data }: { stat
     <div className="flex items-center gap-2.5">{uf !== 'BR' && <StateMark code={uf} />}<div className="min-w-0"><h2 className="truncate text-sm font-semibold text-white">{title}</h2><p className="text-[10px] text-[#aaa9a3]">{municipalityName ? 'Apuração municipal · dados oficiais do TSE' : hasResults ? 'Apuração estadual · dados oficiais do TSE' : `${number.format(towns)} municípios no mapa`}</p></div></div>
     {municipalityName || hasResults ? <div className="mt-3 border-t border-white/10 pt-2.5">
       <div className="mb-2 flex items-center justify-between text-[10px] text-[#aaa9a3]"><span>{municipalityName ? 'Votos por candidato' : 'Resultado estadual por candidato'}</span><span>{data ? `${percent.format(data.percentageCounted)}% apurado` : 'Atualizando'}</span></div>
-      {candidates.length ? <div className="space-y-2">{candidates.map((candidate, index) => <div key={candidate.id || candidate.number} className="flex items-center gap-2"><ElectionCandidatePhoto candidate={candidate} className="h-8 w-8" /><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-white">{candidate.name}</p><p className="text-[10px] text-[#aaa9a3]">{candidate.party || `Candidato ${candidate.number}`}</p></div><div className="shrink-0 text-right"><p className="text-[11px] font-semibold tabular-nums text-white">{number.format(candidate.votes)} votos</p><p className="text-[10px] tabular-nums" style={{ color: COLORS[index % COLORS.length] }}>{percent.format(candidate.percentage)}%</p></div></div>)}</div> : <p className="text-xs leading-relaxed text-[#bcbab4]">{data?.message || 'Aguardando os votos oficiais deste município.'}</p>}
+      {candidates.length ? <div className="space-y-2">{candidates.map(candidate => <div key={candidate.id || candidate.number} className="flex items-center gap-2"><ElectionCandidatePhoto candidate={candidate} className="h-8 w-8" accentColor={electionCandidateColor(candidate)} /><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-white">{candidate.name}</p><p className="text-[10px] text-[#aaa9a3]">{candidate.party || `Candidato ${candidate.number}`}</p></div><div className="shrink-0 text-right"><p className="text-[11px] font-semibold tabular-nums text-white">{number.format(candidate.votes)} votos</p><p className="text-[10px] tabular-nums" style={{ color: electionCandidateColor(candidate) }}>{percent.format(candidate.percentage)}%</p></div></div>)}</div> : <p className="text-xs leading-relaxed text-[#bcbab4]">{data?.message || 'Aguardando os votos oficiais deste município.'}</p>}
       {data && <p className="mt-2 border-t border-white/[.07] pt-2 text-[10px] text-[#aaa9a3]">{number.format(data.sectionsCounted)} de {number.format(data.sectionsTotal)} seções totalizadas</p>}
     </div> : <p className="mt-2 text-xs leading-relaxed text-[#bcbab4]">Selecione um município no mapa para ver a apuração local.</p>}
+  </section>;
+}
+
+function StateElectionOverview({ uf, stateName, president, governor, senate }: { uf: string; stateName: string; president?: ElectionResult; governor?: ElectionResult; senate?: ElectionResult }) {
+  const race = (title: string, data: ElectionResult | undefined, limit: number, electedOnly = false) => {
+    const candidates = data?.candidates || [];
+    const visible = electedOnly ? candidates.filter(candidate => candidate.elected).slice(0, limit) : candidates.slice(0, limit);
+    return <section className="border-t border-white/10 pt-3">
+      <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-xs font-semibold text-[#d8d6cf]">{title}</h3><span className="text-[10px] text-[#aaa9a3]">{data ? `${percent.format(data.percentageCounted)}% apurado` : 'Carregando'}</span></div>
+      {visible.length ? <div className="space-y-2">{visible.map(candidate => <div key={candidate.id || candidate.number} className="flex min-w-0 items-center gap-2"><ElectionCandidatePhoto candidate={candidate} className="h-8 w-8" accentColor={electionCandidateColor(candidate)} /><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-white">{candidate.name}</p><p className="text-[10px]" style={{ color: electionCandidateColor(candidate) }}>{candidate.party} {candidate.number}{candidate.elected ? ' · Eleito' : ''}</p></div><div className="shrink-0 text-right"><p className="text-[11px] font-semibold tabular-nums text-white">{percent.format(candidate.percentage)}%</p><p className="text-[9px] tabular-nums text-[#aaa9a3]">{number.format(candidate.votes)} votos</p></div></div>)}</div> : <p className="text-[11px] leading-relaxed text-[#aaa9a3]">{data?.message || 'Aguardando resultado oficial do TSE.'}</p>}
+      {data && <p className="mt-2 text-[10px] text-[#aaa9a3]">{number.format(data.sectionsCounted)} de {number.format(data.sectionsTotal)} seções</p>}
+    </section>;
+  };
+  const senateCandidates = senate?.candidates || [];
+  const senateWinners = senateCandidates.filter(candidate => candidate.elected);
+  return <section className="rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5 shadow-xl backdrop-blur-xl" aria-label={`Resumo eleitoral de ${stateName}`}>
+    <div className="mb-3 flex items-center gap-2.5"><StateMark code={uf} /><div className="min-w-0"><h2 className="truncate text-sm font-semibold text-white">{stateName}</h2><p className="text-[10px] text-[#aaa9a3]">Resultados oficiais · TSE</p></div></div>
+    {race(`Senado · ${senateWinners.length ? 'Eleitos' : 'duas vagas'}`, senate, 2, senateWinners.length > 0)}
+    {race('Governador', governor, 2)}
+    {race(`Presidente em ${stateName}`, president, 3)}
+  </section>;
+}
+
+type PartySeatCount = { party: string; seats: number; color: string };
+
+function nationalSeatSummary(snapshot: ElectionMapSnapshot | undefined) {
+  const areas = (snapshot?.areas || []).filter(area => area.available);
+  const elected = areas.flatMap(area => area.candidates.filter(candidate => candidate.elected).map(candidate => ({ candidate, uf: area.uf, stateName: area.name })));
+  const parties = new Map<string, PartySeatCount>();
+  elected.forEach(({ candidate }) => {
+    const party = candidate.party || 'Sem partido';
+    const current = parties.get(party) || { party, seats: 0, color: electionCandidateColor(candidate) };
+    current.seats++;
+    parties.set(party, current);
+  });
+  const topCandidatesById = new Map<string, { candidate: ElectionMapArea['candidates'][number]; uf: string; votes: number }>();
+  areas.forEach(area => area.candidates.forEach(candidate => {
+    if (!candidate.elected) return;
+    const key = candidate.id || `${area.uf}-${candidate.number}`;
+    const current = topCandidatesById.get(key);
+    topCandidatesById.set(key, { candidate: current?.candidate || candidate, uf: current?.uf || area.uf, votes: (current?.votes || 0) + candidate.votes });
+  }));
+  return {
+    areas,
+    elected,
+    parties: [...parties.values()].sort((a, b) => b.seats - a.seats || a.party.localeCompare(b.party, 'pt-BR')),
+    topCandidates: [...topCandidatesById.values()].sort((a, b) => b.votes - a.votes),
+  };
+}
+
+function ParliamentSummaryPanel({ snapshot, office, loading }: { snapshot?: ElectionMapSnapshot; office: 5 | 6; loading: boolean }) {
+  const summary = useMemo(() => nationalSeatSummary(snapshot), [snapshot]);
+  const totalSeats = office === 5 ? 54 : 513;
+  const senateStateCards = summary.areas.map(area => ({ area, elected: area.candidates.filter(candidate => candidate.elected).sort((a, b) => b.votes - a.votes) }));
+  const partySeats = summary.parties;
+  const seatsByParty = partySeats.flatMap(party => Array.from({ length: party.seats }, () => party));
+  const rowCount = office === 5 ? 5 : 8;
+  const weights = Array.from({ length: rowCount }, (_, index) => rowCount - index);
+  const weightTotal = weights.reduce((sum, weight) => sum + weight, 0);
+  const rows = weights.map((weight, index) => Math.floor(totalSeats * weight / weightTotal) + (index < totalSeats - weights.reduce((sum, rowWeight) => sum + Math.floor(totalSeats * rowWeight / weightTotal), 0) ? 1 : 0));
+  let seatIndex = 0;
+  const seats = rows.flatMap((count, row) => Array.from({ length: count }, (_, index) => {
+    const angle = Math.PI + ((index + 0.5) / count) * Math.PI;
+    const radiusRatio = 1 - row * (0.48 / Math.max(1, rowCount - 1));
+    const seat = { x: 150 + 136 * radiusRatio * Math.cos(angle), y: 146 + 104 * radiusRatio * Math.sin(angle), party: seatsByParty[seatIndex] };
+    seatIndex++;
+    return seat;
+  }));
+  const squareSize = office === 5 ? 7 : 3.6;
+  return <section className="rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5 shadow-xl backdrop-blur-xl" aria-label={office === 5 ? 'Composição do Senado' : 'Composição da Câmara dos Deputados'}>
+    <header className="mb-2 flex items-baseline justify-between gap-2"><div><h2 className="text-sm font-semibold text-white">{office === 5 ? 'Senado' : 'Câmara dos Deputados'}</h2><p className="mt-0.5 text-[10px] text-[#aaa9a3]">{office === 5 ? 'Duas vagas por estado' : 'Deputados federais'}</p></div><span className="shrink-0 text-[10px] tabular-nums text-[#c4c2bb]">{totalSeats} vagas</span></header>
+    <div className="flex items-center justify-between text-[10px] text-[#bdbbb4]"><span>Eleitos</span><strong className="text-sm tabular-nums text-white">{number.format(summary.elected.length)} <span className="text-[10px] font-normal text-[#aaa9a3]">de {totalSeats}</span></strong></div>
+    <svg viewBox="0 0 300 164" role="img" aria-label={`${summary.elected.length} de ${totalSeats} vagas preenchidas; composição por partido`} className="mt-1 h-[148px] w-full overflow-visible">
+      {seats.map((seat, index) => <rect key={index} x={seat.x - squareSize / 2} y={seat.y - squareSize / 2} width={squareSize} height={squareSize} rx={office === 5 ? 1.5 : 0.9} fill={seat.party?.color || '#3b3a37'} />)}
+      <text x="150" y="125" textAnchor="middle" fill="white" fontSize="24" fontWeight="600">{summary.elected.length}</text>
+      <text x="150" y="139" textAnchor="middle" fill="#aaa9a3" fontSize="9">de {totalSeats} definidas</text>
+    </svg>
+    <div className="flex flex-wrap gap-x-2.5 gap-y-1 border-b border-white/10 pb-2.5 text-[10px]">
+      {partySeats.slice(0, office === 5 ? 6 : 8).map(party => <span key={party.party} className="inline-flex items-center gap-1 whitespace-nowrap text-[#d9d7d1]"><span className="h-2 w-2 rounded-[2px]" style={{ background: party.color }} />{party.party} <strong className="tabular-nums">{party.seats}</strong></span>)}
+      {partySeats.length > (office === 5 ? 6 : 8) && <span className="text-[#aaa9a3]">Outros <strong>{partySeats.slice(office === 5 ? 6 : 8).reduce((sum, party) => sum + party.seats, 0)}</strong></span>}
+    </div>
+    {office === 5 ? <>
+      <div className="mt-2 flex items-baseline justify-between"><h3 className="text-[11px] font-semibold text-white">Vagas por estado</h3><span className="text-[9px] text-[#aaa9a3]">2 senadores eleitos</span></div>
+      <div className="mt-2 grid grid-cols-6 gap-1.5">{senateStateCards.map(({ area, elected }) => <div key={area.uf} title={`${area.name}: ${elected.map(candidate => candidate.name).join(', ') || 'aguardando'}`} className="flex min-w-0 flex-col items-center gap-1 rounded-md border border-white/[.07] bg-black/15 px-1 py-1.5"><span className="text-[9px] font-bold text-white">{area.uf}</span><div className="flex gap-0.5">{[0, 1].map(index => <span key={index} className="h-1.5 w-1.5 rounded-full" style={{ background: elected[index] ? electionCandidateColor(elected[index]) : '#55534d' }} />)}</div></div>)}</div>
+    </> : <>
+      <div className="mt-2 flex items-baseline justify-between"><h3 className="text-[11px] font-semibold text-white">Mais votados entre os eleitos</h3><span className="text-[9px] text-[#aaa9a3]">Brasil</span></div>
+      <div className="mt-1 divide-y divide-white/[.07]">{summary.topCandidates.slice(0, 5).map(({ candidate, uf, votes }, index) => <div key={candidate.id || `${uf}-${candidate.number}`} className="flex items-center gap-2 py-1.5"><span className="w-3 text-[9px] tabular-nums text-[#aaa9a3]">{index + 1}</span><ElectionCandidatePhoto candidate={candidate} className="h-7 w-7" accentColor={electionCandidateColor(candidate)} /><div className="min-w-0 flex-1"><p className="truncate text-[10px] font-semibold text-white">{candidate.name}</p><p className="text-[9px]" style={{ color: electionCandidateColor(candidate) }}>{candidate.party} · {uf}</p></div><span className="shrink-0 text-[10px] font-semibold tabular-nums text-white">{number.format(votes)}</span></div>)}</div>
+    </>}
+    {loading && <p role="status" className="mt-2 text-[10px] text-[#aaa9a3]">Atualizando resultados oficiais…</p>}
+    {!summary.areas.length && !loading && <p role="status" className="mt-2 text-[10px] text-[#aaa9a3]">Aguardando os dados oficiais do TSE.</p>}
+  </section>;
+}
+
+function NationalCargoDetailsPanel({ snapshot, office }: { snapshot?: ElectionMapSnapshot; office: 5 | 6 }) {
+  const summary = useMemo(() => nationalSeatSummary(snapshot), [snapshot]);
+  const stateCards = summary.areas.map(area => ({ area, elected: area.candidates.filter(candidate => candidate.elected).sort((a, b) => b.votes - a.votes) }));
+  if (office === 5) return <section className="rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5" aria-label="Senadores eleitos por estado">
+    <div className="mb-2 flex items-baseline justify-between gap-2"><h2 className="text-sm font-semibold text-white">Senado por estado</h2><span className="text-[10px] text-[#aaa9a3]">{summary.elected.length} eleitos</span></div>
+    <div className="max-h-[calc(100dvh-170px)] space-y-1 overflow-y-auto pr-1 [scrollbar-width:thin]">{stateCards.map(({ area, elected }) => <div key={area.uf} className="border-b border-white/[.07] py-2 last:border-0">
+      <div className="mb-1.5 flex items-center gap-2"><StateMark code={area.uf} /><span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-white">{area.name}</span><span className="text-[9px] text-[#aaa9a3]">{elected.length}/2 vagas</span></div>
+      {elected.length ? elected.map(candidate => <div key={candidate.id || candidate.number} className="flex items-center gap-2 py-1"><ElectionCandidatePhoto candidate={candidate} className="h-7 w-7" accentColor={electionCandidateColor(candidate)} /><div className="min-w-0 flex-1"><p className="truncate text-[10px] font-semibold text-white">{candidate.name}</p><p className="text-[9px]" style={{ color: electionCandidateColor(candidate) }}>{candidate.party} {candidate.number}</p></div><span className="shrink-0 text-[10px] font-semibold tabular-nums text-white">{number.format(candidate.votes)}</span></div>) : <p className="text-[10px] text-[#aaa9a3]">Aguardando definição das vagas.</p>}
+    </div>)}</div>
+    {!stateCards.length && <p role="status" className="mt-2 text-[10px] text-[#aaa9a3]">Aguardando os resultados oficiais do Senado.</p>}
+  </section>;
+  return <section className="rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5" aria-label="Bancada eleita por partido">
+    <div className="mb-2 flex items-baseline justify-between gap-2"><h2 className="text-sm font-semibold text-white">Bancadas eleitas</h2><span className="text-[10px] text-[#aaa9a3]">{summary.elected.length}/513 vagas</span></div>
+    <div className="space-y-2">{summary.parties.map(party => <div key={party.party}><div className="mb-1 flex items-center justify-between text-[10px]"><span className="flex items-center gap-1.5 font-medium text-[#e1dfd9]"><span className="h-2 w-2 rounded-[2px]" style={{ background: party.color }} />{party.party}</span><strong className="tabular-nums text-white">{party.seats}</strong></div><div className="h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full" style={{ width: `${Math.min(100, party.seats / 513 * 100)}%`, background: party.color }} /></div></div>)}</div>
+    {!summary.parties.length && <p role="status" className="text-[10px] text-[#aaa9a3]">Aguardando a divulgação dos eleitos.</p>}
+    {snapshot?.state === 'loading' && <p className="mt-2 text-[10px] text-[#aaa9a3]">Apuração em andamento · {snapshot.completed} de {snapshot.total} estados</p>}
+  </section>;
+}
+
+function PresidentialComparisonPanel({ data, title, loading, unavailable, onRefresh, refreshing }: { data?: ElectionResult; title: string; loading: boolean; unavailable: boolean; onRefresh: () => void; refreshing: boolean }) {
+  const candidates = (data?.candidates || []).slice().sort((a, b) => b.votes - a.votes).slice(0, 2);
+  if (candidates.length < 2) return <ElectionRaceDashboard data={data} title={title} loading={loading} unavailable={unavailable} onRefresh={onRefresh} refreshing={refreshing} />;
+  const [first, second] = candidates;
+  const total = first.votes + second.votes;
+  const margin = Math.abs(first.percentage - second.percentage);
+  const candidateColor = (candidate: ElectionResult['candidates'][number]) => electionCandidateColor(candidate);
+  return <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#171715]/95 shadow-xl backdrop-blur-xl" aria-label="Comparação dos dois candidatos à Presidência com mais votos">
+    <div className="p-3.5">
+      <div className="mb-3 flex items-center justify-between gap-2"><p className="text-[10px] font-semibold text-[#aaa9a3]">{title}</p><div className="flex items-center gap-2"><span className="inline-flex items-center gap-1 rounded-full bg-white/[.07] px-2 py-1 text-[9px] font-semibold text-[#deddd7]"><span className={`h-1.5 w-1.5 rounded-full ${data?.state === 'live' ? 'animate-pulse bg-emerald-400' : 'bg-white/35'}`} />{data?.finished ? 'Apuração finalizada' : `${percent.format(data?.percentageCounted || 0)}% apurado`}</span><button type="button" disabled={refreshing} onClick={onRefresh} aria-label="Atualizar apuração" className="rounded-full p-1 text-[#aaa9a3] hover:bg-white/10 hover:text-white disabled:opacity-50"><RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} /></button></div></div>
+      <h2 className="mb-3 font-serif text-[20px] leading-tight text-white"><span style={{ color: candidateColor(first) }}>{first.name}</span> e <span style={{ color: candidateColor(second) }}>{second.name}</span></h2>
+      <div className="grid grid-cols-2 gap-3">
+        {[first, second].map((candidate, index) => <div key={candidate.id || candidate.number} className={`min-w-0 ${index ? 'text-right' : ''}`}>
+          <div className={`flex items-center gap-2 ${index ? 'justify-end' : ''}`}>{index === 1 && <div className="min-w-0"><p className="truncate text-[11px] font-semibold text-white">{candidate.name}</p><p className="text-[10px] text-[#aaa9a3]">{candidate.party} {candidate.number}</p></div>}<ElectionCandidatePhoto candidate={candidate} className="h-10 w-10 shrink-0" accentColor={candidateColor(candidate)} />{index === 0 && <div className="min-w-0"><p className="truncate text-[11px] font-semibold text-white">{candidate.name}</p><p className="text-[10px] text-[#aaa9a3]">{candidate.party} {candidate.number}</p></div>}</div>
+          <p className="mt-1 font-serif text-[27px] leading-none tabular-nums" style={{ color: candidateColor(candidate) }}>{percent.format(candidate.percentage)}<span className="text-sm">%</span></p>
+          <p className="mt-1 text-[10px] tabular-nums text-[#aaa9a3]">{number.format(candidate.votes)} votos</p>
+        </div>)}
+      </div>
+      <div className="mt-3 flex h-1.5 overflow-hidden rounded-full bg-white/10" aria-label={`Comparação de votos entre ${first.name} e ${second.name}`}><div className="transition-[width] duration-700" style={{ width: `${total ? first.votes / total * 100 : 50}%`, background: candidateColor(first) }} /><div className="transition-[width] duration-700" style={{ width: `${total ? second.votes / total * 100 : 50}%`, background: candidateColor(second) }} /></div>
+      <div className="mt-2 flex justify-between gap-2 text-[10px] text-[#aaa9a3]"><span>Diferença</span><strong className="text-right font-medium text-[#e0dfd9]">{percent.format(margin)} pontos</strong></div>
+    </div>
+    <div className="grid grid-cols-3 border-t border-white/10 text-center"><div className="px-1.5 py-2"><p className="text-[9px] text-[#aaa9a3]">Votos válidos</p><p className="mt-0.5 text-[11px] font-semibold tabular-nums text-white">{number.format(data?.validVotes || 0)}</p></div><div className="border-x border-white/10 px-1.5 py-2"><p className="text-[9px] text-[#aaa9a3]">Seções</p><p className="mt-0.5 text-[11px] font-semibold tabular-nums text-white">{percent.format(data?.percentageCounted || 0)}%</p></div><div className="px-1.5 py-2"><p className="text-[9px] text-[#aaa9a3]">Status</p><p className="mt-0.5 text-[11px] font-semibold text-white">{data?.finished ? 'Finalizado' : loading ? 'Atualizando' : unavailable ? 'Indisponível' : 'Ao vivo'}</p></div></div>
   </section>;
 }
 
@@ -85,7 +218,7 @@ function MapDetailsPanel({ snapshot }: { snapshot?: ElectionMapSnapshot }) {
     <h2 className="text-sm font-semibold text-white">Legenda e cobertura</h2>
     <p className="mt-1 text-[11px] text-[#aaa9a3]">{snapshot?.state === 'loading' ? `${number.format(snapshot.completed)} de ${number.format(snapshot.total)} áreas consultadas` : snapshot?.state === 'ready' ? `${number.format(snapshot.completed)} áreas consultadas` : 'Aguardando arquivos oficiais do TSE'}</p>
     {snapshot?.total ? <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#a581ff] transition-[width]" style={{ width: `${coverage}%` }} /></div> : null}
-    <div className="mt-3 space-y-2">{candidates.length ? candidates.map((candidate, index) => <div key={candidate.id || candidate.number} className="flex items-center gap-2 text-xs text-[#deddd7]"><span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: COLORS[index % COLORS.length] }} /><span className="min-w-0 truncate">{candidate.name}</span></div>) : <p className="text-xs leading-relaxed text-[#aaa9a3]">A legenda aparece quando houver dados oficiais.</p>}</div>
+    <div className="mt-3 space-y-2">{candidates.length ? candidates.map(candidate => <div key={candidate.id || candidate.number} className="flex items-center gap-2 text-xs text-[#deddd7]"><span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: electionCandidateColor(candidate) }} /><span className="min-w-0 truncate">{candidate.name}</span></div>) : <p className="text-xs leading-relaxed text-[#aaa9a3]">A legenda aparece quando houver dados oficiais.</p>}</div>
     <p className="mt-3 border-t border-white/10 pt-2 text-[11px] leading-relaxed text-[#aaa9a3]">Áreas sem resultado recebido permanecem em cinza.</p>
   </section>;
 }
@@ -94,29 +227,29 @@ function MobileCandidatePreview({ data, municipalityName }: { data?: ElectionRes
   if (!municipalityName) return null;
   return <section className="mb-3 rounded-xl border border-white/10 bg-[#171715] p-3 sm:hidden" aria-label={`Candidatos em ${municipalityName}`}>
     <div className="mb-2 flex items-center justify-between gap-2"><h2 className="text-sm font-semibold text-white">Candidatos · {municipalityName}</h2><span className="text-[10px] text-[#aaa9a3]">Apuração oficial</span></div>
-    {data?.candidates.length ? <div className="flex gap-3 overflow-x-auto pb-1">{data.candidates.slice(0, 5).map(candidate => <div key={candidate.id || candidate.number} className="flex w-[92px] shrink-0 flex-col items-center text-center"><ElectionCandidatePhoto candidate={candidate} className="h-12 w-12" /><span className="mt-1.5 w-full truncate text-[11px] font-semibold text-white">{candidate.name}</span><span className="text-[11px] font-medium text-[#c6afff]">{percent.format(candidate.percentage)}%</span><span className="w-full truncate text-[10px] text-[#aaa9a3]">{number.format(candidate.votes)} votos</span></div>)}</div> : <p role="status" className="text-xs text-[#aaa9a3]">Carregando candidatos e fotos do município…</p>}
+    {data?.candidates.length ? <div className="flex gap-3 overflow-x-auto pb-1">{data.candidates.slice(0, 5).map(candidate => <div key={candidate.id || candidate.number} className="flex w-[92px] shrink-0 flex-col items-center text-center"><ElectionCandidatePhoto candidate={candidate} className="h-12 w-12" accentColor={electionCandidateColor(candidate)} /><span className="mt-1.5 w-full truncate text-[11px] font-semibold text-white">{candidate.name}</span><span className="text-[11px] font-medium" style={{ color: electionCandidateColor(candidate) }}>{percent.format(candidate.percentage)}%</span><span className="w-full truncate text-[10px] text-[#aaa9a3]">{number.format(candidate.votes)} votos</span></div>)}</div> : <p role="status" className="text-xs text-[#aaa9a3]">Carregando candidatos e fotos do município…</p>}
   </section>;
 }
 
-type ElectionHistoryPoint = { completion: number; candidates: { id: string; name: string; percentage: number }[] };
+type ElectionHistoryPoint = { completion: number; candidates: { id: string; number: string; name: string; party: string; percentage: number }[] };
 
 function ElectionHistoryPanel({ points, title }: { points: ElectionHistoryPoint[]; title: string }) {
   const latest = points.at(-1)?.candidates || [];
   const leaders = latest.slice().sort((a, b) => b.percentage - a.percentage).slice(0, 2);
-  const palette = ['#f0444d', '#5278f5'];
   const seenValues = points.flatMap(point => point.candidates.filter(item => leaders.some(leader => leader.id === item.id)).map(item => item.percentage));
   const minValue = seenValues.length ? Math.max(0, Math.floor((Math.min(...seenValues) - 2) / 2) * 2) : 0;
   const maxValue = seenValues.length ? Math.min(100, Math.ceil((Math.max(...seenValues) + 2) / 2) * 2) : 100;
   const x = (completion: number) => 34 + Math.max(0, Math.min(100, completion)) * 2.72;
   const y = (value: number) => 145 - ((value - minValue) / Math.max(1, maxValue - minValue)) * 118;
   return <section className="rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5 shadow-xl backdrop-blur-xl" aria-label={`Ao longo da apuração · ${title}`}>
-    <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-semibold text-white">Ao longo da apuração</h2><div className="flex min-w-0 gap-3">{leaders.map((candidate, index) => <span key={candidate.id} className="inline-flex max-w-32 items-center gap-1.5 truncate text-[10px] text-[#c9c7c0]"><span className="h-1.5 w-3 shrink-0 rounded-full" style={{ background: palette[index] }} />{candidate.name}</span>)}</div></div>
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-semibold text-white">Ao longo da apuração</h2><div className="flex min-w-0 gap-3">{leaders.map(candidate => <span key={candidate.id} className="inline-flex max-w-32 items-center gap-1.5 truncate text-[10px] text-[#c9c7c0]"><span className="h-1.5 w-3 shrink-0 rounded-full" style={{ background: electionCandidateColor(candidate) }} />{candidate.name}</span>)}</div></div>
     {points.length ? <><svg viewBox="0 0 320 170" role="img" aria-label={`Gráfico da evolução dos candidatos na apuração de ${title}`} className="h-40 w-full overflow-visible">
       {[0, 1, 2, 3, 4].map(index => { const value = maxValue - (maxValue - minValue) * index / 4; const yy = y(value); return <g key={index}><line x1="34" y1={yy} x2="306" y2={yy} stroke="#ffffff12" strokeWidth="1" /><text x="28" y={yy + 3} textAnchor="end" fill="#aaa9a3" fontSize="8">{precisePercent.format(value)}%</text></g>; })}
       {[0, 50, 100].map(value => <g key={value}><line x1={x(value)} y1="25" x2={x(value)} y2="145" stroke="#ffffff08" strokeWidth="1" /><text x={x(value)} y="160" textAnchor={value === 0 ? 'start' : value === 100 ? 'end' : 'middle'} fill="#aaa9a3" fontSize="8">{value}%</text></g>)}
-      {leaders.map((candidate, index) => {
+      {leaders.map(candidate => {
         const series = points.flatMap(point => { const item = point.candidates.find(row => row.id === candidate.id); return item ? [{ x: x(point.completion), y: y(item.percentage) }] : []; });
-        return <g key={candidate.id}><path d={series.map((point, pointIndex) => `${pointIndex ? 'L' : 'M'}${point.x} ${point.y}`).join(' ')} fill="none" stroke={palette[index]} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />{series.length > 0 && <circle cx={series.at(-1)!.x} cy={series.at(-1)!.y} r="3" fill={palette[index]} />}</g>;
+        const color = electionCandidateColor(candidate);
+        return <g key={candidate.id}><path d={series.map((point, pointIndex) => `${pointIndex ? 'L' : 'M'}${point.x} ${point.y}`).join(' ')} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />{series.length > 0 && <circle cx={series.at(-1)!.x} cy={series.at(-1)!.y} r="3" fill={color} />}</g>;
       })}
     </svg><div className="flex justify-between text-[9px] text-[#999891]"><span>0% das seções</span><span>Seções totalizadas</span><span>100%</span></div></> : <div className="flex h-36 items-center justify-center px-3 text-center text-xs text-[#aaa9a3]">A curva começa após a divulgação do primeiro resultado oficial.</div>}
   </section>;
@@ -137,7 +270,7 @@ function ElectionStartingPanel({ candidates, officeName, scope, round, unavailab
     <p className="text-[10px] font-semibold text-[#aaa9a3]">{officeName} · {scope}</p>
     {remaining > 0 ? <div className="mt-2 flex items-center gap-3 rounded-lg border border-white/[.07] bg-black/15 px-3 py-2"><span className="rounded-md bg-white/10 px-2 py-1 text-[10px] font-bold tracking-wide text-[#e5e3dc]">{dateShort}</span><div><h2 className="font-serif text-lg leading-tight text-white">2º turno em {days ? `${days} ${days === 1 ? 'dia' : 'dias'}` : `${hours}h ${minutes}min`}</h2><p className="mt-0.5 text-[10px] text-[#aaa9a3]">Apuração prevista após as 17h, horário de Brasília.</p></div></div> : <><h2 className="mt-2 font-serif text-[19px] leading-tight text-white">{round === 1 ? '1º turno realizado' : 'Dia do 2º turno'}</h2><p className="mt-1 text-xs leading-relaxed text-[#aaa9a3]">{unavailable ? 'Aguardando a publicação dos dados oficiais do TSE.' : round === 1 ? `Votação realizada em ${dateText}.` : `Votação em ${dateText}. A apuração começa após o fechamento das urnas.`}</p></>}
     {!!visible.length && <p className="mb-2 mt-3 border-t border-white/[.07] pt-2 text-[10px] font-semibold text-[#aaa9a3]">{round === 2 ? 'Candidatos confirmados para o 2º turno' : 'Candidaturas'}</p>}
-    <div className={`grid gap-x-2 gap-y-3 ${visible.length <= 2 ? 'max-w-[220px] grid-cols-2' : 'grid-cols-4'}`}>{visible.map(candidate => <div key={candidate.id || candidate.number} className="min-w-0 text-center"><ElectionCandidatePhoto candidate={candidate} className="mx-auto h-10 w-10 sm:h-12 sm:w-12" /><p className="mt-1 truncate text-[9px] font-semibold text-white sm:text-[10px]">{candidate.name}</p><p className="truncate text-[9px] font-medium text-[#b6a0f2]">{candidate.party} {candidate.number}</p></div>)}</div>
+    <div className={`grid gap-x-2 gap-y-3 ${visible.length <= 2 ? 'max-w-[220px] grid-cols-2' : 'grid-cols-4'}`}>{visible.map(candidate => <div key={candidate.id || candidate.number} className="min-w-0 text-center"><ElectionCandidatePhoto candidate={candidate} className="mx-auto h-10 w-10 sm:h-12 sm:w-12" accentColor={electionCandidateColor(candidate)} /><p className="mt-1 truncate text-[9px] font-semibold text-white sm:text-[10px]">{candidate.name}</p><p className="truncate text-[9px] font-medium" style={{ color: electionCandidateColor(candidate) }}>{candidate.party} {candidate.number}</p></div>)}</div>
     {!visible.length && <p role="status" className="mt-3 rounded-lg border border-white/[.07] bg-black/10 p-3 text-xs leading-relaxed text-[#aaa9a3]">Aguardando a lista oficial de candidaturas do TSE.</p>}
     {!!visible.length && candidates.length > visible.length && <p className="mt-2 text-right text-[10px] text-[#aaa9a3]">{number.format(candidates.length)} candidaturas · mostrando as 12 primeiras</p>}
     {unavailable && <p className="mt-2 border-t border-white/[.07] pt-2 text-[10px] text-amber-100/80">Não foi possível atualizar a conexão com o TSE.</p>}
@@ -174,7 +307,6 @@ function aggregateStateResults(snapshot?: ElectionMapSnapshot): ElectionResult |
 
 function RegionPanel({ snapshot, title, mode }: { snapshot?: ElectionMapSnapshot; title: string; mode: 'leaders' | 'coverage' }) {
   const regions = useMemo(() => {
-    const candidatePalette = [...new Map((snapshot?.areas || []).flatMap(area => area.candidates).map(candidate => [candidate.id || candidate.number, candidate])).values()];
     return REGIONS.map(region => {
       const areas = (snapshot?.areas || []).filter(area => region.codes.includes(area.uf) && area.available);
       const votes = new Map<string, { candidate: ElectionMapArea['candidates'][number]; votes: number }>();
@@ -186,10 +318,9 @@ function RegionPanel({ snapshot, title, mode }: { snapshot?: ElectionMapSnapshot
       const ranked = [...votes.values()].sort((a, b) => b.votes - a.votes);
       const total = ranked.reduce((sum, row) => sum + row.votes, 0);
       const leader = ranked[0];
-      const paletteIndex = leader ? Math.max(0, candidatePalette.findIndex(candidate => candidate.id === leader.candidate.id || candidate.number === leader.candidate.number)) : 0;
       const counted = areas.reduce((sum, area) => sum + area.sectionsCounted, 0);
       const sections = areas.reduce((sum, area) => sum + area.sectionsTotal, 0);
-      return { ...region, areas, leader, share: total ? (leader?.votes || 0) / total * 100 : 0, leaderColor: COLORS[paletteIndex % COLORS.length], coverage: sections ? counted / sections * 100 : 0 };
+      return { ...region, areas, leader, share: total ? (leader?.votes || 0) / total * 100 : 0, leaderColor: leader ? electionCandidateColor(leader.candidate) : '#aaa9a3', coverage: sections ? counted / sections * 100 : 0 };
     });
   }, [snapshot]);
   return <section className="rounded-2xl border border-white/10 bg-[#171715] p-3.5">
@@ -208,10 +339,10 @@ function LatestUpdatesPanel({ snapshot, uf }: { snapshot?: ElectionMapSnapshot; 
   return <section className="rounded-2xl border border-white/10 bg-[#171715] p-3.5">
     <div className="mb-1 flex items-center justify-between gap-2"><h2 className="text-sm font-semibold text-white">Últimas atualizações</h2><span className="flex items-center gap-1.5 text-[10px] text-emerald-300"><Radio className="h-3 w-3" />TSE</span></div>
     <p className="mb-1 text-[10px] text-[#999891]">Áreas com arquivo oficial mais recente</p>
-    {latest.length ? <ul className="divide-y divide-white/[.07]">{latest.map((area, index) => {
+    {latest.length ? <ul className="divide-y divide-white/[.07]">{latest.map(area => {
       const leader = area.candidates[0];
       const time = area.updatedAt ? new Date(area.updatedAt).toLocaleTimeString('pt-BR', { timeZone: 'America/Cuiaba', hour: '2-digit', minute: '2-digit' }) : '—';
-      return <li key={`${area.uf}-${area.code}`} className="flex items-start gap-2.5 py-2.5"><span className="mt-0.5 w-10 shrink-0 text-[10px] tabular-nums text-[#aaa9a3]">{time}</span><span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${leader ? '' : 'border border-white/30'}`} style={{ background: leader ? COLORS[index % COLORS.length] : undefined }} /><div className="min-w-0 flex-1"><p className="text-[11px] font-medium leading-snug text-[#e1e0da]">{uf === 'BR' ? stateName(area.uf) : area.name}: {leader ? <><strong>{leader.name}</strong> lidera com {percent.format(leader.percentage)}%</> : area.state === 'pending' ? 'aguardando divulgação do resultado' : 'sem arquivo de resultado disponível'}</p><p className="mt-0.5 text-[10px] text-[#999891]">{number.format(area.sectionsCounted)} de {number.format(area.sectionsTotal)} seções · {percent.format(area.percentageCounted)}% totalizadas</p></div></li>;
+      return <li key={`${area.uf}-${area.code}`} className="flex items-start gap-2.5 py-2.5"><span className="mt-0.5 w-10 shrink-0 text-[10px] tabular-nums text-[#aaa9a3]">{time}</span><span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${leader ? '' : 'border border-white/30'}`} style={{ background: leader ? electionCandidateColor(leader) : undefined }} /><div className="min-w-0 flex-1"><p className="text-[11px] font-medium leading-snug text-[#e1e0da]">{uf === 'BR' ? stateName(area.uf) : area.name}: {leader ? <><strong>{leader.name}</strong> lidera com {percent.format(leader.percentage)}%</> : area.state === 'pending' ? 'aguardando divulgação do resultado' : 'sem arquivo de resultado disponível'}</p><p className="mt-0.5 text-[10px] text-[#999891]">{number.format(area.sectionsCounted)} de {number.format(area.sectionsTotal)} seções · {percent.format(area.percentageCounted)}% totalizadas</p></div></li>;
     })}</ul> : <div className="rounded-lg border border-white/[.07] bg-black/10 p-3 text-xs leading-relaxed text-[#aaa9a3]">{snapshot?.state === 'loading' ? 'Recebendo os arquivos oficiais do TSE…' : 'Aguardando a primeira atualização oficial do TSE.'}</div>}
     {snapshot?.state === 'loading' && <div className="mt-1.5 flex items-center justify-between text-[10px] text-[#aaa9a3]"><span>Áreas consultadas</span><span className="tabular-nums">{number.format(snapshot.completed)} / {number.format(snapshot.total || 0)}</span></div>}
   </section>;
@@ -220,14 +351,6 @@ function LatestUpdatesPanel({ snapshot, uf }: { snapshot?: ElectionMapSnapshot; 
 function ExteriorSummaryPanel({ snapshot }: { snapshot?: ElectionMapSnapshot }) {
   const [showAll, setShowAll] = useState(false);
   const places = useQuery({ queryKey: ['election-exterior-places'], queryFn: ({ signal }) => fetchExteriorPlaces(signal), staleTime: Infinity, retry: 1 });
-  const candidateOrder = useMemo(() => {
-    const totals = new Map<string, number>();
-    for (const area of snapshot?.areas || []) for (const candidate of area.candidates) {
-      const key = candidate.id || candidate.number;
-      totals.set(key, (totals.get(key) || 0) + candidate.votes);
-    }
-    return [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([key]) => key);
-  }, [snapshot?.areas]);
   const countries = useMemo(() => {
     const groups = new Map<string, { places: number; votes: Map<string, { candidate: ElectionMapArea['candidates'][number]; votes: number }> }>();
     for (const place of Object.values(places.data || {}) as ExteriorPlace[]) {
@@ -250,7 +373,7 @@ function ExteriorSummaryPanel({ snapshot }: { snapshot?: ElectionMapSnapshot }) 
       const totalVotes = candidates.reduce((sum, candidate) => sum + candidate.votes, 0);
       return { code, name: new Intl.DisplayNames(['pt-BR'], { type: 'region' }).of(code) || code, places: group.places, candidates, totalVotes };
     }).sort((a, b) => b.totalVotes - a.totalVotes || a.name.localeCompare(b.name, 'pt-BR'));
-  }, [candidateOrder, places.data, snapshot?.areas]);
+  }, [places.data, snapshot?.areas]);
   const countryCount = places.data ? new Set(Object.values(places.data).map(place => place.countryCode)).size : 0;
   const visible = showAll ? countries : countries.slice(0, 8);
   return <section className="rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5" aria-live="polite">
@@ -260,11 +383,10 @@ function ExteriorSummaryPanel({ snapshot }: { snapshot?: ElectionMapSnapshot }) 
     {visible.length ? <div className="max-h-[48dvh] space-y-1 overflow-y-auto pr-1 [scrollbar-width:thin]">{visible.map(country => {
       const leader = country.candidates[0];
       const share = country.totalVotes && leader ? leader.votes / country.totalVotes * 100 : 0;
-      const paletteIndex = leader ? Math.max(0, candidateOrder.indexOf(leader.candidate.id || leader.candidate.number)) : 0;
-      const color = COLORS[paletteIndex % COLORS.length];
+      const color = leader ? electionCandidateColor(leader.candidate) : '#aaa9a3';
       return <div key={country.code} className="border-b border-white/[.07] py-2 last:border-0">
         <div className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-1.5 truncate text-[12px] font-medium text-[#e0dfd9]"><span className="text-base leading-none" aria-hidden="true">{countryFlag(country.code)}</span><span className="truncate">{country.name}</span></span>{leader ? <span className="shrink-0 text-[11px] font-semibold tabular-nums" style={{ color }}>{percent.format(share)}%</span> : <span className="shrink-0 text-[10px] text-[#999891]">Aguardando</span>}</div>
-        {leader ? <><div className="mt-1 flex items-center gap-2"><ElectionCandidatePhoto candidate={leader.candidate} className="h-6 w-6" /><span className="min-w-0 flex-1 truncate text-[10px] text-[#c8c6c0]">{leader.candidate.name} · {number.format(leader.votes)} votos</span><span className="text-[9px] text-[#999891]">{country.places} locais</span></div><div className="mt-1.5 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full" style={{ width: `${share}%`, background: color }} /></div></> : <p className="mt-1 text-[10px] text-[#999891]">{country.places ? `${country.places} localidades, sem resultado recebido` : 'Sem localidades totalizadas'}</p>}
+        {leader ? <><div className="mt-1 flex items-center gap-2"><ElectionCandidatePhoto candidate={leader.candidate} className="h-6 w-6" accentColor={color} /><span className="min-w-0 flex-1 truncate text-[10px] text-[#c8c6c0]">{leader.candidate.name} · {number.format(leader.votes)} votos</span><span className="text-[9px] text-[#999891]">{country.places} locais</span></div><div className="mt-1.5 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full" style={{ width: `${share}%`, background: color }} /></div></> : <p className="mt-1 text-[10px] text-[#999891]">{country.places ? `${country.places} localidades, sem resultado recebido` : 'Sem localidades totalizadas'}</p>}
       </div>;
     })}</div> : <div className="rounded-lg border border-white/[.07] bg-black/10 p-3 text-xs leading-relaxed text-[#aaa9a3]">{snapshot?.state === 'loading' ? 'Recebendo os resultados do Exterior pelo TSE…' : 'Aguardando a primeira atualização oficial do TSE.'}</div>}
     {countries.length > 8 && <button type="button" onClick={() => setShowAll(value => !value)} className="mt-2 rounded-md px-2 py-1 text-[11px] font-semibold text-[#c5afff] hover:bg-white/5">{showAll ? 'Mostrar menos' : `Ver todos os ${countries.length} países`}</button>}
@@ -283,7 +405,7 @@ export default function SecondRoundPage() {
   const uf = requestedUF === 'EX' || ELECTION_STATES.some(([code]) => code === requestedUF) ? requestedUF : 'BR';
   const requestedOffice = Number(params.get('office'));
   const requestedRound = Number(params.get('round'));
-  const round = requestedRound === 1 || (requestedRound === 2 && requestedOffice === 3 && requestedUF === 'RJ') ? 1 : 2;
+  const round = requestedRound === 2 && !(requestedOffice === 3 && requestedUF === 'RJ') ? 2 : 1;
   const office = (round === 1 ? [1, 3, 5, 6] : [1, 3]).includes(requestedOffice) ? requestedOffice : 1;
   const municipality = uf !== 'BR' && /^\d{5}$/.test(params.get('municipality') || '') ? params.get('municipality')! : '';
   const municipalityId = uf !== 'BR' && /^\d{7}$/.test(params.get('municipalityId') || '') ? params.get('municipalityId')! : '';
@@ -300,6 +422,24 @@ export default function SecondRoundPage() {
     queryFn: ({ signal }) => fetchElectionResults(selection, signal),
     enabled: uf !== 'EX' && (uf !== 'BR' || office === 1) && !(municipalityId && !municipality), staleTime: 0, refetchInterval: 30_000,
     refetchIntervalInBackground: false, refetchOnWindowFocus: true, refetchOnReconnect: true, retry: 1,
+  });
+  const stateOverviewEnabled = uf !== 'BR' && uf !== 'EX' && !municipality && !municipalityId;
+  const presidentRound = round;
+  const governorRound = round === 2 && GOVERNOR_RUNOFF_UFS.includes(uf as typeof GOVERNOR_RUNOFF_UFS[number]) ? 2 : 1;
+  const statePresident = useQuery({
+    queryKey: ['election-results', uf, 1, presidentRound, '', ''],
+    queryFn: ({ signal }) => fetchElectionResults({ uf, office: 1, round: presidentRound, municipality: '' }, signal),
+    enabled: stateOverviewEnabled, staleTime: 0, refetchInterval: 30_000, refetchIntervalInBackground: false, retry: 1,
+  });
+  const stateGovernor = useQuery({
+    queryKey: ['election-results', uf, 3, governorRound, '', ''],
+    queryFn: ({ signal }) => fetchElectionResults({ uf, office: 3, round: governorRound, municipality: '' }, signal),
+    enabled: stateOverviewEnabled, staleTime: 0, refetchInterval: 30_000, refetchIntervalInBackground: false, retry: 1,
+  });
+  const stateSenate = useQuery({
+    queryKey: ['election-results', uf, 5, 1, '', ''],
+    queryFn: ({ signal }) => fetchElectionResults({ uf, office: 5, round: 1, municipality: '' }, signal),
+    enabled: stateOverviewEnabled, staleTime: 0, refetchInterval: 30_000, refetchIntervalInBackground: false, retry: 1,
   });
   const firstRoundFinalistsQuery = useQuery({
     queryKey: ['election-runoff-finalists', uf, office],
@@ -322,6 +462,7 @@ export default function SecondRoundPage() {
   const officeSingular = office === 3 ? 'Governador' : office === 5 ? 'Senador' : office === 6 ? 'Deputado' : 'Presidente';
   const title = `${officeSingular} · ${municipalityName || stateName}`;
   const aggregateResults = useMemo(() => uf === 'BR' && office !== 1 ? aggregateStateResults(map.data) : undefined, [uf, office, map.data]);
+  const exteriorResults = useMemo(() => uf === 'EX' && office === 1 ? aggregateStateResults(map.data) : undefined, [uf, office, map.data]);
   const dashboardData = uf === 'BR' && office !== 1 && office !== 3 ? aggregateResults : results.data;
   const dashboardLoading = uf === 'BR' && office !== 1 && office !== 3 ? map.isLoading || (map.data?.state === 'loading' && !aggregateResults) : results.isLoading;
   const dashboardUnavailable = uf === 'BR' && office !== 1 && office !== 3 ? map.isError || map.data?.state === 'unavailable' : results.isError;
@@ -355,6 +496,19 @@ export default function SecondRoundPage() {
   const historyTitle = `${officeSingular} · ${stateName}`;
   const historyKey = `${uf}:${office}:${round}`;
   const activeAreas = (map.data?.areas || []).filter(area => area.available).length;
+  const nationalPresident = uf === 'BR' && office === 1;
+  const stateOverview = uf !== 'BR' && uf !== 'EX' && !municipality && !municipalityId;
+  const refreshMainRace = () => uf === 'BR' && office !== 1 && office !== 3 ? map.refetch() : results.refetch();
+  const exteriorRacePanel = <PresidentialComparisonPanel data={exteriorResults} title="Presidente · Exterior" loading={map.isLoading || map.data?.state === 'loading'} unavailable={map.isError || map.data?.state === 'unavailable'} refreshing={map.isFetching} onRefresh={() => map.refetch()} />;
+  const mainRacePanel = showStartingPanel
+    ? uf === 'BR' && (office === 5 || office === 6)
+      ? <ParliamentSummaryPanel snapshot={map.data} office={office} loading={dashboardLoading || map.data?.state === 'loading'} />
+      : <ElectionStartingPanel candidates={lineupCandidates} officeName={officeName} scope={stateName} round={round} unavailable={dashboardUnavailable && lineupCandidates.length === 0} />
+    : nationalPresident
+      ? <PresidentialComparisonPanel data={dashboardData} title={title} loading={dashboardLoading} unavailable={dashboardUnavailable} refreshing={results.isFetching || map.isFetching} onRefresh={refreshMainRace} />
+      : uf === 'BR' && (office === 5 || office === 6)
+        ? <ParliamentSummaryPanel snapshot={map.data} office={office} loading={dashboardLoading || map.data?.state === 'loading'} />
+        : <ElectionRaceDashboard data={dashboardData} title={title} loading={dashboardLoading} unavailable={dashboardUnavailable} refreshing={results.isFetching || map.isFetching} onRefresh={refreshMainRace} />;
 
   useEffect(() => {
     if (historyScope.current !== historyKey) {
@@ -365,7 +519,7 @@ export default function SecondRoundPage() {
     if (!historyData || historyData.percentageCounted <= 0 || !historyData.candidates.some(candidate => candidate.votes > 0)) return;
     const point: ElectionHistoryPoint = {
       completion: historyData.percentageCounted,
-      candidates: historyData.candidates.map(candidate => ({ id: candidate.id || candidate.number, name: candidate.name, percentage: candidate.percentage })),
+      candidates: historyData.candidates.map(candidate => ({ id: candidate.id || candidate.number, number: candidate.number, name: candidate.name, party: candidate.party, percentage: candidate.percentage })),
     };
     setHistoryPoints(previous => {
       const last = previous.at(-1);
@@ -428,38 +582,44 @@ export default function SecondRoundPage() {
 
   return <div ref={pageRef} className="relative min-h-[100dvh] overflow-x-hidden bg-[#10100f] font-sans text-white lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
     <SEO title={`Apuração ${round}º turno 2026 · ${officeName}`} description="Acompanhe a apuração oficial das Eleições 2026, com mapa interativo, filtros por turno, cargo e estado." url="/eleicoes-2026/segundo-turno" />
-    <ElectionHeader uf={uf} office={office} round={round} states={availableStates} viewerCount={viewerCount} fullscreen={fullscreen} onOffice={nextOffice => changeSelection(uf === 'EX' && nextOffice !== 1 ? 'BR' : uf, nextOffice === 5 || nextOffice === 6 ? 1 : round, nextOffice)} onUF={nextUF => changeSelection(nextUF, round, nextUF === 'EX' ? 1 : office)} onRound={nextRound => changeSelection(uf, nextRound, nextRound === 2 && office !== 1 && office !== 3 ? 1 : office)} onShare={shareView} onFullscreen={toggleFullscreen} />
+    <ElectionHeader uf={uf} office={office} round={round} states={availableStates} viewerCount={viewerCount} fullscreen={fullscreen} onOffice={nextOffice => { const nextUF = uf === 'EX' && nextOffice !== 1 ? 'BR' : uf; changeSelection(nextUF, nextOffice === 5 || nextOffice === 6 ? 1 : round, nextOffice, nextUF === uf ? municipality : '', nextUF === uf ? municipalityId : '', nextUF === uf ? municipalityName || '' : ''); }} onUF={nextUF => changeSelection(nextUF, nextUF === 'EX' ? 1 : round, nextUF === 'EX' ? 1 : office)} onRound={nextRound => changeSelection(uf, nextRound, nextRound === 2 && office !== 1 && office !== 3 ? 1 : office)} onShare={shareView} onFullscreen={toggleFullscreen} />
 
     {uf === 'BR' && <div className="mx-3 mt-[136px] space-y-3 lg:mt-3 lg:hidden">
       <MobileCandidatePreview data={dashboardData} municipalityName={municipalityName} />
       {office === 3 && round === 2 && <GovernorRunoffStatesPanel selectedUF={uf} onSelect={nextUF => changeSelection(nextUF)} />}
-      {!(office === 3 && uf === 'BR') && (showStartingPanel ? <ElectionStartingPanel candidates={lineupCandidates} officeName={officeName} scope={stateName} round={round} unavailable={dashboardUnavailable && lineupCandidates.length === 0} /> : <ElectionRaceDashboard data={dashboardData} title={title} loading={dashboardLoading} unavailable={dashboardUnavailable} refreshing={results.isFetching || map.isFetching} onRefresh={() => uf === 'BR' && office !== 1 && office !== 3 ? map.refetch() : results.refetch()} />)}
-      {uf === 'BR' && office !== 3 && <ElectionHistoryPanel points={historyPoints} title={historyTitle} />}
+      {!(office === 3 && uf === 'BR') && mainRacePanel}
+      {uf === 'BR' && office === 1 && <ElectionHistoryPanel points={historyPoints} title={historyTitle} />}
     </div>}
 
     <ElectionMap uf={uf} office={office} round={round} allowedStateUFs={office === 3 && round === 2 ? GOVERNOR_RUNOFF_UFS : undefined} selectedMunicipality={municipality} selectedMunicipalityId={municipalityId} selectedMunicipalityName={municipalityName} municipalityResult={results.data} result={map.data} towns={towns.data?.data || []} onSelectUF={nextUF => changeSelection(nextUF)} onSelectMunicipality={(code, mapId, name) => changeSelection(uf, round, office, code, mapId, name)} />
 
     <div className="mx-3 mb-8 mt-4 space-y-3 lg:hidden">
-      {uf === 'BR' && <RegionPanel snapshot={map.data} title={officeSingular.toLowerCase()} mode={office === 1 ? 'leaders' : 'coverage'} />}
+      {uf === 'EX' && exteriorRacePanel}
+      {uf === 'BR' && (office === 5 || office === 6) && <NationalCargoDetailsPanel snapshot={map.data} office={office} />}
+      {uf === 'BR' && office !== 5 && office !== 6 && <RegionPanel snapshot={map.data} title={officeSingular.toLowerCase()} mode={office === 1 ? 'leaders' : 'coverage'} />}
       {uf === 'EX' && <ExteriorSummaryPanel snapshot={map.data} />}
       {uf === 'BR' && <LatestUpdatesPanel snapshot={map.data} uf={uf} />}
-      {uf !== 'BR' && uf !== 'EX' && <LocalAreaPanel stateName={stateName} uf={uf} municipalityName={municipalityName} towns={towns.data?.data.length || 0} data={results.data} />}
-      {uf !== 'BR' && uf !== 'EX' && <ElectionHistoryPanel points={historyPoints} title={historyTitle} />}
+      {stateOverview && <StateElectionOverview uf={uf} stateName={stateName} president={statePresident.data} governor={stateGovernor.data} senate={stateSenate.data} />}
+      {uf !== 'BR' && uf !== 'EX' && !stateOverview && <LocalAreaPanel stateName={stateName} uf={uf} municipalityName={municipalityName} towns={towns.data?.data.length || 0} data={results.data} />}
+      {uf !== 'BR' && uf !== 'EX' && office !== 5 && office !== 6 && <ElectionHistoryPanel points={historyPoints} title={historyTitle} />}
       {uf === 'BR' && <MapDetailsPanel snapshot={map.data} />}
     </div>
 
     <div className="pointer-events-none absolute inset-0 z-10">
       <div className="pointer-events-auto absolute left-4 top-[70px] z-20 hidden max-h-[calc(100dvh-86px)] w-[290px] flex-col gap-3 overflow-y-auto [scrollbar-width:thin] lg:flex">
         <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#171715]/90 px-3 py-2 shadow-xl backdrop-blur-xl"><span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-[#d0cfc9]"><Flag className="h-3.5 w-3.5 text-[#b696ff]" />{round}º turno · {title}</span><a href="https://resultados.tse.jus.br/oficial/app/index.html" target="_blank" rel="noopener noreferrer" aria-label="Fonte oficial TSE" className="text-[#aaa9a3] hover:text-white"><ExternalLink className="h-3.5 w-3.5" /></a></div>
-        {uf !== 'EX' && !(office === 3 && uf === 'BR') && (showStartingPanel ? <ElectionStartingPanel candidates={lineupCandidates} officeName={officeName} scope={stateName} round={round} unavailable={dashboardUnavailable && lineupCandidates.length === 0} /> : <ElectionRaceDashboard data={dashboardData} title={title} loading={dashboardLoading} unavailable={dashboardUnavailable} refreshing={results.isFetching || map.isFetching} onRefresh={() => uf === 'BR' && office !== 1 && office !== 3 ? map.refetch() : results.refetch()} />)}
-        {uf !== 'EX' && !(uf === 'BR' && office === 3) && <ElectionHistoryPanel points={historyPoints} title={historyTitle} />}
+        {uf === 'EX' && exteriorRacePanel}
+        {uf !== 'EX' && !(office === 3 && uf === 'BR') && !stateOverview && (uf === 'BR' || municipalityName || municipalityId ? mainRacePanel : null)}
+        {stateOverview && <StateElectionOverview uf={uf} stateName={stateName} president={statePresident.data} governor={stateGovernor.data} senate={stateSenate.data} />}
+        {uf !== 'EX' && office !== 5 && office !== 6 && !(uf === 'BR' && office === 3) && <ElectionHistoryPanel points={historyPoints} title={historyTitle} />}
       </div>
       <div className="pointer-events-auto absolute right-4 top-[70px] z-20 hidden max-h-[calc(100dvh-86px)] w-[285px] flex-col gap-3 overflow-y-auto [scrollbar-width:thin] lg:flex">
         {uf === 'BR' && office === 3 && round === 2 && <GovernorRunoffStatesPanel selectedUF={uf} onSelect={nextUF => changeSelection(nextUF)} />}
-        {uf === 'BR' && <RegionPanel snapshot={map.data} title={officeSingular.toLowerCase()} mode={office === 1 ? 'leaders' : 'coverage'} />}
+        {uf === 'BR' && (office === 5 || office === 6) && <NationalCargoDetailsPanel snapshot={map.data} office={office} />}
+        {uf === 'BR' && office !== 5 && office !== 6 && <RegionPanel snapshot={map.data} title={officeSingular.toLowerCase()} mode={office === 1 ? 'leaders' : 'coverage'} />}
         {uf === 'EX' && <ExteriorSummaryPanel snapshot={map.data} />}
         {uf === 'BR' && <LatestUpdatesPanel snapshot={map.data} uf={uf} />}
-        {uf !== 'BR' && uf !== 'EX' && <LocalAreaPanel stateName={stateName} uf={uf} municipalityName={municipalityName} towns={towns.data?.data.length || 0} data={results.data} />}
+        {uf !== 'BR' && uf !== 'EX' && !stateOverview && <LocalAreaPanel stateName={stateName} uf={uf} municipalityName={municipalityName} towns={towns.data?.data.length || 0} data={results.data} />}
         {uf === 'BR' && <MapDetailsPanel snapshot={map.data} />}
       </div>
     </div>
