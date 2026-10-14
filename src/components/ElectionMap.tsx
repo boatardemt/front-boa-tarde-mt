@@ -202,6 +202,15 @@ export default function ElectionMap({
   // Keep the full country visible when zooming into a state. The selected UF
   // receives official colors while neighboring areas remain as map context.
   const features = useMemo(() => geometry.data?.features || [], [geometry.data]);
+  const stateFeatures = useMemo(() => {
+    const grouped = new Map<string, string[]>();
+    for (const feature of features) {
+      const paths = grouped.get(feature.uf) || [];
+      paths.push(feature.d);
+      grouped.set(feature.uf, paths);
+    }
+    return [...grouped].map(([code, paths]) => ({ code, d: paths.join(' ') }));
+  }, [features]);
   const expectedMunicipalities = features.filter(feature => !hasStateFilter || allowedStates.has(feature.uf)).length;
   const townCodes = useMemo(() => new Map(towns.map(town => [normalize(town.name), town.code])), [towns]);
   const areaByName = useMemo(() => new Map((result?.areas || []).map(area => [normalize(area.name), area])), [result?.areas]);
@@ -340,7 +349,11 @@ export default function ElectionMap({
       if (uf === 'BR') {
         const centers = Object.fromEntries([...boundsByUF].map(([code, box]) => [code, { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 }]));
         setStateCenters(centers);
-        const baseline = `-130 -50 ${geometry.data!.width + 260} ${geometry.data!.height + 100}`;
+        // Desktop reserves a rail for the small-state callouts. On mobile and
+        // touch devices that rail has no room, so fit the country itself.
+        const baseline = canZoom
+          ? `-130 -50 ${geometry.data!.width + 260} ${geometry.data!.height + 100}`
+          : `0 0 ${geometry.data!.width} ${geometry.data!.height}`;
         setBaseViewBox(baseline);
         if (!initializedViewBox.current) { initializedViewBox.current = true; viewBoxRef.current = baseline; setViewBox(baseline); }
         else animateViewBoxTo(baseline);
@@ -362,7 +375,7 @@ export default function ElectionMap({
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [uf, geometry.data, features, selectedMunicipality, selectedMunicipalityId, townCodes]);
+  }, [uf, geometry.data, features, selectedMunicipality, selectedMunicipalityId, townCodes, canZoom]);
 
   const handleWheel = (event: WheelEvent<HTMLDivElement>) => {
     if (!canZoom) return;
@@ -396,7 +409,7 @@ export default function ElectionMap({
   };
 
   const mobileMapOffset = uf === 'BR' ? 'mt-3' : 'mt-[136px]';
-  return <section aria-labelledby="map-title" className={`pointer-events-none relative ${exterior ? 'mt-[136px] h-[min(56dvh,440px)] min-h-[340px]' : `${mobileMapOffset} h-[min(54dvh,520px)] min-h-[330px]`} w-full shrink-0 overflow-hidden bg-[#10100f] lg:absolute lg:inset-x-0 lg:bottom-0 lg:top-[56px] lg:mt-0 lg:h-auto lg:min-h-0`}>
+  return <section aria-labelledby="map-title" className={`pointer-events-none relative ${exterior ? 'mt-[136px] h-[min(56dvh,440px)] min-h-[340px]' : `${mobileMapOffset} h-[min(60dvh,560px)] min-h-[360px]`} w-full shrink-0 overflow-hidden bg-[#10100f] lg:absolute lg:inset-x-0 lg:bottom-0 lg:top-[56px] lg:mt-0 lg:h-auto lg:min-h-0`}>
     {exterior ? <div className="pointer-events-auto absolute inset-0 flex flex-col items-center justify-start gap-1 overflow-hidden px-3 pt-3 lg:block lg:p-0">
       <svg viewBox="0 0 360 180" role="img" aria-label="Mapa-múndi das localidades de votação no Exterior" className="world-map-arrive h-[52%] min-h-0 w-full flex-none opacity-90 lg:absolute lg:inset-0 lg:h-full lg:p-12">
         <g stroke="#0d0d0c" strokeWidth="0.32" strokeLinejoin="round" fillRule="evenodd">
@@ -442,11 +455,16 @@ export default function ElectionMap({
         {mode === 'candidate' && <p role="status" className="basis-full px-2 pb-1 text-[10px] leading-relaxed text-[#aaa9a3]">{candidateOptions.length ? `A cor mostra a votação de ${activeCandidate?.name || 'cada candidato'} nas áreas do mapa.` : 'A lista de candidatos aparece quando o TSE disponibilizar os resultados para este recorte.'}</p>}
       </div>
 
-    <div onWheel={handleWheel} onClick={returnToBrazilOnBackground} className="pointer-events-auto absolute inset-x-0 bottom-0 top-12 z-0 overflow-hidden bg-[#10100f] lg:top-0">
+    <div onWheel={handleWheel} onClick={returnToBrazilOnBackground} className="pointer-events-auto absolute inset-x-0 bottom-10 top-12 z-0 overflow-hidden bg-[#10100f] lg:bottom-0 lg:top-0">
       {geometry.isLoading && <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#171715]/80 text-sm text-[#c4c3bd]"><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Carregando mapa…</div>}
       {geometry.isError && <div role="alert" className="p-6 text-sm text-[#c4c3bd]">Mapa indisponível. Use os seletores de estado e município para acompanhar os resultados.</div>}
       {geometry.data && <svg ref={svgRef} viewBox={viewBox} role="img" aria-label={uf === 'BR' ? 'Mapa do Brasil dividido por municípios e identificado por estado.' : `Mapa dos municípios de ${stateNames.get(uf) || uf}. Selecione um município.`} className="mx-auto block h-full w-full">
-        {features.map(feature => {
+        {uf === 'BR' && !canZoom ? stateFeatures.map(state => {
+          const area = areaByUF.get(state.code);
+          const filteredOut = hasStateFilter && !allowedStates.has(state.code);
+          const leader = area?.candidates[0];
+          return <path key={state.code} d={state.d} data-map-uf={state.code} fill={filteredOut ? '#151514' : colorFor(area)} stroke="none" aria-label={`${stateNames.get(state.code) || state.code}${leader ? ` · lidera ${leader.name}, ${percent.format(leader.percentage)}%` : ' · aguardando resultados'}`} onClick={() => !filteredOut && onSelectUF(state.code)} pointerEvents={filteredOut ? 'none' : undefined} className={`${filteredOut ? 'cursor-default' : 'cursor-pointer hover:brightness-125'} outline-none transition-[filter] duration-200 motion-reduce:transition-none focus:outline-none focus-visible:stroke-white focus-visible:stroke-[3px]`}><title>{`${stateNames.get(state.code) || state.code}${leader ? ` · ${leader.name}, ${percent.format(leader.percentage)}%` : ' · aguardando resultado oficial'}`}</title></path>;
+        }) : features.map(feature => {
           // The geometry's feature id is the IBGE municipality code. Prefer it
           // over the name lookup so map clicks work while the town list loads
           // and for municipalities with duplicate names.
@@ -485,7 +503,7 @@ export default function ElectionMap({
           const area = areaByUF.get(code);
           const value = mode === 'counted' ? area?.percentageCounted : mode === 'candidate' ? area?.candidates.find(candidate => (candidate.id || candidate.number) === activeCandidateKey)?.percentage : area?.candidates[0]?.percentage;
           const label = stateNames.get(code) || code;
-          const portraits = stateMarkerCandidates(area, office, round).filter(candidate => candidate.photoUrl).slice(0, 2);
+          const portraits = office === 1 ? [] : stateMarkerCandidates(area, office, round).filter(candidate => candidate.photoUrl).slice(0, 2);
           return <g key={code} className="hidden lg:block" aria-hidden="true" pointerEvents="none"><path d={`M${callout.anchorX} ${callout.anchorY} L1038 ${callout.y} L1052 ${callout.y}`} fill="none" stroke="#8a8881" strokeWidth="1.25" vectorEffect="non-scaling-stroke" /><rect x="1054" y={callout.y - 15} width={typeof value === 'number' ? 100 : 44} height="30" rx="5" fill={area?.candidates[0] ? colorFor(area) : '#2c2b28'} stroke="#ffffff22" strokeWidth="1" /><text x="1060" y={callout.y + 5} fill="#fff" fontSize="12" fontWeight="700">{code}</text>{portraits.map((candidate, index) => { const size = portraits.length > 1 ? 15 : 18; const x = 1082 + index * 16; const y = callout.y - size / 2; const clipId = `callout-portrait-${code}-${index}`; return <g key={candidate.id || candidate.number}><defs><clipPath id={clipId}><circle cx={x + size / 2} cy={callout.y} r={size / 2} /></clipPath></defs><circle cx={x + size / 2} cy={callout.y} r={size / 2 + 1} fill={electionCandidateColor(candidate)} /><image href={candidate.photoUrl} x={x} y={y} width={size} height={size} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clipId})`} /></g>; })}{typeof value === 'number' && <text x="1150" y={callout.y + 5} textAnchor="end" fill="#fff" fontSize="13" fontWeight="700">{Math.round(value)}%</text>}<title>{label}{portraits.length ? ` · ${portraits.map(candidate => candidate.name).join(' e ')}` : ''}{typeof value === 'number' ? ` · ${percent.format(value)}%` : ''}</title></g>;
         })}
       </svg>}
@@ -497,13 +515,13 @@ export default function ElectionMap({
         <button type="button" onClick={() => setViewBox(baseViewBox)} aria-label="Restaurar enquadramento do mapa" title="Restaurar enquadramento" className="p-2.5 text-[#d5c7ff] transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[#b696ff]"><RotateCcw className="h-3.5 w-3.5" /></button>
       </div>}
     </div>
-    {uf === 'BR' && !canZoom && <div className="pointer-events-auto absolute bottom-8 right-2 top-14 z-20 flex w-12 flex-col justify-center gap-1.5" aria-label="Estados com identificação lateral">
+    {uf === 'BR' && !canZoom && <div className="pointer-events-auto absolute inset-x-2 bottom-1 z-20 flex max-w-full gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:bottom-8 lg:left-auto lg:right-2 lg:top-14 lg:w-12 lg:flex-col lg:justify-center lg:gap-1.5 lg:overflow-visible lg:py-0" aria-label="Estados com identificação lateral">
       {Object.keys(SMALL_STATE_CALLOUTS).filter(code => !hasStateFilter || allowedStates.has(code)).map(code => {
         const area = areaByUF.get(code);
-        const portraits = stateMarkerCandidates(area, office, round).filter(person => person.photoUrl);
+        const portraits = office === 1 ? [] : stateMarkerCandidates(area, office, round).filter(person => person.photoUrl);
         const candidate = mode === 'candidate' ? area?.candidates.find(item => (item.id || item.number) === activeCandidateKey) : area?.candidates[0];
         const value = mode === 'counted' ? area?.percentageCounted : mode === 'candidate' ? candidate?.percentage : area?.candidates[0]?.percentage;
-        return <button key={code} type="button" title={`${stateNames.get(code) || code}${portraits.length ? ` · ${portraits.map(person => person.name).join(' e ')}` : ''}${typeof value === 'number' ? ` · ${percent.format(value)}%` : ''}`} aria-label={`Abrir ${stateNames.get(code) || code}${typeof value === 'number' ? `, ${percent.format(value)} por cento` : ''}`} onClick={() => onSelectUF(code)} className="flex min-h-6 w-full items-center justify-between gap-0.5 rounded-md border border-white/10 px-1.5 text-[10px] font-extrabold text-white shadow" style={{ backgroundColor: area?.candidates[0] ? colorFor(area) : '#353431' }}><span className="flex items-center gap-0.5">{portraits.slice(0, 2).map((person, index) => <img key={person.id || person.number} src={person.photoUrl} alt="" className="h-3.5 w-3.5 rounded-full border border-white/40 object-cover" />)}{code}</span>{typeof value === 'number' && <span>{Math.round(value)}%</span>}</button>;
+        return <button key={code} type="button" title={`${stateNames.get(code) || code}${portraits.length ? ` · ${portraits.map(person => person.name).join(' e ')}` : ''}${typeof value === 'number' ? ` · ${percent.format(value)}%` : ''}`} aria-label={`Abrir ${stateNames.get(code) || code}${typeof value === 'number' ? `, ${percent.format(value)} por cento` : ''}`} onClick={() => onSelectUF(code)} className="flex min-h-7 w-auto flex-none items-center justify-between gap-1.5 rounded-md border border-white/10 px-2 text-[11px] font-extrabold text-white shadow lg:min-h-6 lg:w-full lg:flex-auto lg:gap-0.5 lg:px-1.5 lg:text-[10px]" style={{ backgroundColor: area?.candidates[0] ? colorFor(area) : '#353431' }}><span className="flex items-center gap-1">{portraits.slice(0, 2).map((person, index) => <img key={person.id || person.number} src={person.photoUrl} alt="" className="h-4 w-4 rounded-full border border-white/40 object-cover lg:h-3.5 lg:w-3.5" />)}{code}</span>{typeof value === 'number' && <span>{Math.round(value)}%</span>}</button>;
       })}
     </div>}
     {canZoom && <p className="pointer-events-none absolute bottom-3 left-1/2 z-10 hidden -translate-x-1/2 rounded-full bg-[#171715]/70 px-3 py-1.5 text-xs text-[#c9c7c0] backdrop-blur lg:block">{mode === 'counted' ? 'Cor mais clara indica mais seções apuradas.' : mode === 'candidate' ? `Cor azul indica votos para ${activeCandidate?.name || 'o candidato selecionado'}.` : 'A cor indica quem lidera em cada área e a intensidade mostra a vantagem.'} · Role sobre o mapa para aproximar</p>}

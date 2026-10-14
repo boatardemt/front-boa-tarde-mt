@@ -72,7 +72,7 @@ function LocalAreaPanel({ stateName, uf, municipalityName, towns, data }: { stat
   </section>;
 }
 
-function StateElectionOverview({ uf, stateName, president, governor, senate }: { uf: string; stateName: string; president?: ElectionResult; governor?: ElectionResult; senate?: ElectionResult }) {
+function StateElectionOverview({ uf, stateName, round, president, governor, senate }: { uf: string; stateName: string; round: number; president?: ElectionResult; governor?: ElectionResult; senate?: ElectionResult }) {
   const race = (title: string, data: ElectionResult | undefined, limit: number, electedOnly = false, showElectedStatus = true) => {
     const candidates = data?.candidates || [];
     const visible = electedOnly ? candidates.filter(candidate => candidate.elected).slice(0, limit) : candidates.slice(0, limit);
@@ -84,11 +84,11 @@ function StateElectionOverview({ uf, stateName, president, governor, senate }: {
   };
   const senateCandidates = senate?.candidates || [];
   const senateWinners = senateCandidates.filter(candidate => candidate.elected);
-  return <section className="rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5 shadow-xl backdrop-blur-xl" aria-label={`Resumo eleitoral de ${stateName}`}>
+  return <section className="flex min-h-0 flex-col rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5 shadow-xl backdrop-blur-xl lg:h-full lg:flex-1 lg:overflow-y-auto lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden" aria-label={`Resumo eleitoral de ${stateName}`}>
     <div className="mb-3 flex items-center gap-2.5"><StateMark code={uf} /><div className="min-w-0"><h2 className="truncate text-sm font-semibold text-white">{stateName}</h2><p className="text-[10px] text-[#aaa9a3]">Resultados oficiais · TSE</p></div></div>
     {race(`Presidente em ${stateName}`, president, 3, false, false)}
     {race('Governador', governor, 2, false, governor?.round !== 2 || governor.state === 'finished')}
-    {race(`Senado · ${senateWinners.length ? 'Eleitos' : 'duas vagas'}`, senate, 2, senateWinners.length > 0)}
+    {round === 1 && race(`Senado · ${senateWinners.length ? 'Eleitos' : 'duas vagas'}`, senate, 2, senateWinners.length > 0)}
   </section>;
 }
 
@@ -138,7 +138,7 @@ function ParliamentSummaryPanel({ snapshot, office, loading }: { snapshot?: Elec
     return seat;
   }));
   const squareSize = office === 5 ? 7 : 3.6;
-  return <section className="rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5 shadow-xl backdrop-blur-xl" aria-label={office === 5 ? 'Composição do Senado' : 'Composição da Câmara dos Deputados'}>
+  return <section className="rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5 shadow-xl backdrop-blur-xl lg:flex lg:h-full lg:min-h-0 lg:flex-1 lg:flex-col" aria-label={office === 5 ? 'Composição do Senado' : 'Composição da Câmara dos Deputados'}>
     <header className="mb-2 flex items-baseline justify-between gap-2"><div><h2 className="text-sm font-semibold text-white">{office === 5 ? 'Senado' : 'Câmara dos Deputados'}</h2><p className="mt-0.5 text-[10px] text-[#aaa9a3]">{office === 5 ? 'Duas vagas por estado' : 'Deputados federais'}</p></div><span className="shrink-0 text-[10px] tabular-nums text-[#c4c2bb]">{totalSeats} vagas</span></header>
     <div className="flex items-center justify-between text-[10px] text-[#bdbbb4]"><span>Eleitos</span><strong className="text-sm tabular-nums text-white">{number.format(summary.elected.length)} <span className="text-[10px] font-normal text-[#aaa9a3]">de {totalSeats}</span></strong></div>
     <svg viewBox="0 0 300 164" role="img" aria-label={`${summary.elected.length} de ${totalSeats} vagas preenchidas; composição por partido`} className="mt-1 h-[148px] w-full overflow-visible">
@@ -165,7 +165,7 @@ function ParliamentSummaryPanel({ snapshot, office, loading }: { snapshot?: Elec
 function NationalCargoDetailsPanel({ snapshot, office }: { snapshot?: ElectionMapSnapshot; office: 5 | 6 }) {
   const summary = useMemo(() => nationalSeatSummary(snapshot), [snapshot]);
   const stateCards = summary.areas.map(area => ({ area, elected: area.candidates.filter(candidate => candidate.elected).sort((a, b) => b.votes - a.votes) }));
-  if (office === 5) return <section className="rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5" aria-label="Senadores eleitos por estado">
+  if (office === 5) return <section className="rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5 lg:flex lg:h-full lg:min-h-0 lg:flex-1 lg:flex-col" aria-label="Senadores eleitos por estado">
     <div className="mb-2 flex items-baseline justify-between gap-2"><h2 className="text-sm font-semibold text-white">Senado por estado</h2><span className="text-[10px] text-[#aaa9a3]">{summary.elected.length} eleitos</span></div>
     <div className="max-h-[calc(100dvh-170px)] space-y-1 overflow-y-auto pr-1 [scrollbar-width:thin]">{stateCards.map(({ area, elected }) => <div key={area.uf} className="border-b border-white/[.07] py-2 last:border-0">
       <div className="mb-1.5 flex items-center gap-2"><StateMark code={area.uf} /><span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-white">{area.name}</span><span className="text-[9px] text-[#aaa9a3]">{elected.length}/2 vagas</span></div>
@@ -173,11 +173,46 @@ function NationalCargoDetailsPanel({ snapshot, office }: { snapshot?: ElectionMa
     </div>)}</div>
     {!stateCards.length && <p role="status" className="mt-2 text-[10px] text-[#aaa9a3]">Aguardando os resultados oficiais do Senado.</p>}
   </section>;
-  return <section className="rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5" aria-label="Bancada eleita por partido">
+  return <section className="rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5 lg:flex lg:h-full lg:min-h-0 lg:flex-1 lg:flex-col" aria-label="Bancada eleita por partido">
     <div className="mb-2 flex items-baseline justify-between gap-2"><h2 className="text-sm font-semibold text-white">Bancadas eleitas</h2><span className="text-[10px] text-[#aaa9a3]">{summary.elected.length}/513 vagas</span></div>
     <div className="space-y-2">{summary.parties.map(party => <div key={party.party}><div className="mb-1 flex items-center justify-between text-[10px]"><span className="flex items-center gap-1.5 font-medium text-[#e1dfd9]"><span className="h-2 w-2 rounded-[2px]" style={{ background: party.color }} />{party.party}</span><strong className="tabular-nums text-white">{party.seats}</strong></div><div className="h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full" style={{ width: `${Math.min(100, party.seats / 513 * 100)}%`, background: party.color }} /></div></div>)}</div>
     {!summary.parties.length && <p role="status" className="text-[10px] text-[#aaa9a3]">Aguardando a divulgação dos eleitos.</p>}
     {snapshot?.state === 'loading' && <p className="mt-2 text-[10px] text-[#aaa9a3]">Apuração em andamento · {snapshot.completed} de {snapshot.total} estados</p>}
+  </section>;
+}
+
+function NationalGovernorsPanel({ snapshot, round }: { snapshot?: ElectionMapSnapshot; round: number }) {
+  const areas = (snapshot?.areas || []).filter(area => area.available && area.uf !== 'BR' && (round !== 2 || GOVERNOR_RUNOFF_UFS.includes(area.uf as typeof GOVERNOR_RUNOFF_UFS[number]))).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  return <section className="flex min-h-0 flex-col rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5 lg:h-full lg:flex-1" aria-label="Governadores por estado">
+    <div className="mb-2 flex items-baseline justify-between gap-2"><div><h2 className="text-sm font-semibold text-white">Governadores</h2><p className="text-[10px] text-[#aaa9a3]">{round === 2 ? 'Estados no 2º turno' : 'Resultados por estado'}</p></div><span className="text-[10px] text-[#aaa9a3]">{areas.length} estados</span></div>
+    <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{areas.map(area => {
+      const candidates = area.candidates.slice().sort((a, b) => b.votes - a.votes).slice(0, round === 2 ? 2 : 1);
+      const confirmedWinner = area.state === 'finished' ? candidates.find(candidate => candidate.elected) : undefined;
+      return <div key={area.uf} className="border-b border-white/[.07] py-2 last:border-0">
+        <div className="mb-1 flex items-center gap-2"><StateMark code={area.uf} /><span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-white">{area.name}</span><span className="text-[9px] text-[#aaa9a3]">{percent.format(area.percentageCounted)}%</span></div>
+        {candidates.map(candidate => <div key={candidate.id || candidate.number} className="flex items-center gap-2 py-1"><ElectionCandidatePhoto candidate={candidate} className="h-7 w-7" accentColor={electionCandidateColor(candidate)} /><div className="min-w-0 flex-1"><p className="truncate text-[10px] font-semibold text-white">{candidate.name}</p><p className="text-[9px]" style={{ color: electionCandidateColor(candidate) }}>{candidate.party} {candidate.number}{candidate === confirmedWinner ? ' · Eleito' : ''}</p></div><span className="shrink-0 text-[10px] font-semibold tabular-nums text-white">{percent.format(candidate.percentage)}%</span></div>)}
+        {!candidates.length && <p className="text-[10px] text-[#aaa9a3]">Aguardando resultado oficial.</p>}
+      </div>;
+    })}</div>
+    {!areas.length && <p role="status" className="text-[10px] text-[#aaa9a3]">{snapshot?.state === 'loading' ? 'Carregando resultados por estado…' : 'Aguardando resultados oficiais para governador.'}</p>}
+  </section>;
+}
+
+function StateCargoResultsPanel({ stateName, uf, office, round, data }: { stateName: string; uf: string; office: number; round: number; data?: ElectionResult }) {
+  const candidates = data?.candidates || [];
+  const elected = candidates.filter(candidate => candidate.elected).sort((a, b) => b.votes - a.votes);
+  const isRunoff = office === 3 && round === 2 && data?.state !== 'finished';
+  const visible = office === 6 && elected.length ? elected : candidates.slice(0, office === 5 ? 2 : office === 3 ? 2 : 8);
+  const title = office === 5 ? `Senado · ${stateName}` : office === 6 ? `Deputados · ${stateName}` : office === 3 ? `Governador · ${stateName}` : `Presidente · ${stateName}`;
+  const description = office === 5 ? 'Duas vagas no Senado' : office === 6 ? 'Deputados federais eleitos' : office === 3 && isRunoff ? 'Candidatos no 2º turno' : office === 3 ? 'Disputa para governador' : 'Apuração presidencial no estado';
+  return <section className="flex min-h-0 flex-col rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5 shadow-xl backdrop-blur-xl lg:h-full lg:flex-1" aria-label={title}>
+    <header className="mb-2 flex items-center gap-2"><StateMark code={uf} /><div className="min-w-0 flex-1"><h2 className="truncate text-sm font-semibold text-white">{title}</h2><p className="text-[10px] text-[#aaa9a3]">{description} · {data ? `${percent.format(data.percentageCounted)}% apurado` : 'aguardando dados'}</p></div><span className="text-[9px] text-[#aaa9a3]">{data ? `${number.format(data.sectionsCounted)} / ${number.format(data.sectionsTotal)}` : ''}</span></header>
+    <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{visible.map((candidate, index) => {
+      const showElected = candidate.elected && data?.state === 'finished' && !isRunoff;
+      return <div key={candidate.id || candidate.number} className="flex items-center gap-2 border-b border-white/[.07] py-2 last:border-0"><span className="w-4 shrink-0 text-right text-[9px] tabular-nums text-[#aaa9a3]">{index + 1}</span><ElectionCandidatePhoto candidate={candidate} className="h-8 w-8" accentColor={electionCandidateColor(candidate)} /><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-white">{candidate.name}</p><p className="text-[9px]" style={{ color: electionCandidateColor(candidate) }}>{candidate.party} {candidate.number}{showElected ? ' · Eleito' : ''}</p></div><div className="shrink-0 text-right"><p className="text-[11px] font-semibold tabular-nums text-white">{percent.format(candidate.percentage)}%</p><p className="text-[9px] tabular-nums text-[#aaa9a3]">{number.format(candidate.votes)} votos</p></div></div>;
+    })}</div>
+    {!visible.length && <p role="status" className="flex-1 py-4 text-xs leading-relaxed text-[#aaa9a3]">{data?.message || 'Aguardando os resultados oficiais deste cargo.'}</p>}
+    {office === 6 && elected.length > 0 && <p className="mt-2 border-t border-white/10 pt-2 text-[10px] text-[#aaa9a3]">{elected.length} deputados eleitos em {stateName}</p>}
   </section>;
 }
 
@@ -463,9 +498,9 @@ export default function SecondRoundPage() {
   const title = `${officeSingular} · ${municipalityName || stateName}`;
   const aggregateResults = useMemo(() => uf === 'BR' && office !== 1 ? aggregateStateResults(map.data) : undefined, [uf, office, map.data]);
   const exteriorResults = useMemo(() => uf === 'EX' && office === 1 ? aggregateStateResults(map.data) : undefined, [uf, office, map.data]);
-  const dashboardData = uf === 'BR' && office !== 1 && office !== 3 ? aggregateResults : results.data;
-  const dashboardLoading = uf === 'BR' && office !== 1 && office !== 3 ? map.isLoading || (map.data?.state === 'loading' && !aggregateResults) : results.isLoading;
-  const dashboardUnavailable = uf === 'BR' && office !== 1 && office !== 3 ? map.isError || map.data?.state === 'unavailable' : results.isError;
+  const dashboardData = uf === 'BR' && office !== 1 ? aggregateResults : results.data;
+  const dashboardLoading = uf === 'BR' && office !== 1 ? map.isLoading || (map.data?.state === 'loading' && !aggregateResults) : results.isLoading;
+  const dashboardUnavailable = uf === 'BR' && office !== 1 ? map.isError || map.data?.state === 'unavailable' : results.isError;
   const firstRoundFinalists = useMemo(() => {
     const firstRound = firstRoundFinalistsQuery.data;
     if (!firstRound?.candidates.length) return [];
@@ -492,13 +527,14 @@ export default function SecondRoundPage() {
   }, [uf, office, round, firstRoundFinalists, results.data?.candidates, map.data?.areas]);
   const hasCountedVotes = Boolean(dashboardData?.percentageCounted || dashboardData?.candidates.some(candidate => candidate.votes > 0));
   const showStartingPanel = uf !== 'EX' && !(uf === 'BR' && office === 3) && !hasCountedVotes;
-  const historyData = uf === 'EX' || (uf === 'BR' && office === 3) ? undefined : uf === 'BR' && office !== 1 ? aggregateResults : dashboardData;
+  const historyData = uf === 'EX' ? undefined : uf === 'BR' && office !== 1 ? aggregateResults : dashboardData;
   const historyTitle = `${officeSingular} · ${stateName}`;
   const historyKey = `${uf}:${office}:${round}`;
   const activeAreas = (map.data?.areas || []).filter(area => area.available).length;
   const nationalPresident = uf === 'BR' && office === 1;
   const stateOverview = uf !== 'BR' && uf !== 'EX' && !municipality && !municipalityId;
-  const refreshMainRace = () => uf === 'BR' && office !== 1 && office !== 3 ? map.refetch() : results.refetch();
+  const stateCargoData = office === 5 ? stateSenate.data : office === 3 ? stateGovernor.data : office === 1 ? statePresident.data : results.data;
+  const refreshMainRace = () => uf === 'BR' && office !== 1 ? map.refetch() : results.refetch();
   const exteriorRacePanel = <PresidentialComparisonPanel data={exteriorResults} title="Presidente · Exterior" loading={map.isLoading || map.data?.state === 'loading'} unavailable={map.isError || map.data?.state === 'unavailable'} refreshing={map.isFetching} onRefresh={() => map.refetch()} />;
   const mainRacePanel = showStartingPanel
     ? uf === 'BR' && (office === 5 || office === 6)
@@ -596,29 +632,33 @@ export default function SecondRoundPage() {
     <div className="mx-3 mb-8 mt-4 space-y-3 lg:hidden">
       {uf === 'EX' && exteriorRacePanel}
       {uf === 'BR' && (office === 5 || office === 6) && <NationalCargoDetailsPanel snapshot={map.data} office={office} />}
+      {uf === 'BR' && office === 3 && <NationalGovernorsPanel snapshot={map.data} round={round} />}
       {uf === 'BR' && office !== 5 && office !== 6 && <RegionPanel snapshot={map.data} title={officeSingular.toLowerCase()} mode={office === 1 ? 'leaders' : 'coverage'} />}
       {uf === 'EX' && <ExteriorSummaryPanel snapshot={map.data} />}
       {uf === 'BR' && <LatestUpdatesPanel snapshot={map.data} uf={uf} />}
-      {stateOverview && <StateElectionOverview uf={uf} stateName={stateName} president={statePresident.data} governor={stateGovernor.data} senate={stateSenate.data} />}
+      {stateOverview && <StateElectionOverview uf={uf} stateName={stateName} round={round} president={statePresident.data} governor={stateGovernor.data} senate={stateSenate.data} />}
+      {stateOverview && <StateCargoResultsPanel stateName={stateName} uf={uf} office={office} round={round} data={stateCargoData} />}
       {uf !== 'BR' && uf !== 'EX' && !stateOverview && <LocalAreaPanel stateName={stateName} uf={uf} municipalityName={municipalityName} towns={towns.data?.data.length || 0} data={results.data} />}
       {uf !== 'BR' && uf !== 'EX' && office !== 5 && office !== 6 && <ElectionHistoryPanel points={historyPoints} title={historyTitle} />}
       {uf === 'BR' && <MapDetailsPanel snapshot={map.data} />}
     </div>
 
     <div className="pointer-events-none absolute inset-0 z-10">
-      <div className="pointer-events-auto absolute left-4 top-[70px] z-20 hidden max-h-[calc(100dvh-86px)] w-[290px] flex-col gap-3 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex">
+      <div className="pointer-events-auto absolute left-4 top-[70px] z-20 hidden h-[calc(100dvh-86px)] max-h-[calc(100dvh-86px)] w-[290px] flex-col gap-3 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex">
         <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#171715]/90 px-3 py-2 shadow-xl backdrop-blur-xl"><span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-[#d0cfc9]"><Flag className="h-3.5 w-3.5 text-[#b696ff]" />{round}º turno · {title}</span><a href="https://resultados.tse.jus.br/oficial/app/index.html" target="_blank" rel="noopener noreferrer" aria-label="Fonte oficial TSE" className="text-[#aaa9a3] hover:text-white"><ExternalLink className="h-3.5 w-3.5" /></a></div>
         {uf === 'EX' && exteriorRacePanel}
         {uf !== 'EX' && !(office === 3 && uf === 'BR') && !stateOverview && (uf === 'BR' || municipalityName || municipalityId ? mainRacePanel : null)}
-        {stateOverview && <StateElectionOverview uf={uf} stateName={stateName} president={statePresident.data} governor={stateGovernor.data} senate={stateSenate.data} />}
+        {stateOverview && <StateElectionOverview uf={uf} stateName={stateName} round={round} president={statePresident.data} governor={stateGovernor.data} senate={stateSenate.data} />}
         {uf !== 'EX' && office !== 5 && office !== 6 && !(uf === 'BR' && office === 3) && !stateOverview && <ElectionHistoryPanel points={historyPoints} title={historyTitle} />}
       </div>
-      <div className="pointer-events-auto absolute right-4 top-[70px] z-20 hidden max-h-[calc(100dvh-86px)] w-[285px] flex-col gap-3 overflow-y-auto [scrollbar-width:thin] lg:flex">
+      <div className="pointer-events-auto absolute right-4 top-[70px] z-20 hidden h-[calc(100dvh-86px)] max-h-[calc(100dvh-86px)] w-[285px] flex-col gap-3 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex">
         {uf === 'BR' && office === 3 && round === 2 && <GovernorRunoffStatesPanel selectedUF={uf} onSelect={nextUF => changeSelection(nextUF)} />}
         {uf === 'BR' && (office === 5 || office === 6) && <NationalCargoDetailsPanel snapshot={map.data} office={office} />}
-        {uf === 'BR' && office !== 5 && office !== 6 && <RegionPanel snapshot={map.data} title={officeSingular.toLowerCase()} mode={office === 1 ? 'leaders' : 'coverage'} />}
+        {uf === 'BR' && office === 3 && <NationalGovernorsPanel snapshot={map.data} round={round} />}
+        {uf === 'BR' && office === 1 && <RegionPanel snapshot={map.data} title={officeSingular.toLowerCase()} mode="leaders" />}
         {uf === 'EX' && <ExteriorSummaryPanel snapshot={map.data} />}
         {uf === 'BR' && <LatestUpdatesPanel snapshot={map.data} uf={uf} />}
+        {stateOverview && <StateCargoResultsPanel stateName={stateName} uf={uf} office={office} round={round} data={stateCargoData} />}
         {uf !== 'BR' && uf !== 'EX' && !stateOverview && <LocalAreaPanel stateName={stateName} uf={uf} municipalityName={municipalityName} towns={towns.data?.data.length || 0} data={results.data} />}
         {uf === 'BR' && <MapDetailsPanel snapshot={map.data} />}
       </div>
