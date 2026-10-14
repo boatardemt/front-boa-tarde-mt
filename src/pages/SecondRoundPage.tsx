@@ -87,7 +87,7 @@ function StateElectionOverview({ uf, stateName, president, governor, senate }: {
   return <section className="rounded-2xl border border-white/10 bg-[#171715]/95 p-3.5 shadow-xl backdrop-blur-xl" aria-label={`Resumo eleitoral de ${stateName}`}>
     <div className="mb-3 flex items-center gap-2.5"><StateMark code={uf} /><div className="min-w-0"><h2 className="truncate text-sm font-semibold text-white">{stateName}</h2><p className="text-[10px] text-[#aaa9a3]">Resultados oficiais · TSE</p></div></div>
     {race(`Presidente em ${stateName}`, president, 3, false, false)}
-    {race('Governador', governor, 2)}
+    {race('Governador', governor, 2, false, governor?.round !== 2 || governor.state === 'finished')}
     {race(`Senado · ${senateWinners.length ? 'Eleitos' : 'duas vagas'}`, senate, 2, senateWinners.length > 0)}
   </section>;
 }
