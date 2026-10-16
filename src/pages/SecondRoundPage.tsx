@@ -10,7 +10,7 @@ import ElectionRaceDashboard from '../components/ElectionRaceDashboard';
 import ElectionCandidatePhoto from '../components/ElectionCandidatePhoto';
 import ElectionHeader from '../components/ElectionHeader';
 import { ElectionResult, ELECTION_STATES, electionCandidateColor } from '../lib/elections';
-import { ElectionMapSnapshot, ElectionMapArea, ExteriorPlace, fetchElectionMap, fetchElectionMunicipalities, fetchElectionResults, fetchExteriorPlaces, pingElectionPresence } from '../services/electionService';
+import { ElectionMapSnapshot, ElectionMapArea, ElectionZoneResult, ExteriorPlace, fetchElectionMap, fetchElectionMunicipalities, fetchElectionResults, fetchElectionZones, fetchExteriorPlaces, pingElectionPresence } from '../services/electionService';
 
 const number = new Intl.NumberFormat('pt-BR');
 const percent = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
@@ -58,7 +58,24 @@ function GovernorRunoffStatesPanel({ selectedUF, onSelect }: { selectedUF: strin
   </section>;
 }
 
-function LocalAreaPanel({ stateName, uf, municipalityName, towns, data }: { stateName: string; uf: string; municipalityName?: string; towns: number; data?: ElectionResult }) {
+function ElectionZonesPanel({ zones, isLoading, unavailable }: { zones?: ElectionZoneResult[]; isLoading: boolean; unavailable: boolean }) {
+  return <section className="mt-3 border-t border-white/10 pt-2.5" aria-label="Resultados oficiais por zona eleitoral">
+    <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-[11px] font-semibold text-[#d8d6cf]">Votação por zona</h3><span className="text-[10px] text-[#aaa9a3]">{zones?.length ? `${zones.length} ${zones.length === 1 ? 'zona' : 'zonas'}` : 'TSE'}</span></div>
+    {isLoading && !zones?.length ? <div className="space-y-2" aria-busy="true" aria-label="Carregando resultados das zonas">{[0, 1].map(item => <div key={item} className="h-20 animate-pulse rounded-lg border border-white/[.07] bg-white/[.03]" />)}</div>
+      : unavailable && !zones?.length ? <p className="text-[11px] leading-relaxed text-[#aaa9a3]">Não foi possível consultar as zonas agora. Tentaremos novamente.</p>
+        : !zones?.length ? <p className="text-[11px] leading-relaxed text-[#aaa9a3]">Aguardando a lista oficial de zonas deste município.</p>
+          : <div className="max-h-[min(44vh,420px)] space-y-2 overflow-y-auto pr-1 [scrollbar-width:thin] [scrollbar-color:#45433f_transparent]">
+            {zones.map(zone => <article key={zone.code} className="rounded-lg border border-white/[.08] bg-black/15 p-2.5">
+              <div className="mb-2 flex items-center justify-between gap-2"><h4 className="text-[11px] font-semibold text-white">Zona {zone.code}</h4><span className="text-[10px] tabular-nums text-[#aaa9a3]">{zone.state === 'live' || zone.state === 'finished' ? `${percent.format(zone.percentageCounted)}% apurado` : zone.state === 'pending' ? 'Aguardando TSE' : 'Indisponível'}</span></div>
+              {zone.candidates.length ? <div className="space-y-1.5">{zone.candidates.slice(0, 3).map(candidate => <div key={candidate.id || candidate.number} className="flex min-w-0 items-center gap-2"><span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: electionCandidateColor(candidate) }} /><span className="min-w-0 flex-1 truncate text-[10px] font-medium text-[#e3e1da]">{candidate.name}</span><span className="shrink-0 text-[10px] font-semibold tabular-nums text-white">{percent.format(candidate.percentage)}%</span><span className="w-16 shrink-0 text-right text-[9px] tabular-nums text-[#aaa9a3]">{number.format(candidate.votes)}</span></div>)}</div>
+                : <p className="text-[10px] leading-relaxed text-[#aaa9a3]">{zone.message || 'Aguardando votos oficiais desta zona.'}</p>}
+              <p className="mt-2 text-[9px] text-[#888780]">{number.format(zone.sectionsCounted)} de {number.format(zone.sectionsTotal)} seções · votos</p>
+            </article>)}
+          </div>}
+  </section>;
+}
+
+function LocalAreaPanel({ stateName, uf, municipalityName, towns, data, zones, zonesLoading, zonesUnavailable }: { stateName: string; uf: string; municipalityName?: string; towns: number; data?: ElectionResult; zones?: ElectionZoneResult[]; zonesLoading: boolean; zonesUnavailable: boolean }) {
   const title = municipalityName || stateName;
   const candidates = data?.candidates?.slice(0, 5) || [];
   const hasResults = candidates.length > 0;
@@ -68,6 +85,7 @@ function LocalAreaPanel({ stateName, uf, municipalityName, towns, data }: { stat
       <div className="mb-2 flex items-center justify-between text-[10px] text-[#aaa9a3]"><span>{municipalityName ? 'Votos por candidato' : 'Resultado estadual por candidato'}</span><span>{data ? `${percent.format(data.percentageCounted)}% apurado` : 'Atualizando'}</span></div>
       {candidates.length ? <div className="space-y-2">{candidates.map(candidate => <div key={candidate.id || candidate.number} className="flex items-center gap-2"><ElectionCandidatePhoto candidate={candidate} className="h-8 w-8" accentColor={electionCandidateColor(candidate)} /><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-white">{candidate.name}</p><p className="text-[10px] text-[#aaa9a3]">{candidate.party || `Candidato ${candidate.number}`}</p></div><div className="shrink-0 text-right"><p className="text-[11px] font-semibold tabular-nums text-white">{number.format(candidate.votes)} votos</p><p className="text-[10px] tabular-nums" style={{ color: electionCandidateColor(candidate) }}>{percent.format(candidate.percentage)}%</p></div></div>)}</div> : <p className="text-xs leading-relaxed text-[#bcbab4]">{data?.message || 'Aguardando os votos oficiais deste município.'}</p>}
       {data && <p className="mt-2 border-t border-white/[.07] pt-2 text-[10px] text-[#aaa9a3]">{number.format(data.sectionsCounted)} de {number.format(data.sectionsTotal)} seções totalizadas</p>}
+      {municipalityName && <ElectionZonesPanel zones={zones} isLoading={zonesLoading} unavailable={zonesUnavailable} />}
     </div> : <p className="mt-2 text-xs leading-relaxed text-[#bcbab4]">Selecione um município no mapa para ver a apuração local.</p>}
   </section>;
 }
@@ -464,6 +482,13 @@ export default function SecondRoundPage() {
     enabled: uf !== 'EX' && (uf !== 'BR' || office === 1) && !(municipalityId && !municipality), staleTime: 0, refetchInterval: 30_000,
     refetchIntervalInBackground: false, refetchOnWindowFocus: true, refetchOnReconnect: true, retry: 1,
   });
+  const zoneResults = useQuery({
+    queryKey: ['election-zones', uf, office, round, municipality],
+    queryFn: ({ signal }) => fetchElectionZones(selection, signal),
+    enabled: Boolean(municipality) && uf !== 'BR' && uf !== 'EX',
+    staleTime: 0, refetchInterval: 30_000, refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true, retry: 1,
+  });
   const stateOverviewEnabled = uf !== 'BR' && uf !== 'EX' && !municipality && !municipalityId;
   const presidentRound = round;
   const governorRound = round === 2 && GOVERNOR_RUNOFF_UFS.includes(uf as typeof GOVERNOR_RUNOFF_UFS[number]) ? 2 : 1;
@@ -649,7 +674,7 @@ export default function SecondRoundPage() {
       {uf === 'BR' && office === 1 && <LatestUpdatesPanel snapshot={map.data} uf={uf} />}
       {stateOverview && <StateElectionOverview uf={uf} stateName={stateName} round={round} president={statePresident.data} governor={stateGovernor.data} senate={stateSenate.data} />}
       {stateOverview && <StateCargoResultsPanel stateName={stateName} uf={uf} office={office} round={round} data={stateCargoData} federalDeputies={results.data} stateDeputies={stateDeputies.data} />}
-      {uf !== 'BR' && uf !== 'EX' && !stateOverview && <LocalAreaPanel stateName={stateName} uf={uf} municipalityName={municipalityName} towns={towns.data?.data.length || 0} data={results.data} />}
+      {uf !== 'BR' && uf !== 'EX' && !stateOverview && <LocalAreaPanel stateName={stateName} uf={uf} municipalityName={municipalityName} towns={towns.data?.data.length || 0} data={results.data} zones={zoneResults.data?.zones} zonesLoading={zoneResults.isLoading} zonesUnavailable={zoneResults.isError || zoneResults.data?.state === 'unavailable'} />}
       {uf !== 'BR' && uf !== 'EX' && office !== 5 && office !== 6 && <ElectionHistoryPanel points={historyPoints} title={historyTitle} />}
       {uf === 'BR' && <MapDetailsPanel snapshot={map.data} />}
     </div>
@@ -670,7 +695,7 @@ export default function SecondRoundPage() {
         {uf === 'EX' && <ExteriorSummaryPanel snapshot={map.data} />}
         {uf === 'BR' && office === 1 && <LatestUpdatesPanel snapshot={map.data} uf={uf} />}
         {stateOverview && <StateCargoResultsPanel stateName={stateName} uf={uf} office={office} round={round} data={stateCargoData} federalDeputies={results.data} stateDeputies={stateDeputies.data} />}
-        {uf !== 'BR' && uf !== 'EX' && !stateOverview && <LocalAreaPanel stateName={stateName} uf={uf} municipalityName={municipalityName} towns={towns.data?.data.length || 0} data={results.data} />}
+        {uf !== 'BR' && uf !== 'EX' && !stateOverview && <LocalAreaPanel stateName={stateName} uf={uf} municipalityName={municipalityName} towns={towns.data?.data.length || 0} data={results.data} zones={zoneResults.data?.zones} zonesLoading={zoneResults.isLoading} zonesUnavailable={zoneResults.isError || zoneResults.data?.state === 'unavailable'} />}
         {uf === 'BR' && <MapDetailsPanel snapshot={map.data} />}
       </div>
     </div>

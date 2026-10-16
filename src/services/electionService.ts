@@ -5,6 +5,8 @@ const API_BASE = rawApiUrl.startsWith('http') ? `${rawApiUrl}/api` : '/api';
 
 export interface ElectionSelection { uf: string; office: number; round: number; municipality: string }
 export interface ElectionMunicipality { code: string; name: string }
+export interface ElectionZoneResult extends ElectionResult { code: string }
+export interface ElectionZonesResponse { state: string; zones: ElectionZoneResult[] }
 export interface ElectionMapArea {
   code: string; name: string; uf: string; available: boolean; state: ElectionResult['state']; updatedAt?: string; stale: boolean;
   sectionsTotal: number; sectionsCounted: number; percentageCounted: number; candidates: ElectionResult['candidates'];
@@ -26,6 +28,10 @@ async function getJSON<T>(path: string, selection: ElectionSelection, signal?: A
 
 export function fetchElectionResults(selection: ElectionSelection, signal?: AbortSignal) {
   return getJSON<ElectionResult>('results', selection, signal);
+}
+
+export function fetchElectionZones(selection: ElectionSelection, signal?: AbortSignal) {
+  return getJSON<ElectionZonesResponse>('zones', selection, signal);
 }
 
 export function fetchElectionMunicipalities(selection: ElectionSelection, signal?: AbortSignal) {
