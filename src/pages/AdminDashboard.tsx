@@ -1015,6 +1015,13 @@ export default function AdminDashboard() {
           toast.error("Erro 403: Você não tem permissão para realizar esta ação.");
         } else if (status === 404) {
           toast.error("Erro 404: Endpoint da API não encontrado.");
+        } else if (status === 409) {
+          const apiMessage = typeof responseData?.error === 'string'
+            ? responseData.error
+            : typeof responseData?.message === 'string'
+              ? responseData.message
+              : 'Já existe uma notícia com esses dados.';
+          toast.error(apiMessage);
         } else if (status === 413) {
           toast.error("Erro 413: Arquivo/Imagem enviada é muito grande.");
         } else if (status >= 500) {
