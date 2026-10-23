@@ -1018,7 +1018,12 @@ export default function AdminDashboard() {
         } else if (status === 413) {
           toast.error("Erro 413: Arquivo/Imagem enviada é muito grande.");
         } else if (status >= 500) {
-          toast.error(`Erro ${status}: Erro interno no servidor da API.`);
+          const apiMessage = typeof responseData?.error === 'string'
+            ? responseData.error
+            : typeof responseData?.message === 'string'
+              ? responseData.message
+              : '';
+          toast.error(apiMessage ? `Erro ${status}: ${apiMessage}` : `Erro ${status}: Erro interno no servidor da API.`);
         } else {
           toast.error(`Erro ${status}: Ocorreu um erro na requisição.`);
         }
