@@ -4,11 +4,32 @@ import { OBSWebSocket } from 'obs-websocket-js';
 import { SCREENS, BROADCAST_PATH, type Screen } from '../../src/lib/electionBroadcast';
 
 export const COLLECTION = 'Boa Tarde MT - Segundo turno';
+export const TRANSITION_SOUND = 'BTMT - Som de transição';
 export const sceneName = (screen: Screen) => `BTMT - ${SCREENS[screen]}`;
 export async function connectOBS(obs: OBSWebSocket) {
   const path = join(process.env.APPDATA || '', 'obs-studio', 'plugin_config', 'obs-websocket', 'config.json');
   const config = JSON.parse(await readFile(path, 'utf8'));
   await obs.connect(`ws://127.0.0.1:${config.server_port || 4455}`, config.auth_required ? config.server_password : undefined, { rpcVersion: 1 });
+}
+export async function ensureTransitionSound(obs: OBSWebSocket, baseURL: string) {
+  const { inputs } = await obs.call('GetInputList');
+  const inputSettings = { is_local_file: false, input: `${baseURL}/audio/transicao.wav`, input_format: 'wav', looping: false, restart_on_activate: false, close_when_inactive: false, clear_on_media_end: true };
+  if (!inputs.some(input => input.inputName === TRANSITION_SOUND)) {
+    await obs.call('CreateInput', { sceneName: sceneName('placar'), inputName: TRANSITION_SOUND, inputKind: 'ffmpeg_source', inputSettings, sceneItemEnabled: true });
+  } else await obs.call('SetInputSettings', { inputName: TRANSITION_SOUND, inputSettings, overlay: true });
+  for (const screen of Object.keys(SCREENS) as Screen[]) {
+    const name = sceneName(screen);
+    const { sceneItems } = await obs.call('GetSceneItemList', { sceneName: name });
+    if (!sceneItems.some(item => item.sourceName === TRANSITION_SOUND)) await obs.call('CreateSceneItem', { sceneName: name, sourceName: TRANSITION_SOUND, sceneItemEnabled: true });
+  }
+  await obs.call('SetInputMute', { inputName: TRANSITION_SOUND, inputMuted: false });
+  await obs.call('SetInputVolume', { inputName: TRANSITION_SOUND, inputVolumeMul: 0.35 });
+  await obs.call('SetInputAudioTracks', { inputName: TRANSITION_SOUND, inputAudioTracks: { '1': true, '2': false, '3': false, '4': false, '5': false, '6': false } });
+  await obs.call('SetInputAudioMonitorType', { inputName: TRANSITION_SOUND, monitorType: 'OBS_MONITORING_TYPE_NONE' });
+  await obs.call('TriggerMediaInputAction', { inputName: TRANSITION_SOUND, mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_STOP' });
+}
+export async function playTransitionSound(obs: OBSWebSocket) {
+  await obs.call('TriggerMediaInputAction', { inputName: TRANSITION_SOUND, mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART' });
 }
 export async function setupOBS(obs: OBSWebSocket, baseURL: string, backupPath: string) {
   const stream = await obs.call('GetStreamStatus');

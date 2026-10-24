@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Rotation } from './rotation';
 import { aggregateRegion, appendHistory, closeRaces } from '../../src/lib/electionBroadcast';
 import { validateResult } from './data';
+import { SCREENS } from '../../src/lib/electionBroadcast';
 import type { ElectionResult } from '../../src/lib/elections';
 import type { ElectionMapSnapshot, ElectionMapArea } from '../../src/services/electionService';
 
@@ -23,6 +24,22 @@ test('normal scenes last 30 seconds', () => {
   const r = new Rotation(); advance(r, 0, 29_000);
   assert.equal(r.state.current, 'placar');
   r.tick(30_000, result()); assert.equal(r.state.current, 'mapa');
+});
+test('rehearsal cycles through all ten scenes without fabricating election votes', () => {
+  const r = new Rotation(); r.state.current = 'placar';
+  const all = Object.keys(SCREENS) as (keyof typeof SCREENS)[];
+  const seen = new Set<string>();
+  for (let now = 0; now <= 300_000; now += 1000) { r.tick(now, undefined, all, true); seen.add(r.state.current); }
+  assert.deepEqual([...seen], all);
+  assert.equal(r.state.current, 'placar');
+  r.tick(301_000, undefined); assert.equal(r.state.current, 'atualizacoes');
+});
+test('first runoff votes automatically leave standby and start normal rotation', () => {
+  const r = new Rotation();
+  const pending = result({ state: 'pending', candidates: [candidate('13', 0, 0), candidate('22', 0, 0)], sectionsCounted: 0, percentageCounted: 0 });
+  advance(r, 0, 90_000, pending); assert.equal(r.state.current, 'atualizacoes');
+  r.tick(91_000, result()); assert.equal(r.state.current, 'placar');
+  advance(r, 92_000, 121_000); assert.equal(r.state.current, 'mapa');
 });
 test('initial files establish a silent baseline; fetchedAt and unchanged files do not interrupt', () => {
   const r = new Rotation(); r.ingest(map()); r.ingest(map());

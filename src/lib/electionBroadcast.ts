@@ -29,7 +29,7 @@ export const normalizePlace = (name: string) => name.normalize('NFD').replace(/[
 export interface BroadcastSelection { uf: string; office: number; municipality: string; municipalityName?: string; region?: string }
 export const resultKey = (s: BroadcastSelection) => `${s.uf}:${s.office}:${s.municipality}`;
 export interface BroadcastSnapshot {
-  local: true; collectedAt?: string; error?: string; paused: boolean; current: Screen;
+  local: true; collectedAt?: string; error?: string; paused: boolean; current: Screen; rehearsal?: boolean;
   selections: Partial<Record<Screen, BroadcastSelection>>;
   national?: ElectionResult; map?: ElectionMapSnapshot; governors?: ElectionMapSnapshot;
   results: Record<string, ElectionResult>; history: ElectionHistoryPoint[];

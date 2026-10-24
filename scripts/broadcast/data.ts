@@ -62,10 +62,10 @@ export class ElectionData {
     const town = this.towns.get(uf)?.find(t => normalizePlace(t.name) === normalizePlace(name));
     if (town && /^\d{5}$/.test(town.code)) return { uf, office: 1, municipality: town.code, municipalityName: town.name };
   }
-  async select(screen: Screen, rotation: Rotation) {
+  async select(screen: Screen, rotation: Rotation, allowPending = false) {
     let selection: BroadcastSelection = { uf: 'BR', office: 1, municipality: '' };
     if (screen === 'estados') {
-      const areas = (this.map?.areas || []).filter(a => a.available && a.candidates.some(c => c.votes > 0)).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+      const areas = (this.map?.areas || []).filter(a => a.available && (allowPending || a.candidates.some(c => c.votes > 0))).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
       if (!areas.length) return false;
       selection.uf = areas[rotation.selectIndex(screen, areas.length)].uf;
     } else if (screen === 'capitais') {
@@ -86,7 +86,7 @@ export class ElectionData {
     }
     if (['estados', 'capitais', 'mato-grosso', 'governadores'].includes(screen)) {
       const data = await this.result(selection);
-      if (!hasVotes(data)) return false;
+      if (!data || (!allowPending && !hasVotes(data))) return false;
     }
     this.selections[screen] = selection;
     return true;

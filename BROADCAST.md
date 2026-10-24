@@ -75,3 +75,16 @@ Execute `npm run broadcast:export -- C:\caminho\para\pacote-novo` depois de comp
 No PC de destino, importe a coleção pelo menu **Coleção de cenas → Importar**, e o perfil pelo menu **Perfil → Importar**, escolhendo a pasta `OBS/Perfil-YouTube`. Ative o WebSocket do OBS com uma senha própria desse computador. Dentro da pasta `projeto`, execute `npm ci`; depois abra `INICIAR-CONTROLE.cmd`. Configure a chave do YouTube somente no OBS. O arquivo `LEIA-PRIMEIRO.md` do pacote traz a sequência completa.
 
 As fontes de navegador usam `127.0.0.1:4466`, por isso o controlador também precisa rodar no novo PC. Exportar somente o JSON das cenas não transfere a aplicação. A versão portátil usa x264, evitando depender da GPU do computador original. O histórico e as credenciais locais não são exportados.
+
+
+## Som das transições e ensaio antes da apuração
+
+Cada troca de cena usa um efeito original de 0,45 segundo, em volume discreto. A fonte compartilhada `BTMT - Som de transição` está nas dez cenas, usa a faixa de áudio 1 e vai para a saída da transmissão. Não há locução, música contínua nem captura do áudio do desktop. O monitor de áudio fica desligado para evitar retorno; para ouvir no PC, use o WAV de prévia ou configure a monitoração do OBS conforme seu dispositivo.
+
+O arquivo é `public/audio/transicao.wav`, servido localmente em `/audio/transicao.wav`. Para regenerar o efeito, execute `npm run broadcast:sound` e depois `npm run build`. O setup/conexão do controlador instala e atualiza a fonte de áudio. Ela também está incluída na exportação portátil.
+
+O painel de controle informa o modo atual, o contador de sons e o tempo restante. **Aguardando** significa que o TSE ainda não publicou votos presidenciais de segundo turno: nesse estado, ficar na tela de atualizações é o comportamento previsto. Com os primeiros votos, a rotação começa automaticamente.
+
+Para conferir as cenas antes desse momento, clique **Ensaiar as 10 cenas**. O ensaio usa os dados reais disponíveis, inclusive os estados de espera, sem inventar votos. A tela recebe uma indicação de ensaio; todas as cenas passam a cada 30 segundos. Clique **Encerrar ensaio** para restaurar o estado automático anterior. O ensaio não é iniciado com transmissão/gravação ativa e é encerrado automaticamente se uma saída do OBS ou a apuração começar. Ele não é retomado automaticamente após reiniciar o controlador.
+
+Para verificar um ciclo real de aproximadamente cinco minutos, com o OBS aberto e sem live/gravação, execute `npm run broadcast:verify`. O comando verifica a ordem das dez cenas, o retorno ao início, os disparos do som e o nível de áudio medido pelo próprio OBS. Ao final, restaura o modo automático e salva `.broadcast/verification.json`. Os testes rápidos continuam em `npm run test:broadcast` e não controlam o OBS.

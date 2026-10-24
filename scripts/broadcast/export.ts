@@ -2,7 +2,7 @@ import { readFile, writeFile, mkdir, readdir, cp, stat } from 'node:fs/promises'
 import { resolve, join, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { COLLECTION, sceneName } from './obs';
+import { COLLECTION, TRANSITION_SOUND, sceneName } from './obs';
 import { SCREENS, BROADCAST_PATH, type Screen } from '../../src/lib/electionBroadcast';
 
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -21,8 +21,9 @@ for (const file of await readdir(sceneDir)) {
 }
 if (!collection) throw new Error('A coleção da live não foi encontrada no OBS. Execute o setup primeiro.');
 const names = new Set(Object.keys(SCREENS).map(key => sceneName(key as Screen)));
-const originals = collection.sources.filter((source: any) => names.has(source.name) || [...names].some(name => source.name === `${name} - Navegador`));
+const originals = collection.sources.filter((source: any) => source.name === TRANSITION_SOUND || names.has(source.name) || [...names].some(name => source.name === `${name} - Navegador`));
 if (originals.filter((source: any) => source.id === 'scene').length !== 10 || originals.filter((source: any) => source.id === 'browser_source').length !== 10) throw new Error('A coleção precisa conter as dez cenas e as dez fontes de navegador.');
+if (!originals.some((source: any) => source.name === TRANSITION_SOUND && source.id === 'ffmpeg_source')) throw new Error('Inicie o controlador atualizado para configurar o som antes de exportar.');
 const sources = originals.map((source: any) => {
   const allowed = ['prev_ver', 'name', 'uuid', 'id', 'versioned_id', 'mixers', 'sync', 'flags', 'volume', 'balance', 'enabled', 'muted', 'deinterlace_mode', 'deinterlace_field_order', 'monitoring_type'];
   const clean = Object.fromEntries(allowed.filter(key => key in source).map(key => [key, source[key]]));
@@ -30,9 +31,12 @@ const sources = originals.map((source: any) => {
     const screen = (Object.keys(SCREENS) as Screen[]).find(key => source.name === `${sceneName(key)} - Navegador`)!;
     clean.settings = { width: 1920, height: 1080, fps: 30, shutdown: true, restart_when_active: false, reroute_audio: true, url: `http://127.0.0.1:4466${BROADCAST_PATH}${screen}` };
     clean.muted = true;
+  } else if (source.id === 'ffmpeg_source' && source.name === TRANSITION_SOUND) {
+    clean.settings = { is_local_file: false, input: 'http://127.0.0.1:4466/audio/transicao.wav', input_format: 'wav', looping: false, restart_on_activate: false, close_when_inactive: false, clear_on_media_end: true };
+    clean.muted = false; clean.volume = 0.35; clean.mixers = 1;
   } else if (source.id === 'scene') {
-    const items = source.settings.items.filter((item: any) => originals.some((s: any) => s.id === 'browser_source' && (s.name === item.name || s.uuid === item.source_uuid)));
-    if (items.length !== 1) throw new Error(`A cena ${source.name} não tem exatamente uma fonte de navegador.`);
+    const items = source.settings.items.filter((item: any) => originals.some((s: any) => ['browser_source', 'ffmpeg_source'].includes(s.id) && (s.name === item.name || s.uuid === item.source_uuid)));
+    if (items.length !== 2) throw new Error(`A cena ${source.name} precisa da fonte de navegador e do som de transição.`);
     clean.settings = { id_counter: source.settings.id_counter, custom_size: false, items: items.map((item: any) => ({ ...item, private_settings: {} })) };
   } else throw new Error('Tipo de fonte não portátil: ' + source.id);
   clean.hotkeys = {}; clean.private_settings = {};

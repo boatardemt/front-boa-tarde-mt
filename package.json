@@ -16,7 +16,9 @@
     "broadcast": "tsx scripts/broadcast/director.ts",
     "broadcast:setup": "tsx scripts/broadcast/director.ts --setup-obs",
     "test:broadcast": "tsx --test scripts/broadcast/*.test.ts",
-    "broadcast:export": "tsx scripts/broadcast/export.ts"
+    "broadcast:export": "tsx scripts/broadcast/export.ts",
+    "broadcast:sound": "tsx scripts/broadcast/generate-sound.ts",
+    "broadcast:verify": "tsx scripts/broadcast/verify-rotation.ts"
   },
   "dependencies": {
     "@fontsource-variable/work-sans": "^5.2.8",
