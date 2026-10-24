@@ -162,9 +162,9 @@ export async function createElectionMapShareImage() {
 }
 
 export default function ElectionMap({
-  uf, office, round, allowedStateUFs, selectedMunicipality, selectedMunicipalityId, selectedMunicipalityName, municipalityResult, result, towns, onSelectUF, onSelectMunicipality,
+  broadcast = false, uf, office, round, allowedStateUFs, selectedMunicipality, selectedMunicipalityId, selectedMunicipalityName, municipalityResult, result, towns, onSelectUF, onSelectMunicipality,
 }: {
-  uf: string; office: number; round: number; allowedStateUFs?: readonly string[]; selectedMunicipality: string; selectedMunicipalityId: string; selectedMunicipalityName?: string;
+  broadcast?: boolean; uf: string; office: number; round: number; allowedStateUFs?: readonly string[]; selectedMunicipality: string; selectedMunicipalityId: string; selectedMunicipalityName?: string;
   municipalityResult?: ElectionResult; result?: ElectionMapSnapshot; towns: ElectionMunicipality[];
   onSelectUF: (uf: string) => void; onSelectMunicipality: (code: string, mapId?: string, name?: string) => void;
 }) {
@@ -300,7 +300,7 @@ export default function ElectionMap({
 
   const colorFor = (area?: Pick<ElectionMapSnapshot['areas'][number], 'candidates' | 'percentageCounted'>) => {
     const winner = area?.candidates[0];
-    if (!area || !winner) return emptyMap;
+    if (!area || !winner || (broadcast && (!winner.votes || winner.votes === area.candidates[1]?.votes))) return emptyMap;
     const leader = electionCandidateColor(winner);
     if (mode === 'counted') {
       const amount = Math.min(1, Math.max(0, area.percentageCounted / 100));
@@ -411,6 +411,17 @@ export default function ElectionMap({
   };
 
   const mobileMapOffset = uf === 'BR' ? 'mt-3' : 'mt-[136px]';
+  if (broadcast) return <section className="h-full w-full" aria-label="Mapa do Brasil por estado">
+    {geometry.isLoading && <p role="status">Carregando mapa…</p>}
+    {geometry.isError && <p role="alert">Mapa temporariamente indisponível.</p>}
+    {geometry.data && <svg ref={svgRef} viewBox={viewBox} role="img" aria-label="Liderança presidencial por estado · segundo turno" className="h-full w-full">
+      {stateFeatures.map(state => <path key={state.code} data-map-uf={state.code} d={state.d} fill={colorFor(areaByUF.get(state.code))}><title>{state.code}</title></path>)}
+      {geometry.data.stateBoundaries?.map(b => <path key={b.id} d={b.d} fill="none" stroke="#10100f" strokeWidth="1.5" />)}
+      {Object.entries(stateCenters).filter(([code]) => !SMALL_STATE_LABELS.has(code)).map(([code, point]) => <text key={code} x={point.x} y={point.y} fill="white" stroke="#10100f" strokeWidth="2" paintOrder="stroke" textAnchor="middle" fontSize="20" fontWeight="750">{code}</text>)}
+      {Object.entries(SMALL_STATE_CALLOUTS).map(([code, p]) => <g key={code}><path d={`M${p.anchorX} ${p.anchorY} L${p.x - 20} ${p.y}`} stroke="#aaa9a3" strokeWidth="1" fill="none" /><rect x={p.x - 18} y={p.y - 15} width="42" height="28" rx="5" fill="#171715" stroke="#55534d" /><text x={p.x + 3} y={p.y + 5} textAnchor="middle" fill="white" fontSize="18" fontWeight="750">{code}</text></g>)}
+    </svg>}
+  </section>;
+
   return <section aria-labelledby="map-title" className={`pointer-events-none relative ${exterior ? 'mt-[136px] h-[min(56dvh,440px)] min-h-[340px]' : `${mobileMapOffset} h-[min(60dvh,560px)] min-h-[360px]`} w-full shrink-0 overflow-hidden bg-[#10100f] lg:absolute lg:inset-x-0 lg:bottom-0 lg:top-[56px] lg:mt-0 lg:h-auto lg:min-h-0`}>
     {exterior ? <div className="pointer-events-auto absolute inset-0 flex flex-col items-center justify-start gap-1 overflow-hidden px-3 pt-3 lg:block lg:p-0">
       <svg viewBox="0 0 360 180" role="img" aria-label="Mapa-múndi das localidades de votação no Exterior" className="world-map-arrive h-[52%] min-h-0 w-full flex-none opacity-90 lg:absolute lg:inset-0 lg:h-full lg:p-12">

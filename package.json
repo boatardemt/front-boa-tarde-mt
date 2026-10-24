@@ -12,7 +12,11 @@
     "lint": "tsc --noEmit",
     "generate:election-map": "node scripts/build-election-map-data.mjs",
     "lhci": "lhci autorun",
-    "indexnow": "node scripts/indexnow-submit.mjs"
+    "indexnow": "node scripts/indexnow-submit.mjs",
+    "broadcast": "tsx scripts/broadcast/director.ts",
+    "broadcast:setup": "tsx scripts/broadcast/director.ts --setup-obs",
+    "test:broadcast": "tsx --test scripts/broadcast/*.test.ts",
+    "broadcast:export": "tsx scripts/broadcast/export.ts"
   },
   "dependencies": {
     "@fontsource-variable/work-sans": "^5.2.8",
@@ -29,6 +33,7 @@
     "express": "^4.22.2",
     "http-proxy-middleware": "^4.0.0",
     "lucide-react": "^0.546.0",
+    "obs-websocket-js": "5.0.8",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "react-helmet-async": "^3.0.0",

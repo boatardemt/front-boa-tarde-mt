@@ -12,7 +12,13 @@ dotenv.config({ path: '.env.local', override: true });
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT || 3000);
+  app.get('/eleicoes-2026', (req, res) => {
+    const params = new URLSearchParams(req.url.split('?')[1] || '');
+    params.set('round', '2');
+    if (!['1', '3'].includes(params.get('office') || '')) params.set('office', '1');
+    res.redirect(308, `/eleicoes-2026/segundo-turno?${params}`);
+  });
 
   let targetHost = process.env.API_TARGET || process.env.VITE_API_URL || '';
   if (!targetHost) {

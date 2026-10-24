@@ -35,6 +35,11 @@
   ],
   "redirects": [
     {
+      "source": "/eleicoes-2026",
+      "destination": "/eleicoes-2026/segundo-turno?round=2",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "boatardemt.com" }],
       "destination": "https://www.boatardemt.com/:path*",

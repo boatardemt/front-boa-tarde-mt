@@ -41,7 +41,15 @@ const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const CorrectionsPage = lazy(() => import('./pages/CorrectionsPage'));
 const AuthorPage = lazy(() => import('./pages/AuthorPage'));
-const ElectionsPage = lazy(() => import('./pages/ElectionsPage'));
+const ElectionBroadcastPage = lazy(() => import('./pages/ElectionBroadcastPage'));
+
+function LegacyElectionRedirect() {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  params.set('round', '2');
+  if (!['1', '3'].includes(params.get('office') || '')) params.set('office', '1');
+  return <Navigate replace to={`/eleicoes-2026/segundo-turno?${params}`} />;
+}
 const ElectionCandidatePage = lazy(() => import('./pages/ElectionCandidatePage'));
 const SecondRoundPage = lazy(() => import('./pages/SecondRoundPage'));
 
@@ -115,7 +123,7 @@ function AppContent() {
             <Suspense fallback={<FullPageSpinner />}>
               <Routes location={location} key={location.pathname}>
                 <Route path="/" element={<PageWrapper><Home /></PageWrapper>} />
-                <Route path="/eleicoes-2026" element={<PageWrapper><ElectionsPage /></PageWrapper>} />
+                <Route path="/eleicoes-2026" element={<LegacyElectionRedirect />} />
                 <Route path="/eleicoes-2026/segundo-turno" element={<PageWrapper><SecondRoundPage /></PageWrapper>} />
                 <Route path="/eleicoes-2026/candidato/:candidateId" element={<PageWrapper><ElectionCandidatePage /></PageWrapper>} />
                 <Route path="/about" element={<PageWrapper><AboutPage /></PageWrapper>} />
@@ -223,6 +231,9 @@ function ConditionalAnalytics() {
 }
 
 export default function App() {
+  if (window.location.pathname.startsWith('/eleicoes-2026/segundo-turno/obs/')) {
+    return <Router><ErrorBoundary><Suspense fallback={<FullPageSpinner />}><Routes><Route path="/eleicoes-2026/segundo-turno/obs/:screen" element={<ElectionBroadcastPage />} /></Routes></Suspense></ErrorBoundary></Router>;
+  }
   return (
     <AuthProvider>
       <Toaster position="top-right" />

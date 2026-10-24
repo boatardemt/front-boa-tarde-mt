@@ -27,7 +27,7 @@ export default function ElectionHeader({
 
   return <header className="absolute inset-x-0 top-0 z-30 border-b border-white/10 bg-[#111110]/95 px-3 py-2 shadow-lg backdrop-blur-xl lg:px-4">
     <div className="flex min-h-9 items-center gap-2 lg:gap-3">
-      <Link to="/eleicoes-2026" className="shrink-0 text-[16px] font-semibold tracking-tight text-white lg:text-lg">Apuração 2026</Link>
+      <Link to="/eleicoes-2026/segundo-turno" className="shrink-0 text-[16px] font-semibold tracking-tight text-white lg:text-lg">Apuração 2026</Link>
       <span className="hidden border-l border-white/10 pl-2 text-[10px] text-[#aaa9a3] md:inline">Boa Tarde MT</span>
       <div className="hidden items-center gap-2 lg:flex">{officeTabs}{rounds}{exterior}</div>
       <div className="ml-auto flex items-center gap-1.5">{actions}</div>

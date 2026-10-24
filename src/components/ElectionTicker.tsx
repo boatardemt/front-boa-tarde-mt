@@ -11,7 +11,7 @@ const number = new Intl.NumberFormat('pt-BR');
 
 export default function ElectionTicker({ config }: { config: ElectionConfig }) {
   const [paused, setPaused] = useState(false);
-  const selection = { uf: config.defaultUF, office: config.defaultOffice, round: config.defaultRound, municipality: '' };
+  const selection = { uf: config.defaultUF, office: [1, 3].includes(config.defaultOffice) ? config.defaultOffice : 1, round: 2, municipality: '' };
   const results = useQuery({
     queryKey: ['election-results', selection.uf, selection.office, selection.round, ''],
     queryFn: ({ signal }) => fetchElectionResults(selection, signal),
@@ -25,7 +25,7 @@ export default function ElectionTicker({ config }: { config: ElectionConfig }) {
   const office = electionOffices(selection.uf, selection.round).find(o => o.code === selection.office)?.name;
   const state = ELECTION_STATES.find(([uf]) => uf === selection.uf)?.[1];
   const label = old && candidates.length ? 'Dados anteriores' : failed ? 'Indisponível' : data?.finished ? 'Finalizada' : data?.state === 'live' ? 'Em apuração' : 'Aguardando';
-  const href = `/eleicoes-2026?${new URLSearchParams({ uf: selection.uf, office: String(selection.office), round: String(selection.round) })}`;
+  const href = `/eleicoes-2026/segundo-turno?${new URLSearchParams({ uf: selection.uf, office: String(selection.office), round: String(selection.round) })}`;
 
   return <section aria-label="Resumo da apuração eleitoral" className="election-ticker overflow-hidden rounded-xl border border-border bg-surface font-sans">
     <div className="flex flex-wrap items-center lg:flex-nowrap">

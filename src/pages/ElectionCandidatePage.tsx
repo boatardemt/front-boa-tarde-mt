@@ -21,7 +21,7 @@ export default function ElectionCandidatePage() {
   const municipality = uf !== 'BR' && /^\d{5}$/.test(params.get('municipality') || '') ? params.get('municipality')! : '';
   const selection = { uf, office, round, municipality };
   const query = new URLSearchParams({ uf, office: String(office), round: String(round), ...(municipality ? { municipality } : {}) });
-  const back = `/eleicoes-2026?${query}`;
+  const back = `/eleicoes-2026/segundo-turno?${query}`;
   const results = useQuery({
     queryKey: ['election-results', uf, office, round, municipality],
     queryFn: ({ signal }) => fetchElectionResults(selection, signal),

@@ -34,3 +34,6 @@ Thumbs.db
 *.swp
 *.swo
 .vercel
+
+# Local broadcast state and OBS credentials
+.broadcast/
