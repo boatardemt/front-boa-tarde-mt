@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, WheelEvent } from 'react';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { stabilizeElectionMap } from '../lib/electionLiveState';
+import { municipalityMapKey } from '../lib/electionMapKeys';
 import { ArrowLeft, LoaderCircle, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { Flag as BrazilianStateFlag } from 'br-state-flags';
 import ElectionSelectionMenu from './ElectionSelectionMenu';
@@ -30,7 +32,7 @@ const MAP_MODES: { id: MapMode; label: string }[] = [
 ];
 const number = new Intl.NumberFormat('pt-BR');
 const percent = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const normalize = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
 const emptyMap = '#242422';
 const hasReportedVotes = (area?: Pick<ElectionMapSnapshot['areas'][number], 'candidates'>) =>
   Boolean(area?.candidates.some(candidate => candidate.votes > 0));
@@ -190,9 +192,13 @@ export default function ElectionMap({
   const hasStateFilter = uf === 'BR' && office === 3 && round === 2 && Boolean(allowedStateUFs?.length);
   const allowedStates = useMemo(() => new Set(allowedStateUFs || []), [allowedStateUFs]);
   const hideMunicipalLines = uf === 'BR' && !canZoom;
+  const queryClient = useQueryClient();
   const nationalMunicipalityMaps = useQueries({ queries: ELECTION_STATES.filter(([code]) => code !== 'BR' && (!hasStateFilter || allowedStates.has(code))).map(([stateUF]) => ({
     queryKey: ['election-map', stateUF, office, round],
-    queryFn: ({ signal }: { signal: AbortSignal }) => fetchElectionMap({ uf: stateUF, office, round }, signal),
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const incoming = await fetchElectionMap({ uf: stateUF, office, round }, signal);
+      return stabilizeElectionMap(queryClient.getQueryData<ElectionMapSnapshot>(['election-map', stateUF, office, round]), incoming);
+    },
     // The national state snapshot is quick and provides immediate colors;
     // hold back the 5,570-town fan-out until that baseline is ready.
     enabled: canZoom && uf === 'BR' && result?.state === 'ready',
@@ -203,7 +209,7 @@ export default function ElectionMap({
     refetchOnReconnect: true,
     retry: 1,
   })) });
-  const nationalMunicipalityAreas = new Map(nationalMunicipalityMaps.flatMap(query => query.data?.areas || []).map(area => [`${area.uf}:${normalize(area.name)}`, area]));
+  const nationalMunicipalityAreas = new Map(nationalMunicipalityMaps.flatMap(query => query.data?.areas || []).map(area => [municipalityMapKey(area.uf, area.name), area]));
   // Keep the full country visible when zooming into a state. The selected UF
   // receives official colors while neighboring areas remain as map context.
   const features = useMemo(() => geometry.data?.features || [], [geometry.data]);
@@ -221,11 +227,11 @@ export default function ElectionMap({
   // rather than candidate registrations or extra areas returned by the API.
   const nationalMunicipalitiesWithResults = features.filter(feature => {
     if (hasStateFilter && !allowedStates.has(feature.uf)) return false;
-    const area = nationalMunicipalityAreas.get(`${feature.uf}:${normalize(feature.name)}`);
+    const area = nationalMunicipalityAreas.get(municipalityMapKey(feature.uf, feature.name));
     return area?.available && area.sectionsCounted > 0 && area.candidates.some(candidate => candidate.votes > 0);
   }).length;
-  const townCodes = useMemo(() => new Map(towns.map(town => [normalize(town.name), town.code])), [towns]);
-  const areaByName = useMemo(() => new Map((result?.areas || []).map(area => [normalize(area.name), area])), [result?.areas]);
+  const townCodes = useMemo(() => new Map(towns.map(town => [municipalityMapKey(uf, town.name), town.code])), [towns, uf]);
+  const areaByName = useMemo(() => new Map((result?.areas || []).map(area => [municipalityMapKey(area.uf, area.name), area])), [result?.areas]);
   const areaByUF = useMemo(() => new Map((result?.areas || []).map(area => [area.uf, area])), [result?.areas]);
   const candidateOptions = useMemo(() => {
     const totals = new Map<string, { candidate: ElectionCandidate; votes: number }>();
@@ -410,7 +416,7 @@ export default function ElectionMap({
     if (uf === 'BR' && (!hasStateFilter || allowedStates.has(feature.uf))) onSelectUF(feature.uf);
     else if (feature.uf !== uf) onSelectUF('BR');
     else {
-      const code = townCodes.get(normalize(feature.name)) || '';
+      const code = townCodes.get(municipalityMapKey(feature.uf, feature.name)) || '';
       onSelectMunicipality(code, feature.id, feature.name);
     }
   };
@@ -473,7 +479,7 @@ export default function ElectionMap({
         {uf !== 'BR' && towns.length > 0 && <ElectionSelectionMenu label="Município" value={selectedMunicipality} options={[{ value: '', label: 'Todo o estado' }, ...towns.map(town => ({ value: town.code, label: town.name }))]} onSelect={code => {
           if (!code) { onSelectMunicipality('', '', ''); return; }
           const town = towns.find(item => item.code === code);
-          const feature = town && features.find(item => item.uf === uf && normalize(item.name) === normalize(town.name));
+          const feature = town && features.find(item => item.uf === uf && municipalityMapKey(item.uf, item.name) === municipalityMapKey(uf, town.name));
           onSelectMunicipality(code, feature?.id || '', town?.name || '');
         }} className="w-[140px] sm:w-[170px]" searchable />}
         {mode === 'candidate' && candidateOptions.length > 0 && <ElectionSelectionMenu label="Candidato" value={activeCandidateKey} options={candidateOptions.map(([key, item]) => ({ value: key, label: item.candidate.name, color: electionCandidateColor(item.candidate) }))} onSelect={setCandidateKey} className="w-[150px]" searchable />}
@@ -493,16 +499,18 @@ export default function ElectionMap({
           // The geometry's feature id is the IBGE municipality code. Prefer it
           // over the name lookup so map clicks work while the town list loads
           // and for municipalities with duplicate names.
-          const municipalityCode = townCodes.get(normalize(feature.name)) || '';
+          const municipalityCode = townCodes.get(municipalityMapKey(feature.uf, feature.name)) || '';
           const selected = Boolean((selectedMunicipalityId && feature.id === selectedMunicipalityId) || (selectedMunicipality && municipalityCode === selectedMunicipality));
           const isFilteredOutState = hasStateFilter && !allowedStates.has(feature.uf);
           const hasMunicipalitySelection = Boolean(selectedMunicipalityId || selectedMunicipality);
           const inSelectedArea = uf === 'BR' || (hasMunicipalitySelection ? selected : feature.uf === uf);
           // Use state results as an immediate color base, then replace them
           // with each municipality's official result as detailed files arrive.
+          const municipalArea = nationalMunicipalityAreas.get(municipalityMapKey(feature.uf, feature.name));
+          const usesStateResult = uf === 'BR' && (!canZoom || !hasReportedVotes(municipalArea));
           const mappedArea = !inSelectedArea ? undefined : uf === 'BR'
-            ? canZoom ? nationalMunicipalityAreas.get(`${feature.uf}:${normalize(feature.name)}`) || areaByUF.get(feature.uf) : areaByUF.get(feature.uf)
-            : areaByName.get(normalize(feature.name));
+            ? usesStateResult ? areaByUF.get(feature.uf) : municipalArea
+            : areaByName.get(municipalityMapKey(feature.uf, feature.name));
           const area = selected && municipalityResult ? municipalityResult : mappedArea;
           const areaHasVotes = hasReportedVotes(area);
           const winner = areaHasVotes ? area?.candidates[0] : undefined;
@@ -510,9 +518,9 @@ export default function ElectionMap({
           const value = !areaHasVotes ? undefined : mode === 'counted' ? area?.percentageCounted : mode === 'candidate' ? markedCandidate?.percentage : winner?.percentage;
           const fill = isFilteredOutState ? '#151514' : hasStateFilter && !area?.candidates.length ? '#292826' : inSelectedArea ? colorFor(area) : '#171715';
           const boundary = isFilteredOutState ? '#080807' : inSelectedArea ? mix(fill, '#000000', 0.46) : '#080807';
-          const areaName = uf === 'BR' ? canZoom ? `${feature.name} · ${stateNames.get(feature.uf) || feature.uf}` : `${stateNames.get(feature.uf) || feature.uf} · ${feature.uf}` : feature.name;
+          const areaName = uf === 'BR' ? usesStateResult ? `${stateNames.get(feature.uf) || feature.uf} · resultado estadual; ${feature.name}: aguardando resultado municipal` : `${feature.name} · ${stateNames.get(feature.uf) || feature.uf}` : feature.name;
           const details = mode === 'candidate' ? markedCandidate ? `${markedCandidate.name}, ${number.format(markedCandidate.votes)} votos` : 'sem votos recebidos para o candidato selecionado' : winner ? `${winner.name}, ${number.format(winner.votes)} votos` : area?.state === 'pending' ? 'aguardando divulgação' : 'resultado indisponível';
-          const label = `${areaName} · ${details}`;
+          const label = `${areaName} · ${details}${area?.stale ? ' · último resultado válido; aguardando atualização' : ''}`;
           return <path key={feature.id} d={feature.d} data-map-id={feature.id} data-map-name={feature.name} data-map-uf={feature.uf} data-map-municipality-code={municipalityCode} fill={fill} stroke={hideMunicipalLines ? 'none' : selected ? '#fff' : uf !== 'BR' && feature.uf === uf ? '#504f4a' : boundary} strokeWidth={hideMunicipalLines ? 0 : selected ? 3 : uf !== 'BR' && feature.uf === uf ? 0.8 : 0.55} vectorEffect="non-scaling-stroke" aria-label={isFilteredOutState ? `${areaName} · sem segundo turno para governador` : label} onClick={() => selectFeature(feature)} pointerEvents={isFilteredOutState ? 'none' : undefined} className={`${isFilteredOutState ? 'cursor-default' : 'cursor-pointer hover:brightness-125'} outline-none transition-[filter] duration-200 motion-reduce:transition-none focus:outline-none focus-visible:stroke-white focus-visible:stroke-[3px]`}><title>{isFilteredOutState ? `${areaName} · sem segundo turno para governador` : `${label}${typeof value === 'number' ? ` · ${percent.format(value)}%` : ''}`}</title></path>;
         })}
         {geometry.data?.stateBoundaries?.filter(boundary => uf === 'BR' || boundary.uf === uf).map(boundary => <path key={`state-${boundary.id}`} d={boundary.d} fill="none" stroke="#10100f" strokeWidth="1.75" vectorEffect="non-scaling-stroke" pointerEvents="none" aria-hidden="true" />)}
@@ -554,7 +562,7 @@ export default function ElectionMap({
         return <button key={code} type="button" title={`${stateNames.get(code) || code}${portraits.length ? ` · ${portraits.map(person => person.name).join(' e ')}` : ''}${typeof value === 'number' ? ` · ${percent.format(value)}%` : ''}`} aria-label={`Abrir ${stateNames.get(code) || code}${typeof value === 'number' ? `, ${percent.format(value)} por cento` : ''}`} onClick={() => onSelectUF(code)} className="flex min-h-7 w-auto flex-none items-center justify-between gap-1.5 rounded-md border border-white/10 px-2 text-[11px] font-extrabold text-white shadow lg:min-h-6 lg:w-full lg:flex-auto lg:gap-0.5 lg:px-1.5 lg:text-[10px]" style={{ backgroundColor: hasReportedVotes(area) ? colorFor(area) : '#353431' }}><span className="flex items-center gap-1">{portraits.slice(0, 2).map((person, index) => <img key={person.id || person.number} src={person.photoUrl} alt="" className="h-4 w-4 rounded-full border border-white/40 object-cover lg:h-3.5 lg:w-3.5" />)}{code}</span>{typeof value === 'number' && <span>{percent.format(value)}%</span>}</button>;
       })}
     </div>}
-    {canZoom && <p className="pointer-events-none absolute bottom-3 left-1/2 z-10 hidden -translate-x-1/2 rounded-full bg-[#171715]/70 px-3 py-1.5 text-xs text-[#c9c7c0] backdrop-blur lg:block">{mode === 'counted' ? 'Cor mais clara indica mais seções apuradas.' : mode === 'candidate' ? `Cor azul indica votos para ${activeCandidate?.name || 'o candidato selecionado'}.` : 'A cor indica quem lidera em cada área e a intensidade mostra a vantagem.'} · Role sobre o mapa para aproximar</p>}
+    {canZoom && <p className="pointer-events-none absolute bottom-3 left-1/2 z-10 hidden -translate-x-1/2 rounded-full bg-[#171715]/70 px-3 py-1.5 text-xs text-[#c9c7c0] backdrop-blur lg:block">{mode === 'counted' ? 'Cor mais clara indica mais seções apuradas.' : mode === 'candidate' ? `Cor azul indica votos para ${activeCandidate?.name || 'o candidato selecionado'}.` : 'A cor indica quem lidera e a intensidade mostra a vantagem. Sem resultado municipal, usamos o estadual.'} · Role sobre o mapa para aproximar</p>}
     </>}
   </section>;
 }

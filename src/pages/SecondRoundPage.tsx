@@ -8,7 +8,7 @@ import SEO from '../components/SEO';
 import ElectionMap, { createElectionMapShareImage } from '../components/ElectionMap';
 import ElectionRaceDashboard from '../components/ElectionRaceDashboard';
 import ElectionVerticalScore from '../components/ElectionVerticalScore';
-import { recordElectionHistory, restoreElectionHistory, stabilizeElectionResult } from '../lib/electionLiveState';
+import { recordElectionHistory, restoreElectionHistory, stabilizeElectionResult, stabilizeElectionMap } from '../lib/electionLiveState';
 import ElectionCandidatePhoto from '../components/ElectionCandidatePhoto';
 import ElectionHeader from '../components/ElectionHeader';
 import { ElectionResult, ELECTION_STATES, electionCandidateColor } from '../lib/elections';
@@ -452,7 +452,10 @@ export default function SecondRoundPage() {
   });
   const map = useQuery({
     queryKey: ['election-map', uf, office, round],
-    queryFn: ({ signal }) => fetchElectionMap({ uf, office, round }, signal),
+    queryFn: async ({ signal }) => {
+      const incoming = await fetchElectionMap({ uf, office, round }, signal);
+      return stabilizeElectionMap(queryClient.getQueryData<ElectionMapSnapshot>(['election-map', uf, office, round]), incoming);
+    },
     refetchInterval: query => query.state.data?.state === 'loading' ? 2_500 : 10_000,
     enabled: uf !== 'EX' || office === 1, refetchIntervalInBackground: true, refetchOnWindowFocus: true, refetchOnReconnect: true, retry: 1,
   });

@@ -1,5 +1,24 @@
 import type { ElectionResult } from './elections';
 import type { ElectionHistoryPoint } from '../components/ElectionBroadcastPanels';
+import type { ElectionMapSnapshot } from '../services/electionService';
+
+export function stabilizeElectionMap(previous: ElectionMapSnapshot | undefined, incoming: ElectionMapSnapshot): ElectionMapSnapshot {
+  if (!previous || previous.uf !== incoming.uf || previous.office !== incoming.office || previous.round !== incoming.round || previous.scope !== incoming.scope) return incoming;
+  const oldAreas = new Map(previous.areas.map(area => [`${area.uf}:${area.code}`, area]));
+  const areas = incoming.areas.map(area => {
+    const key = `${area.uf}:${area.code}`;
+    const old = oldAreas.get(key);
+    oldAreas.delete(key);
+    if (!old?.candidates.some(candidate => candidate.votes > 0)) return area;
+    const empty = !area.candidates.some(candidate => candidate.votes > 0);
+    const older = Boolean(old.updatedAt && area.updatedAt && Date.parse(area.updatedAt) < Date.parse(old.updatedAt));
+    return empty || older ? { ...old, stale: true } : area;
+  });
+  for (const old of oldAreas.values()) {
+    if (old.candidates.some(candidate => candidate.votes > 0)) areas.push({ ...old, stale: true });
+  }
+  return { ...incoming, total: incoming.total || previous.total, areas };
+}
 
 export function stabilizeElectionResult(previous: ElectionResult | undefined, incoming: ElectionResult): ElectionResult {
   const sameScope = previous && previous.uf === incoming.uf && previous.office === incoming.office && previous.round === incoming.round && previous.municipality === incoming.municipality;
