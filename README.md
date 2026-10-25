@@ -13,7 +13,7 @@ Portal  de notícias de Mato Grosso. React 19 + TypeScript + Vite + Tailwind CSS
 | Roteamento | React Router v7 |
 | Data fetching | Ta nStack React Query v5 |
 | HTTP | Axios | 
-| Animações | Motion (Framer) |
+| Animações | Motion  (Framer) |
 | SEO | react -helmet-async + SSR próprio (Vercel Edge Middleware) |
 | Analytics | Vercel Analytics + Google Analytics 4 |
 | Deploy | Vercel |
