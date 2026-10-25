@@ -195,12 +195,13 @@ export default function ElectionMap({
     // hold back the 5,570-town fan-out until that baseline is ready.
     enabled: canZoom && uf === 'BR' && result?.state === 'ready',
     staleTime: 10_000,
-    refetchInterval: (query: { state: { data?: ElectionMapSnapshot } }) => query.state.data?.state === 'loading' ? 5_000 : 120_000,
-    refetchIntervalInBackground: false,
+    refetchInterval: (query: { state: { data?: ElectionMapSnapshot } }) => query.state.data?.state === 'loading' ? 5_000 : 10_000,
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
     retry: 1,
   })) });
   const nationalMunicipalityAreas = new Map(nationalMunicipalityMaps.flatMap(query => query.data?.areas || []).map(area => [`${area.uf}:${normalize(area.name)}`, area]));
-  const nationalMunicipalitiesWithResults = [...nationalMunicipalityAreas.values()].filter(area => area.available && area.candidates.length > 0).length;
   // Keep the full country visible when zooming into a state. The selected UF
   // receives official colors while neighboring areas remain as map context.
   const features = useMemo(() => geometry.data?.features || [], [geometry.data]);
@@ -214,6 +215,13 @@ export default function ElectionMap({
     return [...grouped].map(([code, paths]) => ({ code, d: paths.join(' ') }));
   }, [features]);
   const expectedMunicipalities = features.filter(feature => !hasStateFilter || allowedStates.has(feature.uf)).length;
+  // Count only municipalities present in this geometry with actual counted votes,
+  // rather than candidate registrations or extra areas returned by the API.
+  const nationalMunicipalitiesWithResults = features.filter(feature => {
+    if (hasStateFilter && !allowedStates.has(feature.uf)) return false;
+    const area = nationalMunicipalityAreas.get(`${feature.uf}:${normalize(feature.name)}`);
+    return area?.available && area.sectionsCounted > 0 && area.candidates.some(candidate => candidate.votes > 0);
+  }).length;
   const townCodes = useMemo(() => new Map(towns.map(town => [normalize(town.name), town.code])), [towns]);
   const areaByName = useMemo(() => new Map((result?.areas || []).map(area => [normalize(area.name), area])), [result?.areas]);
   const areaByUF = useMemo(() => new Map((result?.areas || []).map(area => [area.uf, area])), [result?.areas]);

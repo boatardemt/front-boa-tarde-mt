@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import SEO from '../components/SEO';
 import ElectionMap, { createElectionMapShareImage } from '../components/ElectionMap';
 import ElectionRaceDashboard from '../components/ElectionRaceDashboard';
+import ElectionVerticalScore from '../components/ElectionVerticalScore';
 import ElectionCandidatePhoto from '../components/ElectionCandidatePhoto';
 import ElectionHeader from '../components/ElectionHeader';
 import { ElectionResult, ELECTION_STATES, electionCandidateColor } from '../lib/elections';
@@ -404,14 +405,14 @@ export default function SecondRoundPage() {
   const results = useQuery({
     queryKey: ['election-results', uf, office, round, municipality, municipalityId],
     queryFn: ({ signal }) => fetchElectionResults(selection, signal),
-    enabled: uf !== 'EX' && (uf !== 'BR' || office === 1) && !(municipalityId && !municipality), staleTime: 0, refetchInterval: 30_000,
+    enabled: uf !== 'EX' && (uf !== 'BR' || office === 1) && !(municipalityId && !municipality), staleTime: 0, refetchInterval: 10_000,
     refetchIntervalInBackground: false, refetchOnWindowFocus: true, refetchOnReconnect: true, retry: 1,
   });
   const zoneResults = useQuery({
     queryKey: ['election-zones', uf, office, round, municipality],
     queryFn: ({ signal }) => fetchElectionZones(selection, signal),
     enabled: Boolean(municipality) && uf !== 'BR' && uf !== 'EX',
-    staleTime: 0, refetchInterval: 30_000, refetchIntervalInBackground: false,
+    staleTime: 0, refetchInterval: 10_000, refetchIntervalInBackground: false,
     refetchOnWindowFocus: true, retry: 1,
   });
   const stateOverviewEnabled = uf !== 'BR' && uf !== 'EX' && !municipality && !municipalityId;
@@ -420,22 +421,22 @@ export default function SecondRoundPage() {
   const statePresident = useQuery({
     queryKey: ['election-results', uf, 1, presidentRound, '', ''],
     queryFn: ({ signal }) => fetchElectionResults({ uf, office: 1, round: presidentRound, municipality: '' }, signal),
-    enabled: stateOverviewEnabled, staleTime: 0, refetchInterval: 30_000, refetchIntervalInBackground: false, retry: 1,
+    enabled: stateOverviewEnabled, staleTime: 0, refetchInterval: 10_000, refetchIntervalInBackground: false, retry: 1,
   });
   const stateGovernor = useQuery({
     queryKey: ['election-results', uf, 3, governorRound, '', ''],
     queryFn: ({ signal }) => fetchElectionResults({ uf, office: 3, round: governorRound, municipality: '' }, signal),
-    enabled: stateOverviewEnabled, staleTime: 0, refetchInterval: 30_000, refetchIntervalInBackground: false, retry: 1,
+    enabled: stateOverviewEnabled, staleTime: 0, refetchInterval: 10_000, refetchIntervalInBackground: false, retry: 1,
   });
   const stateSenate = useQuery({
     queryKey: ['election-results', uf, 5, 1, '', ''],
     queryFn: ({ signal }) => fetchElectionResults({ uf, office: 5, round: 1, municipality: '' }, signal),
-    enabled: stateOverviewEnabled, staleTime: 0, refetchInterval: 30_000, refetchIntervalInBackground: false, retry: 1,
+    enabled: stateOverviewEnabled, staleTime: 0, refetchInterval: 10_000, refetchIntervalInBackground: false, retry: 1,
   });
   const stateDeputies = useQuery({
     queryKey: ['election-results', uf, uf === 'DF' ? 8 : 7, 1, '', ''],
     queryFn: ({ signal }) => fetchElectionResults({ uf, office: uf === 'DF' ? 8 : 7, round: 1, municipality: '' }, signal),
-    enabled: stateOverviewEnabled && office === 6, staleTime: 0, refetchInterval: 30_000, refetchIntervalInBackground: false, retry: 1,
+    enabled: stateOverviewEnabled && office === 6, staleTime: 0, refetchInterval: 10_000, refetchIntervalInBackground: false, retry: 1,
   });
   const firstRoundFinalistsQuery = useQuery({
     queryKey: ['election-runoff-finalists', uf, office],
@@ -446,8 +447,8 @@ export default function SecondRoundPage() {
   const map = useQuery({
     queryKey: ['election-map', uf, office, round],
     queryFn: ({ signal }) => fetchElectionMap({ uf, office, round }, signal),
-    refetchInterval: query => query.state.data?.state === 'loading' ? 2_500 : 60_000,
-    enabled: uf !== 'EX' || office === 1, refetchIntervalInBackground: false, refetchOnWindowFocus: true, refetchOnReconnect: true, retry: 1,
+    refetchInterval: query => query.state.data?.state === 'loading' ? 2_500 : 10_000,
+    enabled: uf !== 'EX' || office === 1, refetchIntervalInBackground: true, refetchOnWindowFocus: true, refetchOnReconnect: true, retry: 1,
   });
   const stateName = uf === 'EX' ? 'Exterior' : ELECTION_STATES.find(([code]) => code === uf)?.[1] || 'Brasil';
   const availableStates = round === 2 && office === 3
@@ -608,7 +609,7 @@ export default function SecondRoundPage() {
       <div className="pointer-events-auto absolute left-4 top-[70px] z-20 hidden h-[calc(100dvh-86px)] max-h-[calc(100dvh-86px)] w-[290px] flex-col gap-3 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex">
         <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#171715]/90 px-3 py-2 shadow-xl backdrop-blur-xl"><span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-[#d0cfc9]"><Flag className="h-3.5 w-3.5 text-[#b696ff]" />{round}º turno · {title}</span><a href="https://resultados.tse.jus.br/oficial/app/index.html" target="_blank" rel="noopener noreferrer" aria-label="Fonte oficial TSE" className="text-[#aaa9a3] hover:text-white"><ExternalLink className="h-3.5 w-3.5" /></a></div>
         {uf === 'EX' && exteriorRacePanel}
-        {uf !== 'EX' && !(office === 3 && uf === 'BR') && !stateOverview && (uf === 'BR' || municipalityName || municipalityId ? mainRacePanel : null)}
+        {nationalPresident && !showStartingPanel ? <ElectionVerticalScore data={dashboardData} loading={dashboardLoading} unavailable={dashboardUnavailable} refreshing={results.isFetching} onRefresh={refreshMainRace} /> : uf !== 'EX' && !(office === 3 && uf === 'BR') && !stateOverview && (uf === 'BR' || municipalityName || municipalityId ? mainRacePanel : null)}
         {stateOverview && <StateElectionOverview uf={uf} stateName={stateName} round={round} president={statePresident.data} governor={stateGovernor.data} senate={stateSenate.data} />}
         {uf !== 'EX' && office !== 5 && office !== 6 && !(uf === 'BR' && office === 3) && !stateOverview && <ElectionHistoryPanel points={historyPoints} title={historyTitle} />}
       </div>
