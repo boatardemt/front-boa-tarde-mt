@@ -11,7 +11,7 @@ import { fetchElectionMap, fetchElectionResults } from '../services/electionServ
 
 const local = Boolean((window as Window & { __BROADCAST_LOCAL__?: boolean }).__BROADCAST_LOCAL__);
 const number = new Intl.NumberFormat('pt-BR');
-const percent = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+const percent = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // Fit the original panels to the canvas without changing their CSS or typography.
 function PanelStage({ children, width = 600 }: { children: ReactNode; width?: number }) {

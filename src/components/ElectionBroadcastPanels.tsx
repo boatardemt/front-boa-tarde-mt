@@ -4,8 +4,8 @@ import ElectionCandidatePhoto from './ElectionCandidatePhoto';
 import { ElectionResult, ELECTION_STATES, electionCandidateColor } from '../lib/elections';
 import { ElectionMapSnapshot, ElectionZoneResult } from '../services/electionService';
 const number = new Intl.NumberFormat('pt-BR');
-const percent = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
-const precisePercent = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+const percent = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const precisePercent = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function StateMark({ code }: { code: string }) {
   return <span aria-label={`Bandeira de ${code}`} title={`Bandeira de ${code}`} className="inline-flex aspect-[10/7] w-10 shrink-0 overflow-hidden rounded-md border border-white/20 bg-[#242422] shadow"><BrazilianStateFlag uf={code} locale="pt-BR" width={40} height={28} className="block h-full w-full" /></span>;

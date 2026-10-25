@@ -14,8 +14,8 @@ import { ElectionResult, ELECTION_STATES, electionCandidateColor } from '../lib/
 import { ElectionMapSnapshot, ElectionMapArea, ExteriorPlace, fetchElectionMap, fetchElectionMunicipalities, fetchElectionResults, fetchElectionZones, fetchExteriorPlaces, pingElectionPresence } from '../services/electionService';
 
 const number = new Intl.NumberFormat('pt-BR');
-const percent = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
-const precisePercent = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+const percent = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const precisePercent = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const OFFICES = [{ code: 1, name: 'Presidente' }, { code: 3, name: 'Governadores' }, { code: 5, name: 'Senado' }, { code: 6, name: 'Deputados' }];
 // UFs em que o TSE confirmou disputa para governador no 2º turno de 2026.
 const GOVERNOR_RUNOFF_UFS = ['AC', 'AM', 'DF', 'ES', 'RN', 'TO'] as const;
