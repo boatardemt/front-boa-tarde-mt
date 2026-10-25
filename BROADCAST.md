@@ -88,3 +88,10 @@ O painel de controle informa o modo atual, o contador de sons e o tempo restante
 Para conferir as cenas antes desse momento, clique **Ensaiar as 10 cenas**. O ensaio usa os dados reais disponíveis, inclusive os estados de espera, sem inventar votos. A tela recebe uma indicação de ensaio; todas as cenas passam a cada 30 segundos. Clique **Encerrar ensaio** para restaurar o estado automático anterior. O ensaio não é iniciado com transmissão/gravação ativa e é encerrado automaticamente se uma saída do OBS ou a apuração começar. Ele não é retomado automaticamente após reiniciar o controlador.
 
 Para verificar um ciclo real de aproximadamente cinco minutos, com o OBS aberto e sem live/gravação, execute `npm run broadcast:verify`. O comando verifica a ordem das dez cenas, o retorno ao início, os disparos do som e o nível de áudio medido pelo próprio OBS. Ao final, restaura o modo automático e salva `.broadcast/verification.json`. Os testes rápidos continuam em `npm run test:broadcast` e não controlam o OBS.
+
+
+## Prompt e contexto para outra máquina
+
+O prompt de instalação está em [docs/broadcast/PROMPT-INSTALAR-EM-OUTRO-PC.md](docs/broadcast/PROMPT-INSTALAR-EM-OUTRO-PC.md), e as decisões e verificações históricas estão em [docs/broadcast/REGISTRO-COMPLETO-DA-LIVE.md](docs/broadcast/REGISTRO-COMPLETO-DA-LIVE.md).
+
+A integração MCP opcional também está versionada em `scripts/broadcast/mcp/`, com inicializador e lockfile próprios. Execute `npm ci` nessa pasta e registre `start.mjs` no cliente MCP com o caminho do Node desta máquina. O inicializador usa a configuração e a senha locais do OBS; nenhuma credencial do computador original é transferida. O controlador da live funciona sem essa integração.
