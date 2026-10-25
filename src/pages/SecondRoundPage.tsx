@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, Flag, RefreshCw } from 'lucide-react';
 import { StateMark, LocalAreaPanel, ElectionHistoryPanel, LatestUpdatesPanel, type ElectionHistoryPoint } from '../components/ElectionBroadcastPanels';
 import toast from 'react-hot-toast';
@@ -8,6 +8,7 @@ import SEO from '../components/SEO';
 import ElectionMap, { createElectionMapShareImage } from '../components/ElectionMap';
 import ElectionRaceDashboard from '../components/ElectionRaceDashboard';
 import ElectionVerticalScore from '../components/ElectionVerticalScore';
+import { recordElectionHistory, restoreElectionHistory, stabilizeElectionResult } from '../lib/electionLiveState';
 import ElectionCandidatePhoto from '../components/ElectionCandidatePhoto';
 import ElectionHeader from '../components/ElectionHeader';
 import { ElectionResult, ELECTION_STATES, electionCandidateColor } from '../lib/elections';
@@ -380,10 +381,12 @@ function ExteriorSummaryPanel({ snapshot }: { snapshot?: ElectionMapSnapshot }) 
 }
 
 export default function SecondRoundPage() {
+  const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const [fullscreen, setFullscreen] = useState(false);
   const [viewerCount, setViewerCount] = useState<number | null>(null);
   const [historyPoints, setHistoryPoints] = useState<ElectionHistoryPoint[]>([]);
+  const historyPointsRef = useRef<ElectionHistoryPoint[]>([]);
   const historyScope = useRef('');
   const pageRef = useRef<HTMLDivElement>(null);
   const requestedUF = params.get('uf') || 'BR';
@@ -404,9 +407,12 @@ export default function SecondRoundPage() {
   });
   const results = useQuery({
     queryKey: ['election-results', uf, office, round, municipality, municipalityId],
-    queryFn: ({ signal }) => fetchElectionResults(selection, signal),
+    queryFn: async ({ signal }) => {
+      const incoming = await fetchElectionResults(selection, signal);
+      return stabilizeElectionResult(queryClient.getQueryData<ElectionResult>(['election-results', uf, office, round, municipality, municipalityId]), incoming);
+    },
     enabled: uf !== 'EX' && (uf !== 'BR' || office === 1) && !(municipalityId && !municipality), staleTime: 0, refetchInterval: 10_000,
-    refetchIntervalInBackground: false, refetchOnWindowFocus: true, refetchOnReconnect: true, retry: 1,
+    refetchIntervalInBackground: true, refetchOnWindowFocus: true, refetchOnReconnect: true, retry: 1,
   });
   const zoneResults = useQuery({
     queryKey: ['election-zones', uf, office, round, municipality],
@@ -491,7 +497,7 @@ export default function SecondRoundPage() {
   const showStartingPanel = uf !== 'EX' && !(uf === 'BR' && office === 3) && !hasCountedVotes;
   const historyData = uf === 'EX' ? undefined : uf === 'BR' && office !== 1 ? aggregateResults : dashboardData;
   const historyTitle = `${officeSingular} · ${stateName}`;
-  const historyKey = `${uf}:${office}:${round}`;
+  const historyKey = `${uf}:${office}:${round}:${municipality}:${municipalityId}`;
   const activeAreas = (map.data?.areas || []).filter(area => area.available).length;
   const nationalPresident = uf === 'BR' && office === 1;
   const stateOverview = uf !== 'BR' && uf !== 'EX' && !municipality && !municipalityId;
@@ -509,22 +515,19 @@ export default function SecondRoundPage() {
         : <ElectionRaceDashboard data={dashboardData} title={title} loading={dashboardLoading} unavailable={dashboardUnavailable} refreshing={results.isFetching || map.isFetching} onRefresh={refreshMainRace} />;
 
   useEffect(() => {
-    if (historyScope.current !== historyKey) {
-      historyScope.current = historyKey;
-      setHistoryPoints([]);
-      return;
+    const changedScope = historyScope.current !== historyKey;
+    historyScope.current = historyKey;
+    const storageKey = `btmt-election-history:${new Date().getFullYear()}:${historyKey}`;
+    let restored: ElectionHistoryPoint[] = [];
+    if (changedScope) {
+      try { restored = restoreElectionHistory(localStorage.getItem(storageKey)); } catch { /* Storage may be disabled. */ }
     }
-    if (!historyData || historyData.percentageCounted <= 0 || !historyData.candidates.some(candidate => candidate.votes > 0)) return;
-    const point: ElectionHistoryPoint = {
-      completion: historyData.percentageCounted,
-      candidates: historyData.candidates.map(candidate => ({ id: candidate.id || candidate.number, number: candidate.number, name: candidate.name, party: candidate.party, percentage: candidate.percentage })),
-    };
-    setHistoryPoints(previous => {
-      const last = previous.at(-1);
-      const unchanged = last && Math.abs(last.completion - point.completion) < 0.01 && point.candidates.every(candidate => Math.abs((last.candidates.find(old => old.id === candidate.id)?.percentage ?? -1) - candidate.percentage) < 0.01);
-      if (unchanged) return previous;
-      return [...previous, point].slice(-120);
-    });
+    const next = recordElectionHistory(changedScope ? restored : historyPointsRef.current, historyData);
+    historyPointsRef.current = next;
+    setHistoryPoints(next);
+    if (next.length) {
+      try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Keep collecting in memory if storage is full or disabled. */ }
+    }
   }, [historyKey, historyData]);
 
   useEffect(() => {
