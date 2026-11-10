@@ -13,7 +13,7 @@ import { useConfig } from '../lib/configService';
 import { parseRolePermissions, canAccess, Feature, DEFAULT_ROLE_PERMISSIONS, FEATURE_LABELS, ALL_FEATURES, normalizeRole, KNOWN_ROLES } from '../lib/permissions';
 import { extractApiError, getStatus } from '../lib/apiError';
 import { normalizeInstagramPostUrl } from '../lib/instagramEmbed';
-import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, LogOut, Settings, Upload, Sparkles, Copy, Check, ShoppingBag, Users, Shield, Lock, Key, AlertTriangle, Image as ImageIcon, HardDrive, Search } from 'lucide-react';
+import { Edit2, Trash2, Plus, Save, X, LayoutTemplate, Newspaper, Eye, LogOut, Settings, Upload, Sparkles, Copy, Check, ShoppingBag, Users, Shield, Lock, Key, AlertTriangle, Image as ImageIcon, HardDrive, Search, MessageCircle } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import AdminCategories from './AdminCategories';
@@ -21,6 +21,7 @@ import AdminHomeLayout from './AdminHomeLayout';
 import AdminListings from './AdminListings';
 import AdminBanners from './AdminBanners';
 import AdminImages from './AdminImages';
+import AdminComments from './AdminComments';
 import { useAuth } from '../lib/AuthContext';
 import toast from 'react-hot-toast';
 
@@ -618,11 +619,11 @@ export default function AdminDashboard() {
     getUsers().then(setUsers).catch(console.error);
   }, []);
   
-  const [activeTab, setActiveTab] = useState<'news' | 'categories' | 'layout' | 'listings' | 'banners' | 'users' | 'images' | 'permissions'>('news');
+  const [activeTab, setActiveTab] = useState<'news' | 'categories' | 'layout' | 'listings' | 'banners' | 'users' | 'images' | 'comments' | 'permissions'>('news');
 
   // Se entrou em "permissions" e não é admin, força sair (somente essa aba é hardcoded admin-only).
   useEffect(() => {
-    if (activeTab === 'permissions' && normalizeRole(user?.role) !== 'admin') {
+    if ((activeTab === 'permissions' || activeTab === 'comments') && normalizeRole(user?.role) !== 'admin') {
       setActiveTab('news');
     }
   }, [user?.role, activeTab]);
@@ -1235,6 +1236,17 @@ export default function AdminDashboard() {
             })}
             {normalizeRole(user?.role) === 'admin' && (
               <button
+                onClick={() => setActiveTab('comments')}
+                className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
+                  activeTab === 'comments' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
+                }`}
+              >
+                <MessageCircle className="w-4 h-4 md:w-5 md:h-5" />
+                Comentários
+              </button>
+            )}
+            {normalizeRole(user?.role) === 'admin' && (
+              <button
                 onClick={() => setActiveTab('permissions')}
                 className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
                   activeTab === 'permissions' ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
@@ -1276,6 +1288,8 @@ export default function AdminDashboard() {
 
       {activeTab === 'permissions' ? (
         normalizeRole(user?.role) === 'admin' ? <PermissionsPanel /> : <NoPermissionPanel feature="permissions" />
+      ) : activeTab === 'comments' ? (
+        normalizeRole(user?.role) === 'admin' ? <AdminComments /> : <NoPermissionPanel feature="news" />
       ) : activeTab === 'categories' ? (
         can('categories') ? (
           <div className="mt-8">

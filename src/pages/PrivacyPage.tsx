@@ -62,6 +62,10 @@ export default function PrivacyPage() {
               </li>
               <li><strong>Fale Conosco:</strong> nome e e-mail informados no formulário de contato.</li>
               <li>
+                <strong>Comentários em notícias:</strong> nome, e-mail e texto enviados voluntariamente.
+                O nome e o comentário aprovado ficam visíveis publicamente; o e-mail não é exibido.
+              </li>
+              <li>
                 <strong>Publicidade (anúncios em banner):</strong> ao exibir banners de anunciantes, o servidor
                 que hospeda a imagem do anúncio pode registrar seu endereço IP e outros metadados da requisição
                 HTTP. O Boa Tarde MT não controla esse processamento, que ocorre nos sistemas do anunciante.
@@ -77,6 +81,10 @@ export default function PrivacyPage() {
               <li>Envio de boletins informativos (newsletter) — base legal: <em>consentimento (Art. 7°, I, LGPD)</em>.</li>
               <li>Análise de audiência e melhoria do serviço — base legal: <em>consentimento explícito (Art. 7°, I, LGPD)</em>.</li>
               <li>Atendimento a solicitações de contato — base legal: <em>execução de procedimentos preliminares</em>.</li>
+              <li>
+                Recebimento, moderação e exibição de comentários em notícias. O e-mail é usado pela equipe
+                para administrar a moderação e prevenir abuso, e permanece restrito ao painel administrativo.
+              </li>
               <li>
                 Exibição de publicidade (banners) configurada pela equipe editorial do Boa Tarde MT —
                 base legal: <em>legítimo interesse do controlador (Art. 7°, IX, LGPD)</em>, na viabilização

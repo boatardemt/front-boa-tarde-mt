@@ -1,0 +1,98 @@
+import { useState, type FormEvent } from 'react';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { MessageCircle, Send } from 'lucide-react';
+import { createArticleComment, listArticleComments } from '../services/commentService';
+import { extractApiError } from '../lib/apiError';
+
+const dateFormatter = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeStyle: 'short' });
+
+export default function ArticleComments({ slug }: { slug: string }) {
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState({ name: '', email: '', body: '', website: '' });
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const comments = useInfiniteQuery({
+    queryKey: ['article-comments', slug],
+    queryFn: ({ pageParam }) => listArticleComments(slug, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: last => last.page * last.limit < last.total ? last.page + 1 : undefined,
+    staleTime: 30_000,
+  });
+  const send = useMutation({
+    mutationFn: () => createArticleComment(slug, form),
+    onSuccess: async response => {
+      setForm({ name: '', email: '', body: '', website: '' });
+      setError('');
+      setNotice(response.message || 'Comentário enviado para análise da equipe.');
+      await queryClient.invalidateQueries({ queryKey: ['article-comments', slug] });
+    },
+    onError: err => { setNotice(''); setError(extractApiError(err, 'Não foi possível enviar o comentário. Tente novamente.')); },
+  });
+  const total = comments.data?.pages[0]?.total ?? 0;
+  const items = comments.data?.pages.flatMap(page => page.data) ?? [];
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setNotice('');
+    setError('');
+    send.mutate();
+  };
+
+  return (
+    <section aria-labelledby="article-comments-title" className="mt-12 border-t border-border pt-8">
+      <div className="mb-6 flex items-center gap-3">
+        <MessageCircle className="h-5 w-5 text-primary" aria-hidden="true" />
+        <h2 id="article-comments-title" className="text-lg font-black sm:text-xl">Comentários</h2>
+        <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary" aria-label={`${total} comentários publicados`}>{total}</span>
+      </div>
+
+      <form onSubmit={submit} className="rounded-lg border border-border bg-surface p-4 sm:p-5">
+        <h3 className="mb-1 text-base font-bold">Deixe seu comentário</h3>
+        <p className="mb-4 text-sm text-secondary">Seu e-mail não será publicado. Comentários passam por análise antes de aparecer na notícia.</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="comment-name" className="mb-1 block text-sm font-semibold">Nome</label>
+            <input id="comment-name" name="name" autoComplete="name" required minLength={2} maxLength={80} value={form.name} onChange={e => setForm(current => ({ ...current, name: e.target.value }))} className="h-11 w-full rounded-md border border-border bg-background px-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+          </div>
+          <div>
+            <label htmlFor="comment-email" className="mb-1 block text-sm font-semibold">E-mail <span className="font-normal text-secondary">(privado)</span></label>
+            <input id="comment-email" name="email" type="email" autoComplete="email" required maxLength={254} value={form.email} onChange={e => setForm(current => ({ ...current, email: e.target.value }))} className="h-11 w-full rounded-md border border-border bg-background px-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+          </div>
+        </div>
+        <div className="sr-only" aria-hidden="true">
+          <label htmlFor="comment-website">Website</label>
+          <input id="comment-website" name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={e => setForm(current => ({ ...current, website: e.target.value }))} />
+        </div>
+        <div className="mt-4">
+          <label htmlFor="comment-body" className="mb-1 block text-sm font-semibold">Comentário</label>
+          <textarea id="comment-body" name="comment" required minLength={3} maxLength={2000} rows={5} value={form.body} onChange={e => setForm(current => ({ ...current, body: e.target.value }))} className="w-full resize-y rounded-md border border-border bg-background px-3 py-2.5 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" aria-describedby="comment-guidance comment-count" />
+          <div className="mt-1 flex justify-between gap-3 text-xs text-secondary"><span id="comment-guidance">Até 2.000 caracteres. Não publique dados pessoais.</span><span id="comment-count" aria-live="polite">{form.body.length}/2.000</span></div>
+        </div>
+        {notice && <p className="mt-4 rounded-md bg-green-50 px-3 py-2 text-sm text-green-800" role="status">{notice}</p>}
+        {error && <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
+        <button type="submit" disabled={send.isPending} className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60">
+          <Send className="h-4 w-4" aria-hidden="true" />{send.isPending ? 'Enviando…' : 'Enviar comentário'}
+        </button>
+      </form>
+
+      <div className="mt-7" aria-live="polite">
+        {comments.isLoading ? <p className="py-5 text-sm text-secondary">Carregando comentários…</p>
+          : comments.isError ? <div className="py-5 text-sm text-secondary"><p>Não foi possível carregar os comentários agora.</p><button className="mt-2 font-bold text-primary underline" onClick={() => void comments.refetch()}>Tentar novamente</button></div>
+          : items.length === 0 ? <p className="rounded-md bg-background px-4 py-5 text-sm text-secondary">Ainda não há comentários publicados. Seja o primeiro a comentar.</p>
+          : <>
+            <ul className="divide-y divide-border">
+              {items.map(comment => <li key={comment.id} className="py-5 first:pt-0">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <h3 className="text-sm font-bold">{comment.name}</h3>
+                  <time className="text-xs text-secondary" dateTime={comment.createdAt}>{dateFormatter.format(new Date(comment.createdAt))}</time>
+                </div>
+                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-[#343434]">{comment.body}</p>
+              </li>)}
+            </ul>
+            {comments.hasNextPage && <button type="button" disabled={comments.isFetchingNextPage} onClick={() => void comments.fetchNextPage()} className="mt-4 min-h-10 rounded-md border border-border px-4 py-2 text-sm font-semibold hover:bg-background disabled:opacity-60">{comments.isFetchingNextPage ? 'Carregando…' : 'Carregar comentários anteriores'}</button>}
+          </>}
+      </div>
+      <p className="mt-5 text-xs leading-relaxed text-secondary">Comentários representam a opinião de seus autores. A equipe pode ocultar mensagens ofensivas, discriminatórias, com dados pessoais ou que violem direitos de terceiros.</p>
+    </section>
+  );
+}

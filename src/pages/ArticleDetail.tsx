@@ -20,6 +20,7 @@ import { useConfig } from '../lib/configService';
 import { normalizeArticle, normalizeArticles } from '../lib/articleAdapter';
 import { isValidEmail } from '../lib/validators';
 import BannerSlot from '../components/BannerSlot';
+import ArticleComments from '../components/ArticleComments';
 import { toISO } from '../lib/dateUtils';
 import toast from 'react-hot-toast';
 
@@ -452,6 +453,8 @@ export default function ArticleDetail() {
         </footer>
 
         <BannerSlot position="article_after_content" className="my-8" />
+
+        <ArticleComments slug={article.slug} />
 
         {relatedArticles.length > 0 && (
           <section className="mt-12 border-t border-border pt-8">
