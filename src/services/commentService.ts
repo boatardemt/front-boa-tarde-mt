@@ -23,12 +23,12 @@ export interface CommentPage<T> {
 }
 
 export async function listArticleComments(slug: string, page = 1): Promise<CommentPage<ArticleComment>> {
-  const { data } = await apiClient.get<CommentPage<ArticleComment>>(`/articles/${encodeURIComponent(slug)}/comments`, { params: { page, limit: 20 } });
+  const { data } = await apiClient.get<CommentPage<ArticleComment>>(`/article-comments/${encodeURIComponent(slug)}`, { params: { page, limit: 20 } });
   return data;
 }
 
 export async function createArticleComment(slug: string, input: { name: string; email: string; body: string; website: string }): Promise<{ message: string }> {
-  const { data } = await apiClient.post<{ message: string }>(`/articles/${encodeURIComponent(slug)}/comments`, input);
+  const { data } = await apiClient.post<{ message: string }>(`/article-comments/${encodeURIComponent(slug)}`, input);
   return data;
 }
 
