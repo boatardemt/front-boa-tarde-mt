@@ -22,6 +22,7 @@ import AdminListings from './AdminListings';
 import AdminBanners from './AdminBanners';
 import AdminImages from './AdminImages';
 import AdminComments from './AdminComments';
+import CoverImageCropper from '../components/CoverImageCropper';
 import { useAuth } from '../lib/AuthContext';
 import toast from 'react-hot-toast';
 
@@ -73,6 +74,10 @@ interface AdminArticleFormData {
   category: string;
   image: string;
   imageCaption: string;
+  whatsappUrl: string;
+  whatsappPrompt: string;
+  whatsappButtonLabel: string;
+  whatsappButtonColor: string;
   tags: string;
   readTime?: string;
   status: 'published' | 'draft' | 'private';
@@ -762,11 +767,17 @@ export default function AdminDashboard() {
     category: categories[0]?.name || 'Mundo',
     image: '',
     imageCaption: '',
+    whatsappUrl: '',
+    whatsappPrompt: '',
+    whatsappButtonLabel: '💬 Falar no WhatsApp',
+    whatsappButtonColor: 'green',
     tags: '',
     status: 'published',
   });
 
   const [formData, setFormData] = useState<AdminArticleFormData>(getInitialFormData);
+  const [coverCropFile, setCoverCropFile] = useState<File | null>(null);
+  const [whatsappDialogOpen, setWhatsappDialogOpen] = useState(false);
 
   useEffect(() => {
     if (!editingId && user) {
@@ -803,6 +814,7 @@ export default function AdminDashboard() {
   }, [sortedArticles, searchQuery, filterStatus]);
 
   const handleEdit = async (article: Article) => {
+    setCoverCropFile(null);
     setEditingId(article.id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     // Clear editor while fetching to avoid stale content flash
@@ -826,6 +838,10 @@ export default function AdminDashboard() {
       category: full.categories?.[0]?.name || 'Mundo',
       image: full.coverImage || '',
       imageCaption: full.imageCaption || '',
+      whatsappUrl: full.whatsappUrl || '',
+      whatsappPrompt: full.whatsappPrompt || '',
+      whatsappButtonLabel: full.whatsappButtonLabel || '',
+      whatsappButtonColor: full.whatsappButtonColor || 'green',
       tags: Array.isArray(full.tags)
         ? full.tags.map((t: any) => (typeof t === 'string' ? t : t?.name)).filter(Boolean).join(', ')
         : '',
@@ -847,6 +863,7 @@ export default function AdminDashboard() {
 
   const clearForm = () => {
     setEditingId(null);
+    setCoverCropFile(null);
     setFormData(getInitialFormData());
     
     // Clean ReactQuill instance explicitly to avoid onChange callbacks with old text
@@ -861,6 +878,17 @@ export default function AdminDashboard() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       titleInputRef.current?.focus();
     }, 0);
+  };
+
+  const handleCoverCropConfirm = async (file: File) => {
+    try {
+      const url = await uploadImage(file, 'cover');
+      setFormData(prev => ({ ...prev, image: url }));
+      setCoverCropFile(null);
+      toast.success('Enquadramento aplicado e capa enviada.');
+    } catch (error) {
+      toast.error(error instanceof Error && error.message ? error.message : 'Erro ao enviar a capa.', { duration: 8000 });
+    }
   };
 
   const handleCopyPrompt = () => {
@@ -894,6 +922,15 @@ export default function AdminDashboard() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (formData.whatsappUrl.trim()) {
+      try {
+        const url = new URL(formData.whatsappUrl.trim());
+        if (url.protocol !== 'https:' || !['wa.me', 'api.whatsapp.com', 'chat.whatsapp.com', 'whatsapp.com', 'www.whatsapp.com'].includes(url.hostname.toLowerCase())) throw new Error();
+      } catch {
+        toast.error('Use um link HTTPS válido do WhatsApp, como https://wa.me/5565999999999.');
+        return;
+      }
+    }
     setIsSubmitting(true);
     
     try {
@@ -907,6 +944,10 @@ export default function AdminDashboard() {
         // Backend usually expects category_id or categoryId
         slug,
         status: formData.status || 'published',
+        whatsappUrl: formData.whatsappUrl,
+        whatsappPrompt: formData.whatsappPrompt,
+        whatsappButtonLabel: formData.whatsappButtonLabel,
+        whatsappButtonColor: formData.whatsappButtonColor,
       };
       
       const currentCategory = categories.find(c => c.name === formData.category);
@@ -963,7 +1004,7 @@ export default function AdminDashboard() {
 
       // Remove undefined or empty strings that might cause validation errors
       Object.keys(payload).forEach(key => {
-        if (payload[key] === undefined || payload[key] === null || payload[key] === '') {
+        if (payload[key] === undefined || payload[key] === null || (payload[key] === '' && !key.startsWith('whatsapp'))) {
           delete payload[key];
         }
       });
@@ -1181,6 +1222,31 @@ export default function AdminDashboard() {
 
   return (
     <div className="flex flex-col w-full h-full">
+      {coverCropFile && <CoverImageCropper file={coverCropFile} onCancel={() => setCoverCropFile(null)} onConfirm={handleCoverCropConfirm} />}
+      {whatsappDialogOpen && createPortal(
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 p-3 sm:p-6" onMouseDown={event => { if (event.target === event.currentTarget) setWhatsappDialogOpen(false); }}>
+          <form role="dialog" aria-modal="true" aria-labelledby="whatsapp-cta-title" className="w-full max-w-lg rounded-xl bg-surface p-5 shadow-2xl sm:p-6"
+            onSubmit={event => { event.preventDefault(); setWhatsappDialogOpen(false); toast.success(formData.whatsappUrl ? 'Botão do WhatsApp configurado.' : 'Botão do WhatsApp removido.'); }}>
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div><h2 id="whatsapp-cta-title" className="text-lg font-bold">Botão de WhatsApp</h2><p className="mt-1 text-sm text-secondary">O destaque será exibido ao final do conteúdo da notícia.</p></div>
+              <button type="button" aria-label="Fechar" onClick={() => setWhatsappDialogOpen(false)} className="rounded-md p-2 hover:bg-background"><X className="h-5 w-5" /></button>
+            </div>
+            <label htmlFor="whatsapp-url" className="mb-1 block text-sm font-medium">Link do WhatsApp</label>
+            <input id="whatsapp-url" type="url" value={formData.whatsappUrl} onChange={event => setFormData(prev => ({ ...prev, whatsappUrl: event.target.value }))}
+              placeholder="https://wa.me/5565999999999" className="mb-3 min-h-11 w-full rounded-md border border-border bg-background px-3 py-2" />
+            <p className="-mt-2 mb-4 text-xs text-secondary">Use um link wa.me, api.whatsapp.com ou chat.whatsapp.com.</p>
+            <label htmlFor="whatsapp-prompt" className="mb-1 block text-sm font-medium">Chamada acima do botão</label>
+            <input id="whatsapp-prompt" maxLength={180} value={formData.whatsappPrompt} onChange={event => setFormData(prev => ({ ...prev, whatsappPrompt: event.target.value }))}
+              placeholder="👉 Fale diretamente com a autora" className="mb-4 min-h-11 w-full rounded-md border border-border bg-background px-3 py-2" />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><label htmlFor="whatsapp-label" className="mb-1 block text-sm font-medium">Texto do botão</label><input id="whatsapp-label" maxLength={60} value={formData.whatsappButtonLabel} onChange={event => setFormData(prev => ({ ...prev, whatsappButtonLabel: event.target.value }))} className="min-h-11 w-full rounded-md border border-border bg-background px-3 py-2" /></div>
+              <div><label htmlFor="whatsapp-color" className="mb-1 block text-sm font-medium">Cor do botão</label><select id="whatsapp-color" value={formData.whatsappButtonColor} onChange={event => setFormData(prev => ({ ...prev, whatsappButtonColor: event.target.value }))} className="min-h-11 w-full rounded-md border border-border bg-background px-3 py-2"><option value="green">Verde WhatsApp</option><option value="purple">Roxo</option><option value="blue">Azul</option><option value="dark">Preto</option></select></div>
+            </div>
+            {formData.whatsappUrl && <div className="mt-4 rounded-lg border border-border bg-background p-4 text-center"><p className="mb-3 text-sm font-semibold">{formData.whatsappPrompt || 'Fale com a gente pelo WhatsApp'}</p><span className={`inline-flex min-h-11 items-center justify-center rounded-lg px-5 py-3 font-bold text-white ${formData.whatsappButtonColor === 'purple' ? 'bg-purple-700' : formData.whatsappButtonColor === 'blue' ? 'bg-blue-700' : formData.whatsappButtonColor === 'dark' ? 'bg-zinc-900' : 'bg-green-600'}`}>{formData.whatsappButtonLabel || '💬 Falar no WhatsApp'}</span></div>}
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between"><button type="button" onClick={() => { setFormData(prev => ({ ...prev, whatsappUrl: '', whatsappPrompt: '' })); setWhatsappDialogOpen(false); }} className="min-h-11 rounded-md px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">Remover botão</button><div className="flex justify-end gap-2"><button type="button" onClick={() => setWhatsappDialogOpen(false)} className="min-h-11 rounded-md border border-border px-4 py-2">Cancelar</button><button type="submit" className="min-h-11 rounded-md bg-primary px-4 py-2 font-bold text-white">Salvar</button></div></div>
+          </form>
+        </div>, document.body
+      )}
       {linkDialog && createPortal(
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
           onKeyDown={event => { if (event.key === 'Escape') setLinkDialog(null); }}>
@@ -1516,17 +1582,8 @@ export default function AdminDashboard() {
                           return;
                         }
                         if (check.warning) toast(check.warning, { duration: 6000, icon: '⚠️' });
-                        try {
-                          // purpose=cover ativa a regra de capa no servidor
-                          // (rejeita < 870px, amplia 870–1199 para 1200).
-                          const url = await uploadImage(file, 'cover');
-                          setFormData(prev => ({ ...prev, image: url }));
-                        } catch (err) {
-                          toast.error(
-                            err instanceof Error && err.message ? err.message : 'Erro ao fazer upload da imagem',
-                            { duration: 8000 },
-                          );
-                        }
+                        setCoverCropFile(file);
+                        e.target.value = '';
                       }}
                     />
                   </label>
@@ -1569,7 +1626,10 @@ export default function AdminDashboard() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#313131] mb-1">Conteúdo</label>
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                  <label className="block text-sm font-medium text-[#313131]">Conteúdo</label>
+                  <button type="button" onClick={() => setWhatsappDialogOpen(true)} className="inline-flex min-h-9 items-center gap-2 rounded-md border border-green-600/40 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800 hover:bg-green-100"><MessageCircle className="h-4 w-4" />{formData.whatsappUrl ? 'Editar botão de WhatsApp' : 'Adicionar botão de WhatsApp'}</button>
+                </div>
                 <div className="rounded-md border border-border overflow-hidden">
                   <ReactQuill
                     ref={quillRef}

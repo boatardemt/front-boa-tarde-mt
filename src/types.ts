@@ -42,6 +42,10 @@ export interface Article {
   excerpt: string;
   coverImage?: string;
   imageCaption?: string;
+  whatsappUrl?: string;
+  whatsappPrompt?: string;
+  whatsappButtonLabel?: string;
+  whatsappButtonColor?: string;
   status: 'published' | 'draft' | 'archived' | 'private';
   featured: boolean;
   publishedAt?: string;
@@ -62,6 +66,10 @@ export interface NormalizedArticle {
   content: string;
   image: string;
   imageCaption: string;
+  whatsappUrl: string;
+  whatsappPrompt: string;
+  whatsappButtonLabel: string;
+  whatsappButtonColor: string;
   publishedAt: Date;
   updatedAt: Date;
   tags: string[];

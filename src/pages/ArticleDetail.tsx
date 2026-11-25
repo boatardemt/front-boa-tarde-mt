@@ -134,6 +134,14 @@ export default function ArticleDetail() {
   );
 
   const youtubeId = useMemo(() => extractYouTubeId(article?.content || ''), [article?.content]);
+  const whatsappHref = useMemo(() => {
+    const raw = article?.whatsappUrl?.trim();
+    if (!raw) return '';
+    try {
+      const url = new URL(raw);
+      return url.protocol === 'https:' && ['wa.me', 'api.whatsapp.com', 'chat.whatsapp.com', 'whatsapp.com', 'www.whatsapp.com'].includes(url.hostname.toLowerCase()) ? url.href : '';
+    } catch { return ''; }
+  }, [article?.whatsappUrl]);
 
   const contentRef = useRef<HTMLElement>(null);
   const lastWrittenHtmlRef = useRef<string | null>(null);
@@ -392,6 +400,12 @@ export default function ArticleDetail() {
         <div className="w-full max-w-full overflow-hidden">
           <article ref={contentRef} className="article-content" />
         </div>
+        {whatsappHref && <section aria-label="Contato por WhatsApp" className="my-8 rounded-xl border border-green-200 bg-green-50 px-4 py-6 text-center sm:px-8">
+          <p className="mx-auto mb-4 max-w-2xl text-base font-semibold text-zinc-800">{article?.whatsappPrompt || 'Fale diretamente pelo WhatsApp:'}</p>
+          <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-lg px-6 py-3 text-center font-bold text-white shadow-md transition hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${article?.whatsappButtonColor === 'purple' ? 'bg-purple-700' : article?.whatsappButtonColor === 'blue' ? 'bg-blue-700' : article?.whatsappButtonColor === 'dark' ? 'bg-zinc-900' : 'bg-[#25a849]'}`}>
+            <span aria-hidden="true">💬</span><span>{article?.whatsappButtonLabel || 'Falar no WhatsApp'}</span>
+          </a>
+        </section>}
 
         {/* Newsletter mobile — aparece apenas abaixo de lg onde o aside fica oculto */}
         {newsletterEnabled && <div className="lg:hidden mt-10 rounded-xl border border-border bg-surface p-5">

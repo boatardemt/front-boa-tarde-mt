@@ -16,6 +16,10 @@ interface PreviewData {
   category: string;
   image: string;
   imageCaption: string;
+  whatsappUrl?: string;
+  whatsappPrompt?: string;
+  whatsappButtonLabel?: string;
+  whatsappButtonColor?: string;
   readTime?: string;
   status: 'published' | 'draft' | 'private';
 }
@@ -91,6 +95,12 @@ export default function AdminArticlePreview() {
     const d = new Date(data.date);
     if (isNaN(d.getTime())) return data.date;
     return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+  })();
+  const whatsappHref = (() => {
+    try {
+      const url = new URL(data.whatsappUrl || '');
+      return url.protocol === 'https:' && ['wa.me', 'api.whatsapp.com', 'chat.whatsapp.com', 'whatsapp.com', 'www.whatsapp.com'].includes(url.hostname.toLowerCase()) ? url.href : '';
+    } catch { return ''; }
   })();
 
   return (
@@ -168,6 +178,12 @@ export default function AdminArticlePreview() {
         )}
 
         <article ref={contentRef} className="article-content max-w-none break-words" />
+        {whatsappHref && <section aria-label="Contato por WhatsApp" className="my-8 rounded-xl border border-green-200 bg-green-50 px-4 py-6 text-center sm:px-8">
+          <p className="mx-auto mb-4 max-w-2xl text-base font-semibold text-zinc-800">{data.whatsappPrompt || 'Fale diretamente pelo WhatsApp:'}</p>
+          <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-lg px-6 py-3 text-center font-bold text-white shadow-md ${data.whatsappButtonColor === 'purple' ? 'bg-purple-700' : data.whatsappButtonColor === 'blue' ? 'bg-blue-700' : data.whatsappButtonColor === 'dark' ? 'bg-zinc-900' : 'bg-[#25a849]'}`}>
+            <span aria-hidden="true">💬</span><span>{data.whatsappButtonLabel || 'Falar no WhatsApp'}</span>
+          </a>
+        </section>}
 
         <footer className="mt-8 flex flex-wrap items-center gap-3 border-t border-border pt-8">
           {data.category && (
