@@ -27,7 +27,7 @@ export async function listArticleComments(slug: string, page = 1): Promise<Comme
   return data;
 }
 
-export async function createArticleComment(slug: string, input: { name: string; email: string; body: string; website: string }): Promise<{ message: string }> {
+export async function createArticleComment(slug: string, input: { name: string; email: string; body: string; website: string; antiBotToken: string }): Promise<{ message: string }> {
   const { data } = await apiClient.post<{ message: string }>(`/article-comments/${encodeURIComponent(slug)}`, input);
   return data;
 }

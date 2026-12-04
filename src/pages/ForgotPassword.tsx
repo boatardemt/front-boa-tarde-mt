@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, KeyRound } from 'lucide-react';
 import { forgotPassword } from '../services/authService';
+import { getAntiBotToken } from '../services/antiBotService';
 
 function UseCodeForm({ onBack }: { onBack: () => void }) {
   const navigate = useNavigate();
@@ -58,16 +59,28 @@ export default function ForgotPassword() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
   const [showCode, setShowCode] = useState(false);
+  const [antiBotToken, setAntiBotToken] = useState('');
+  const [website, setWebsite] = useState('');
+
+  useEffect(() => {
+    getAntiBotToken('forgot-password').then(setAntiBotToken).catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!antiBotToken) {
+      setError('Preparando a solicitação. Tente novamente em instantes.');
+      getAntiBotToken('forgot-password').then(token => { setAntiBotToken(token); setError(''); }).catch(() => setError('Não foi possível preparar a solicitação. Atualize a página e tente novamente.'));
+      return;
+    }
     setLoading(true);
     setError('');
     try {
-      await forgotPassword(email);
+      await forgotPassword(email, antiBotToken, website);
       setSent(true);
     } catch {
       setError('Erro ao enviar. Tente novamente.');
+      getAntiBotToken('forgot-password').then(setAntiBotToken).catch(() => {});
     } finally {
       setLoading(false);
     }
@@ -120,6 +133,11 @@ export default function ForgotPassword() {
               <div className="mb-4 rounded bg-red-100 p-3 text-sm text-red-600">{error}</div>
             )}
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              <div className="sr-only" aria-hidden="true">
+                <label htmlFor="recovery-website">Website</label>
+                <input id="recovery-website" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} />
+              </div>
+              <input type="hidden" name="antiBotToken" value={antiBotToken} readOnly />
               <div>
                 <label className="mb-2 block text-sm font-medium text-[#313131]">E-mail</label>
                 <input

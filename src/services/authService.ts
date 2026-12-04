@@ -9,6 +9,8 @@ function normalizeUserRole<T extends { role?: string } | null | undefined>(u: T)
 export interface LoginCredentials {
   email: string;
   password: string;
+  website: string;
+  antiBotToken: string;
 }
 
 export interface LoginResponse {
@@ -73,15 +75,17 @@ export async function logoutApi(): Promise<void> {
   }
 }
 
-export async function forgotPassword(email: string): Promise<void> {
-  await apiClient.post('/auth/forgot-password', { email });
+export async function forgotPassword(email: string, antiBotToken: string, website = ''): Promise<void> {
+	await apiClient.post('/auth/forgot-password', { email, antiBotToken, website });
 }
 
 export async function resetPassword(
   credential: { token?: string; code?: string },
   newPassword: string,
+  antiBotToken: string,
+  website = '',
 ): Promise<void> {
-  await apiClient.post('/auth/reset-password', { ...credential, newPassword });
+	await apiClient.post('/auth/reset-password', { ...credential, newPassword, antiBotToken, website });
 }
 
 export async function createUser(data: { name: string; email: string; password: string; role: string }): Promise<User> {

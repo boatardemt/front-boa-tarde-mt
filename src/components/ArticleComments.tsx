@@ -1,16 +1,27 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MessageCircle, Send } from 'lucide-react';
 import { createArticleComment, listArticleComments } from '../services/commentService';
 import { extractApiError } from '../lib/apiError';
+import { getAntiBotToken } from '../services/antiBotService';
 
 const dateFormatter = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeStyle: 'short' });
 
 export default function ArticleComments({ slug }: { slug: string }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState({ name: '', email: '', body: '', website: '' });
+  const [antiBotToken, setAntiBotToken] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const refreshAntiBotToken = useCallback(async () => {
+    const token = await getAntiBotToken('comment', slug);
+    setAntiBotToken(token);
+  }, [slug]);
+  useEffect(() => {
+    let active = true;
+    getAntiBotToken('comment', slug).then(token => { if (active) setAntiBotToken(token); }).catch(() => {});
+    return () => { active = false; };
+  }, [slug]);
   const comments = useInfiniteQuery({
     queryKey: ['article-comments', slug],
     queryFn: ({ pageParam }) => listArticleComments(slug, pageParam),
@@ -19,14 +30,16 @@ export default function ArticleComments({ slug }: { slug: string }) {
     staleTime: 30_000,
   });
   const send = useMutation({
-    mutationFn: () => createArticleComment(slug, form),
+    mutationFn: () => createArticleComment(slug, { ...form, antiBotToken }),
     onSuccess: async response => {
       setForm({ name: '', email: '', body: '', website: '' });
+      setAntiBotToken('');
+      void refreshAntiBotToken();
       setError('');
       setNotice(response.message || 'Comentário enviado para análise da equipe.');
       await queryClient.invalidateQueries({ queryKey: ['article-comments', slug] });
     },
-    onError: err => { setNotice(''); setError(extractApiError(err, 'Não foi possível enviar o comentário. Tente novamente.')); },
+    onError: err => { setNotice(''); setError(extractApiError(err, 'Não foi possível enviar o comentário. Tente novamente.')); void refreshAntiBotToken().catch(() => {}); },
   });
   const total = comments.data?.pages[0]?.total ?? 0;
   const items = comments.data?.pages.flatMap(page => page.data) ?? [];
@@ -35,6 +48,11 @@ export default function ArticleComments({ slug }: { slug: string }) {
     event.preventDefault();
     setNotice('');
     setError('');
+    if (!antiBotToken) {
+      setError('Preparando o envio. Tente novamente em instantes.');
+      void refreshAntiBotToken().catch(() => setError('Não foi possível preparar o envio. Atualize a página e tente novamente.'));
+      return;
+    }
     send.mutate();
   };
 
@@ -63,6 +81,7 @@ export default function ArticleComments({ slug }: { slug: string }) {
           <label htmlFor="comment-website">Website</label>
           <input id="comment-website" name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={e => setForm(current => ({ ...current, website: e.target.value }))} />
         </div>
+        <input type="hidden" name="antiBotToken" value={antiBotToken} readOnly />
         <div className="mt-4">
           <label htmlFor="comment-body" className="mb-1 block text-sm font-semibold">Comentário</label>
           <textarea id="comment-body" name="comment" required minLength={3} maxLength={2000} rows={5} value={form.body} onChange={e => setForm(current => ({ ...current, body: e.target.value }))} className="w-full resize-y rounded-md border border-border bg-background px-3 py-2.5 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" aria-describedby="comment-guidance comment-count" />

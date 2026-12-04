@@ -1,26 +1,41 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import { useAuth } from '../lib/AuthContext';
 import toast from 'react-hot-toast';
+import { getAntiBotToken } from '../services/antiBotService';
 
 export default function AdminLogin() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [antiBotToken, setAntiBotToken] = useState('');
+  const [website, setWebsite] = useState('');
   const navigate = useNavigate();
   const { login } = useAuth();
 
+  useEffect(() => {
+    let active = true;
+    getAntiBotToken('login').then(token => { if (active) setAntiBotToken(token); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!antiBotToken) {
+      setError('Preparando acesso. Tente novamente em instantes.');
+      getAntiBotToken('login').then(token => { setAntiBotToken(token); setError(''); }).catch(() => setError('Não foi possível preparar o acesso. Atualize a página e tente novamente.'));
+      return;
+    }
     setLoading(true);
     setError('');
     try {
-      await login({ email, password });
+      await login({ email, password, website, antiBotToken });
       toast.success('Login efetuado com sucesso!');
       navigate('/admin/dashboard');
     } catch (err: any) {
+      getAntiBotToken('login').then(setAntiBotToken).catch(() => {});
       toast.error(err.message || 'Erro ao fazer login');
       setError(err.message || 'Erro ao fazer login');
     } finally {
@@ -46,10 +61,17 @@ export default function AdminLogin() {
         )}
 
         <form onSubmit={handleLogin} className="flex flex-col gap-4">
+          <div className="sr-only" aria-hidden="true">
+            <label htmlFor="admin-website">Website</label>
+            <input id="admin-website" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} />
+          </div>
+          <input type="hidden" name="antiBotToken" value={antiBotToken} readOnly />
           <div>
             <label className="mb-2 block text-sm font-medium text-heading">Email</label>
             <input
               type="email"
+              name="email"
+              autoComplete="username"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -61,6 +83,8 @@ export default function AdminLogin() {
             <label className="mb-2 block text-sm font-medium text-heading">Senha</label>
             <input
               type="password"
+              name="password"
+              autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}

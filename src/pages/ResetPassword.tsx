@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { KeyRound } from 'lucide-react';
 import { resetPassword } from '../services/authService';
 import toast from 'react-hot-toast';
+import { getAntiBotToken } from '../services/antiBotService';
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -15,6 +16,13 @@ export default function ResetPassword() {
   const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [antiBotToken, setAntiBotToken] = useState('');
+  const [website, setWebsite] = useState('');
+
+  useEffect(() => {
+    if (!credential) return;
+    getAntiBotToken('reset-password').then(setAntiBotToken).catch(() => {});
+  }, [token, code]);
 
   if (!credential) {
     return (
@@ -37,14 +45,23 @@ export default function ResetPassword() {
     setError('');
     if (password.length < 6) { setError('A senha deve ter no mínimo 6 caracteres.'); return; }
     if (password !== confirm) { setError('As senhas não coincidem.'); return; }
+    if (!antiBotToken) {
+      setError('Preparando o envio. Tente novamente em instantes.');
+      getAntiBotToken('reset-password').then(token => { setAntiBotToken(token); setError(''); }).catch(() => setError('Não foi possível preparar a redefinição. Atualize a página e tente novamente.'));
+      return;
+    }
     setLoading(true);
     try {
-      await resetPassword(credential, password);
+      await resetPassword(credential, password, antiBotToken, website);
       toast.success('Senha redefinida com sucesso!');
       setTimeout(() => navigate('/admin'), 1500);
     } catch (err: any) {
       const status = err?.response?.status;
-      setError(status === 400 ? 'Código inválido ou expirado. Solicite um novo.' : 'Erro ao redefinir senha. Tente novamente.');
+      const apiMessage = err?.response?.data?.error;
+      setError(typeof apiMessage === 'string' && apiMessage.startsWith('Atualize a página')
+        ? apiMessage
+        : status === 400 ? 'Código inválido ou expirado. Solicite um novo.' : 'Erro ao redefinir senha. Tente novamente.');
+      getAntiBotToken('reset-password').then(setAntiBotToken).catch(() => {});
     } finally {
       setLoading(false);
     }
@@ -66,6 +83,11 @@ export default function ResetPassword() {
         )}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <div className="sr-only" aria-hidden="true">
+            <label htmlFor="reset-website">Website</label>
+            <input id="reset-website" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} />
+          </div>
+          <input type="hidden" name="antiBotToken" value={antiBotToken} readOnly />
           <div>
             <label className="mb-2 block text-sm font-medium text-[#313131]">Nova senha</label>
             <input
