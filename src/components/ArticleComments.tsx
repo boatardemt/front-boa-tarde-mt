@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { MessageCircle, Send } from 'lucide-react';
+import { CalendarDays, MessageCircle, Send } from 'lucide-react';
 import { createArticleComment, listArticleComments } from '../services/commentService';
 import { extractApiError } from '../lib/apiError';
 import { getAntiBotToken } from '../services/antiBotService';
 
 const dateFormatter = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeStyle: 'short' });
+
+function getCommentInitials(name: string) {
+  return name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toLocaleUpperCase('pt-BR');
+}
 
 export default function ArticleComments({ slug }: { slug: string }) {
   const queryClient = useQueryClient();
@@ -99,13 +103,28 @@ export default function ArticleComments({ slug }: { slug: string }) {
           : comments.isError ? <div className="py-5 text-sm text-secondary"><p>Não foi possível carregar os comentários agora.</p><button className="mt-2 font-bold text-primary underline" onClick={() => void comments.refetch()}>Tentar novamente</button></div>
           : items.length === 0 ? <p className="rounded-md bg-background px-4 py-5 text-sm text-secondary">Ainda não há comentários publicados. Seja o primeiro a comentar.</p>
           : <>
-            <ul className="divide-y divide-border">
-              {items.map(comment => <li key={comment.id} className="py-5 first:pt-0">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <h3 className="text-sm font-bold">{comment.name}</h3>
-                  <time className="text-xs text-secondary" dateTime={comment.createdAt}>{dateFormatter.format(new Date(comment.createdAt))}</time>
+            <ul className="space-y-3">
+              {items.map(comment => <li key={comment.id} className="rounded-xl border border-border border-l-4 border-l-primary bg-surface p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-black tracking-wide text-primary ring-2 ring-background">
+                    {getCommentInitials(comment.name)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                      <h3 className="truncate text-base font-extrabold text-heading">{comment.name}</h3>
+                      <time className="inline-flex items-center gap-1.5 text-xs font-medium text-secondary" dateTime={comment.createdAt}>
+                        <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        {dateFormatter.format(new Date(comment.createdAt))}
+                      </time>
+                    </div>
+                    <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary">
+                      <MessageCircle className="h-3 w-3" aria-hidden="true" />Comentário
+                    </span>
+                  </div>
                 </div>
-                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-[#343434]">{comment.body}</p>
+                <div className="mt-4 rounded-lg bg-background px-4 py-3 sm:px-5 sm:py-4">
+                  <p className="whitespace-pre-wrap break-words text-base leading-7 text-heading">{comment.body}</p>
+                </div>
               </li>)}
             </ul>
             {comments.hasNextPage && <button type="button" disabled={comments.isFetchingNextPage} onClick={() => void comments.fetchNextPage()} className="mt-4 min-h-10 rounded-md border border-border px-4 py-2 text-sm font-semibold hover:bg-background disabled:opacity-60">{comments.isFetchingNextPage ? 'Carregando…' : 'Carregar comentários anteriores'}</button>}
