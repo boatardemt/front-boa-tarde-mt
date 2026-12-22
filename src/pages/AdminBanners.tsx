@@ -231,13 +231,13 @@ export default function AdminBanners() {
   return (
     <div className="w-full max-w-7xl mx-auto px-4 md:px-6 mt-8 pb-16">
       <div className="flex items-center justify-between mb-6 gap-4 flex-wrap">
-        <h2 className="text-2xl font-black flex items-center gap-2">
+        <h2 className="text-2xl font-semibold flex items-center gap-2">
           <ImageIcon className="w-6 h-6 text-primary" />
           Banners de Anúncios
         </h2>
         <button
           onClick={openCreate}
-          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary/90 transition-colors"
+          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 transition-colors"
         >
           <Plus className="w-4 h-4" /> Novo Banner
         </button>
@@ -260,21 +260,19 @@ export default function AdminBanners() {
         <div className="text-secondary text-sm py-8 text-center">Carregando...</div>
       ) : banners.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border p-12 text-center text-secondary">
-          Nenhum banner cadastrado.{' '}
-          <button onClick={openCreate} className="text-primary font-bold hover:underline">
-            Criar primeiro banner
-          </button>
+          Nenhum banner cadastrado. Escolha a posição ao criar um banner para ver os formatos aceitos.
+          <p className="mt-3 text-sm">{Object.values(SIZE_LABELS).join(' · ')}</p>
         </div>
       ) : (
         <div className="rounded-lg border border-border overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-[#f5f5f5] border-b border-border">
               <tr>
-                <th className="text-left px-4 py-3 font-bold">Banner</th>
-                <th className="text-left px-4 py-3 font-bold hidden md:table-cell">Posição</th>
-                <th className="text-left px-4 py-3 font-bold hidden sm:table-cell">Tamanho</th>
-                <th className="text-left px-4 py-3 font-bold">Status</th>
-                <th className="text-left px-4 py-3 font-bold hidden lg:table-cell">Período</th>
+                <th className="text-left px-4 py-3 font-semibold">Banner</th>
+                <th className="text-left px-4 py-3 font-semibold hidden md:table-cell">Posição</th>
+                <th className="text-left px-4 py-3 font-semibold hidden sm:table-cell">Tamanho</th>
+                <th className="text-left px-4 py-3 font-semibold">Status</th>
+                <th className="text-left px-4 py-3 font-semibold hidden lg:table-cell">Período</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
@@ -309,7 +307,7 @@ export default function AdminBanners() {
                       {Object.values(b.sizeByPosition ?? {}).map(s => SIZE_LABELS[s as BannerSize]).join(', ') || '—'}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${status.color}`}>
+                      <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${status.color}`}>
                         {status.label}
                       </span>
                     </td>
@@ -357,19 +355,19 @@ export default function AdminBanners() {
       {confirmDelete !== null && createPortal(
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40">
           <div className="bg-surface rounded-xl shadow-2xl border border-border p-6 max-w-sm w-full mx-4">
-            <h3 className="font-black text-lg mb-2">Excluir banner?</h3>
+            <h3 className="font-semibold text-lg mb-2">Excluir banner?</h3>
             <p className="text-secondary text-sm mb-6">Esta ação não pode ser desfeita.</p>
             <div className="flex gap-3 justify-end">
               <button
                 onClick={() => setConfirmDelete(null)}
-                className="px-4 py-2 rounded-lg border border-border text-sm font-bold hover:bg-[#f5f5f5] transition-colors"
+                className="px-4 py-2 rounded-lg border border-border text-sm font-semibold hover:bg-[#f5f5f5] transition-colors"
               >
                 Cancelar
               </button>
               <button
                 onClick={() => deleteMut.mutate(confirmDelete!)}
                 disabled={deleteMut.isPending}
-                className="px-4 py-2 rounded-lg bg-red-500 text-white text-sm font-bold hover:bg-red-600 transition-colors disabled:opacity-50"
+                className="px-4 py-2 rounded-lg bg-red-500 text-white text-sm font-semibold hover:bg-red-600 transition-colors disabled:opacity-50"
               >
                 {deleteMut.isPending ? 'Excluindo...' : 'Excluir'}
               </button>
@@ -390,7 +388,7 @@ export default function AdminBanners() {
           >
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
-              <h3 className="font-black text-lg">
+              <h3 className="font-semibold text-lg">
                 {editingId !== null ? 'Editar Banner' : 'Novo Banner'}
               </h3>
               <button
@@ -404,7 +402,7 @@ export default function AdminBanners() {
             {/* Body com scroll */}
             <form id="banner-form" onSubmit={handleSubmit} className="flex-1 min-h-0 overflow-y-auto px-6 py-5 flex flex-col gap-5">
               <div>
-                <label className="block text-xs font-bold mb-1.5">
+                <label className="block text-xs font-semibold mb-1.5">
                   Título interno <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -417,7 +415,7 @@ export default function AdminBanners() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold mb-1.5">
+                <label className="block text-xs font-semibold mb-1.5">
                   Imagem do banner <span className="text-red-500">*</span>
                 </label>
                 {form.imageUrl ? (
@@ -459,7 +457,7 @@ export default function AdminBanners() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold mb-1.5">
+                <label className="block text-xs font-semibold mb-1.5">
                   Posições <span className="text-red-500">*</span>
                   <span className="ml-1 text-secondary font-normal normal-case">(pode selecionar várias)</span>
                 </label>
@@ -501,7 +499,7 @@ export default function AdminBanners() {
 
               {form.positions.includes('home_between_sections') && (
                 <div>
-                  <label className="block text-xs font-bold mb-1.5">
+                  <label className="block text-xs font-semibold mb-1.5">
                     Após quais seções da Home <span className="text-red-500">*</span>
                     <span className="ml-1 text-secondary font-normal normal-case">(pode selecionar várias)</span>
                   </label>
@@ -544,7 +542,7 @@ export default function AdminBanners() {
 
               {form.positions.length > 0 && (
                 <div>
-                  <label className="block text-xs font-bold mb-2">
+                  <label className="block text-xs font-semibold mb-2">
                     Tamanho por posição <span className="text-red-500">*</span>
                   </label>
                   <div className="flex flex-col gap-2">
@@ -573,7 +571,7 @@ export default function AdminBanners() {
               )}
 
               <div>
-                <label className="block text-xs font-bold mb-1.5">
+                <label className="block text-xs font-semibold mb-1.5">
                   URL de destino <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -586,7 +584,7 @@ export default function AdminBanners() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold mb-1.5">
+                <label className="block text-xs font-semibold mb-1.5">
                   Texto alternativo (alt)
                 </label>
                 <input
@@ -600,7 +598,7 @@ export default function AdminBanners() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold mb-1.5">Data de início</label>
+                  <label className="block text-xs font-semibold mb-1.5">Data de início</label>
                   <input
                     type="datetime-local"
                     value={form.startDate}
@@ -609,7 +607,7 @@ export default function AdminBanners() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold mb-1.5">Data de fim</label>
+                  <label className="block text-xs font-semibold mb-1.5">Data de fim</label>
                   <input
                     type="datetime-local"
                     value={form.endDate}
@@ -639,7 +637,7 @@ export default function AdminBanners() {
               <button
                 type="button"
                 onClick={resetForm}
-                className="flex-1 rounded-lg border border-border px-4 py-2.5 text-sm font-bold hover:bg-[#f5f5f5] transition-colors"
+                className="flex-1 rounded-lg border border-border px-4 py-2.5 text-sm font-semibold hover:bg-[#f5f5f5] transition-colors"
               >
                 Cancelar
               </button>
@@ -647,7 +645,7 @@ export default function AdminBanners() {
                 type="submit"
                 form="banner-form"
                 disabled={isSaving}
-                className="flex-1 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white hover:bg-primary/90 transition-colors disabled:opacity-50"
+                className="flex-1 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary/90 transition-colors disabled:opacity-50"
               >
                 {isSaving
                   ? 'Salvando...'

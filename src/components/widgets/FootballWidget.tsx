@@ -42,7 +42,7 @@ function parseEntries(data: any): StandingEntry[] {
 export default function FootballWidget({ competitionCode = 'bra.1' }: { competitionCode?: string }) {
   const comp = COMPETITIONS[competitionCode] ?? COMPETITIONS['bra.1'];
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['football-standings', competitionCode],
     queryFn: async () => {
       const res = await fetch(`/api/football/${competitionCode}/standings`);
@@ -82,9 +82,9 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
   if (isError || top10.length === 0) {
     return (
       <div className="rounded-lg border border-border bg-surface p-4 text-center">
-        <span className="text-2xl">⚽</span>
-        <p className="text-xs font-bold text-[#313131] mt-1">{comp.name}</p>
-        <p className="text-[11px] text-secondary mt-1">Classificação indisponível</p>
+        <p className="text-sm font-semibold">{comp.name}</p>
+        <p className="text-[13px] text-secondary mt-1">{isError ? 'Classificação indisponível' : 'Sem classificação nesta rodada'}</p>
+        {isError && <button className="mt-2 text-primary text-sm underline" disabled={isFetching} onClick={() => refetch()}>{isFetching ? 'Consultando…' : 'Tentar novamente'}</button>}
       </div>
     );
   }
@@ -93,17 +93,15 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
     <div className="w-full min-w-0 rounded-lg border border-border bg-surface">
       {/* Header */}
       <div className="flex items-center gap-2 px-3 py-2 border-b border-border bg-[#fafafa]">
-        <div className="flex items-center justify-center w-5 h-5 rounded bg-green-600 shrink-0">
-          <span className="text-[10px] leading-none">⚽</span>
-        </div>
+
         <div className="flex items-center gap-1 min-w-0">
           <span className="shrink-0 text-sm leading-none">{comp.flag}</span>
-          <span className="text-[11px] font-black text-[#313131] truncate leading-tight">{comp.name}</span>
+          <span className="text-xs font-semibold text-[#313131] truncate leading-tight">{comp.name}</span>
         </div>
       </div>
 
       {/* Column headers */}
-      <div className="grid items-center px-2 py-1 text-[9px] font-black uppercase tracking-wider text-secondary border-b border-border bg-[#f5f5f5]"
+      <div className="grid items-center px-2 py-1 text-xs font-semibold text-secondary border-b border-border bg-[#f5f5f5]"
         style={{ gridTemplateColumns: '14px 1fr 20px 22px 22px' }}>
         <span>#</span>
         <span className="truncate">Time</span>
@@ -132,7 +130,7 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
             className="grid items-center px-2 py-1.5 border-b border-border last:border-0 hover:bg-[#f5f5f5] transition-colors"
             style={{ gridTemplateColumns: '14px 1fr 20px 22px 22px' }}
           >
-            <span className="text-[10px] font-bold" style={{ color: posColor ?? '#6b7280' }}>
+            <span className="text-xs font-semibold" style={{ color: posColor ?? '#6b7280' }}>
               {pos}
             </span>
             <div className="flex items-center gap-1 min-w-0">
@@ -141,14 +139,14 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
                 style={{ backgroundColor: posColor ?? '#d1d5db' }}
                 aria-hidden="true"
               />
-              <span className="text-[11px] font-semibold text-[#313131] truncate">
+              <span className="text-xs font-semibold text-[#313131] truncate">
                 {entry.team.displayName}
                 {zoneLabel && <span className="sr-only"> — {zoneLabel}</span>}
               </span>
             </div>
-            <span className="text-[10px] text-secondary text-center tabular-nums">{gp}</span>
-            <span className="text-[10px] text-secondary text-center tabular-nums">{gd}</span>
-            <span className="text-[10px] font-black text-[#313131] text-center tabular-nums">{pts}</span>
+            <span className="text-xs text-secondary text-center tabular-nums">{gp}</span>
+            <span className="text-xs text-secondary text-center tabular-nums">{gd}</span>
+            <span className="text-xs font-semibold text-[#313131] text-center tabular-nums">{pts}</span>
           </div>
         );
       })}
@@ -158,7 +156,7 @@ export default function FootballWidget({ competitionCode = 'bra.1' }: { competit
           qualification zones, which fails for colorblind users and anyone
           unfamiliar with the convention. */}
       {(comp.clSpots > 0 || comp.elSpots > 0 || comp.relSpots > 0) && (
-        <div className="flex flex-wrap gap-x-3 gap-y-1 px-3 py-2 border-t border-border text-[9px] text-secondary">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 px-3 py-2 border-t border-border text-xs text-secondary">
           {comp.clSpots > 0 && (
             <span className="flex items-center gap-1">
               <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#22c55e' }} aria-hidden="true" />

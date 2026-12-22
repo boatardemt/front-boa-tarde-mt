@@ -24,6 +24,78 @@ const POPULAR_ICONS = [
   'Clock','Calendar','Search','Settings','LayoutGrid','Folder',
 ].filter(name => ALL_ICON_NAMES.includes(name));
 
+const iconLabels: Record<string, string> = {
+  "Newspaper": "Jornal",
+  "Tv": "Televisão",
+  "Radio": "Rádio",
+  "Mic": "Microfone",
+  "Video": "Vídeo",
+  "Camera": "Câmera",
+  "Globe": "Globo",
+  "Map": "Mapa",
+  "Navigation": "Navegação",
+  "TrendingUp": "Tendência",
+  "BarChart2": "Gráfico",
+  "DollarSign": "Dinheiro",
+  "Briefcase": "Trabalho",
+  "Landmark": "Governo",
+  "ShoppingBag": "Compras",
+  "Heart": "Coração",
+  "HeartPulse": "Saúde",
+  "Stethoscope": "Medicina",
+  "Pill": "Remédios",
+  "Dumbbell": "Academia",
+  "Car": "Carro",
+  "Plane": "Avião",
+  "Bus": "Ônibus",
+  "Train": "Trem",
+  "Truck": "Caminhão",
+  "Cpu": "Processador",
+  "Wifi": "Rede sem fio",
+  "Code": "Código",
+  "Terminal": "Terminal",
+  "Smartphone": "Celular",
+  "Laptop": "Computador",
+  "Book": "Livro",
+  "BookOpen": "Livro aberto",
+  "School": "Escola",
+  "Library": "Biblioteca",
+  "GraduationCap": "Educação",
+  "Music": "Música",
+  "Music2": "Notas",
+  "Headphones": "Fones",
+  "Film": "Cinema",
+  "Theater": "Teatro",
+  "Utensils": "Culinária",
+  "Coffee": "Café",
+  "Pizza": "Pizza",
+  "Leaf": "Natureza",
+  "Sun": "Sol",
+  "Moon": "Lua",
+  "Cloud": "Nuvem",
+  "Droplet": "Água",
+  "Users": "Pessoas",
+  "User": "Pessoa",
+  "MessageSquare": "Mensagem",
+  "MessageCircle": "Conversa",
+  "Mail": "E-mail",
+  "Send": "Enviar",
+  "Star": "Estrela",
+  "Trophy": "Troféu",
+  "Award": "Prêmio",
+  "Target": "Alvo",
+  "Flag": "Bandeira",
+  "Zap": "Raio",
+  "Rocket": "Foguete",
+  "Shield": "Segurança",
+  "Clock": "Relógio",
+  "Calendar": "Calendário",
+  "Search": "Busca",
+  "Settings": "Ajustes",
+  "LayoutGrid": "Grade",
+  "Folder": "Pasta"
+};
+
 const MAX_SEARCH_RESULTS = 100;
 
 export default function AdminCategories() {
@@ -49,13 +121,13 @@ export default function AdminCategories() {
   const filteredIcons = useMemo(() => {
     if (!iconSearchTerm) return POPULAR_ICONS;
     const lower = iconSearchTerm.toLowerCase();
-    return ALL_ICON_NAMES.filter(name => name.toLowerCase().includes(lower)).slice(0, MAX_SEARCH_RESULTS);
+    return ALL_ICON_NAMES.filter(name => ((iconLabels[name] || '') + ' ' + name).toLowerCase().includes(lower)).slice(0, MAX_SEARCH_RESULTS);
   }, [iconSearchTerm]);
 
   const filteredTotal = useMemo(() => {
     if (!iconSearchTerm) return ALL_ICON_NAMES.length;
     const lower = iconSearchTerm.toLowerCase();
-    return ALL_ICON_NAMES.filter(name => name.toLowerCase().includes(lower)).length;
+    return ALL_ICON_NAMES.filter(name => ((iconLabels[name] || '') + ' ' + name).toLowerCase().includes(lower)).length;
   }, [iconSearchTerm]);
 
   const handleEdit = (category: Category) => {
@@ -174,8 +246,8 @@ export default function AdminCategories() {
 
   return (
     <div className="flex flex-col lg:flex-row gap-8 pb-8 w-full max-w-7xl mx-auto px-4 md:px-6">
-      <div className="flex-1 rounded-lg border border-border bg-surface p-6 shadow-lg h-fit">
-        <h2 className="text-2xl font-black mb-6 flex items-center gap-2">
+      <div className="flex-1 rounded-lg border border-border bg-surface p-6 shadow-sm h-fit">
+        <h2 className="text-2xl font-semibold mb-6 flex items-center gap-2">
           {editingId ? <><Edit2 className="w-6 h-6 text-primary"/> Editar Categoria</> : <><Plus className="w-6 h-6 text-primary"/> Nova Categoria</>}
         </h2>
         
@@ -194,7 +266,9 @@ export default function AdminCategories() {
               />
             </div>
             <div className="flex-1">
-              <label className="block text-sm font-medium text-heading mb-1">Slug (URL)</label>
+              <p className="text-primary my-3">Prévia no menu · {formData.name || 'Nome da editoria'}</p>
+              <label className="block text-sm font-medium text-heading mb-1">Endereço da editoria</label>
+              {editingId && <p className="text-sm text-secondary mb-2">Mudar o endereço pode afetar links antigos.</p>}
               <input 
                 type="text" 
                 value={formData.slug || ''} 
@@ -236,7 +310,7 @@ export default function AdminCategories() {
                        <Icons.LayoutGrid className="w-5 h-5 opacity-50" />
                     )}
                   </div>
-                  <span className="font-medium text-sm">{formData.icon || 'Selecionar Ícone...'}</span>
+                  <span className="font-medium text-sm">{iconLabels[formData.icon || ''] || (formData.icon ? 'Ícone selecionado' : 'Selecionar ícone')}</span>
                 </button>
               </div>
             </div>
@@ -281,7 +355,7 @@ export default function AdminCategories() {
                )}
             </button>
             {editingId && (
-              <button type="button" onClick={clearForm} className="flex-1 flex items-center justify-center gap-2 rounded-md bg-surface-container py-3 font-bold text-secondary transition-all hover:bg-border active:scale-95">
+              <button type="button" onClick={clearForm} className="flex-1 flex items-center justify-center gap-2 rounded-md bg-surface-container py-3 font-semibold text-secondary transition-colors hover:bg-border">
                 <X className="w-5 h-5"/> Cancelar
               </button>
             )}
@@ -292,8 +366,8 @@ export default function AdminCategories() {
       <aside className="w-full lg:w-96 flex flex-col gap-4">
         <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-bold">Categorias</h3>
-            <button type="button" onClick={clearForm} className="flex items-center gap-1 text-xs font-bold bg-primary text-white px-3 py-1.5 rounded hover:bg-primary-light transition-colors">
+            <h3 className="text-lg font-semibold">Categorias</h3>
+            <button type="button" onClick={clearForm} className="flex items-center gap-1 text-xs font-semibold bg-primary text-white px-3 py-1.5 rounded hover:bg-primary-light transition-colors">
               <Plus className="w-4 h-4"/> Nova
             </button>
           </div>
@@ -307,7 +381,7 @@ export default function AdminCategories() {
                   <div className="flex justify-between items-start gap-2">
                     <div className="flex items-center gap-2">
                       <IconComp className="w-5 h-5 text-secondary" />
-                      <h4 className="font-bold text-sm leading-tight">{category.name}</h4>
+                      <h4 className="font-semibold text-sm leading-tight">{category.name}</h4>
                     </div>
                     <div className="flex gap-1 shrink-0">
                       <button type="button" onClick={(e) => { e.preventDefault(); handleEdit(category); }} className="p-1.5 text-secondary hover:text-primary hover:bg-primary/10 rounded transition-colors" title="Editar">
@@ -319,8 +393,8 @@ export default function AdminCategories() {
                     </div>
                   </div>
                   <div className="flex items-center justify-between mt-auto">
-                    <span className="text-[10px] text-secondary font-mono">/{category.slug}</span>
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${category.showInSidebar ? 'bg-green-500/10 text-green-600' : 'bg-red-500/10 text-red-600'}`}>
+                    <span className="text-[13px] text-secondary font-mono">/{category.slug}</span>
+                    <span className={`text-[13px] px-1.5 py-0.5 rounded font-semibold ${category.showInSidebar ? 'bg-green-500/10 text-green-600' : 'bg-red-500/10 text-red-600'}`}>
                       {category.showInSidebar ? 'Navbar: SIM' : 'Navbar: NÃO'}
                     </span>
                   </div>
@@ -338,7 +412,7 @@ export default function AdminCategories() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
           <div className="bg-surface w-full max-w-2xl rounded-xl shadow-2xl flex flex-col h-[70vh]">
             <div className="flex items-center justify-between p-4 border-b border-border">
-              <h3 className="font-bold text-lg">Selecionar Ícone</h3>
+              <h3 className="font-semibold text-lg">Selecionar Ícone</h3>
               <button 
                 type="button"
                 onClick={() => setIsIconModalOpen(false)} 
@@ -352,14 +426,14 @@ export default function AdminCategories() {
                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-secondary" />
                  <input
                    type="text"
-                   placeholder="Buscar ícone em inglês (ex: car, house, news, chart)..."
+                   placeholder="Buscar ícone, como carro ou jornal"
                    value={iconSearchTerm}
                    onChange={e => setIconSearchTerm(e.target.value)}
                    className="w-full rounded-md border border-border bg-background pl-10 pr-4 py-2 focus:border-primary focus:outline-none text-sm"
                    autoFocus
                  />
                </div>
-               <p className="text-[11px] text-secondary">
+               <p className="text-[13px] text-secondary">
                  {iconSearchTerm
                    ? `${filteredTotal} resultado${filteredTotal !== 1 ? 's' : ''}${filteredTotal > MAX_SEARCH_RESULTS ? ` — mostrando ${MAX_SEARCH_RESULTS}` : ''}`
                    : `${ALL_ICON_NAMES.length} ícones disponíveis. Pesquise para encontrar qualquer um.`
@@ -385,10 +459,10 @@ export default function AdminCategories() {
                            ? 'border-primary bg-primary/10 text-primary'
                            : 'border-transparent hover:border-border hover:bg-surface-container text-secondary'
                        }`}
-                       title={iconName}
+                       title={iconLabels[iconName] || iconName}
                      >
                        <IconComp className="w-6 h-6" />
-                       <span className="text-[10px] truncate w-full text-center">{iconName}</span>
+                       <span className="text-[13px] truncate w-full text-center">{iconLabels[iconName] || iconName}</span>
                      </button>
                    );
                  })}
@@ -412,7 +486,7 @@ export default function AdminCategories() {
                 <Trash2 className="w-5 h-5 text-red-600" />
               </div>
               <div>
-                <h3 className="font-black text-base text-[#313131]">Excluir categoria?</h3>
+                <h3 className="font-semibold text-base text-[#313131]">Excluir categoria?</h3>
                 <p className="text-sm text-secondary mt-1 leading-snug">
                   "<span className="font-semibold text-[#313131]">{deleteConfirm.name}</span>" será removida permanentemente. Esta ação não pode ser desfeita.
                 </p>
@@ -433,7 +507,7 @@ export default function AdminCategories() {
                   setDeleteConfirm(null);
                   await handleDelete(id);
                 }}
-                className="px-4 py-2 rounded-md text-sm font-bold text-white bg-red-600 hover:bg-red-700 transition-colors"
+                className="px-4 py-2 rounded-md text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition-colors"
               >
                 Sim, excluir
               </button>

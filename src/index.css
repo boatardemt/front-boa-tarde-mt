@@ -290,3 +290,53 @@
   font-style: italic;
 }
 
+
+/* Portal de notícias. As telas especiais têm sua própria tipografia. */
+.portal {
+  --color-background: #faf9f9;
+  --color-border: #dfdfe2;
+  --color-secondary: #595960;
+  color: #25252a;
+}
+.portal :where(a, button, select, input, textarea, summary):focus-visible {
+  outline: 3px solid #7440cf;
+  outline-offset: 2px;
+}
+.portal :where(button:not(:disabled), summary, select) { cursor: pointer; }
+.portal :where(h1,h2,h3) { text-wrap: pretty; overflow-wrap: anywhere; }
+.portal :where(h1,h2) { letter-spacing: -.02em; }
+.portal .story-title {
+  font-size: clamp(28px, 3.2vw, 44px);
+  line-height: 1.12;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.portal .article-content {
+  max-width: 70ch;
+  margin-inline: auto;
+  font-size: 18px;
+  line-height: 29px;
+}
+.portal .article-content :is(h2,h3), .portal .reading h2 {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.portal .reading { font-size: 18px; line-height: 29px; }
+.portal .reading :where(p, li) { overflow-wrap: anywhere; }
+.portal .instagram-embed, .portal .instagram-embed blockquote.instagram-media {
+  min-height: 0;
+}
+.portal .instagram-embed blockquote.instagram-media { display: none; }
+.portal .role-table { min-width: 720px; }
+.portal .role-table tr > :first-child { position: sticky; left: 0; background: white; z-index: 1; }
+.portal .role-table tr > :first-child { border-right: 1px solid #dfdfe2; }
+.portal :where(input, select, textarea) { max-width: 100%; }
+@media (max-width: 767px) {
+  .portal :where(input:not([type=checkbox]), textarea, select) { font-size: 16px; }
+  .portal .reading { font-size: 17px; line-height: 27px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal .page-enter, .portal .animate-pulse, .portal .animate-ping, .portal .menu-enter { animation: none; }
+  .portal :where(a, button, img, svg) { transition-duration: 0s; }
+}

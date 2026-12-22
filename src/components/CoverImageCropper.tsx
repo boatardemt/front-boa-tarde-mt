@@ -37,6 +37,7 @@ function drawCover(canvas: HTMLCanvasElement, bitmap: ImageBitmap, zoom: number,
 }
 
 export default function CoverImageCropper({ file, onCancel, onConfirm }: CoverImageCropperProps) {
+  const thumb = useRef<HTMLCanvasElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dragRef = useRef<{ id: number; x: number; y: number } | null>(null);
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
@@ -63,7 +64,12 @@ export default function CoverImageCropper({ file, onCancel, onConfirm }: CoverIm
   useEffect(() => {
     if (!bitmap || !canvasRef.current) return;
     const frame = requestAnimationFrame(() => {
-      if (canvasRef.current) drawCover(canvasRef.current, bitmap, zoom, offset);
+      if (canvasRef.current) {
+        drawCover(canvasRef.current, bitmap, zoom, offset);
+        const cropWidth = FRAME_HEIGHT * 4 / 3;
+        thumb.current?.getContext('2d')?.drawImage(canvasRef.current, (FRAME_WIDTH - cropWidth) / 2, 0, cropWidth, FRAME_HEIGHT, 120, 0, 96, 72);
+        thumb.current?.getContext('2d')?.drawImage(canvasRef.current, 0, 5, 112, 63);
+      }
     });
     return () => cancelAnimationFrame(frame);
   }, [bitmap, zoom, offset]);
@@ -135,7 +141,7 @@ export default function CoverImageCropper({ file, onCancel, onConfirm }: CoverIm
       <section role="dialog" aria-modal="true" aria-labelledby="cover-crop-title" className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
         <header className="flex items-start justify-between gap-4 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
           <div>
-            <h2 id="cover-crop-title" className="text-lg font-bold">Enquadrar imagem de capa</h2>
+            <h2 id="cover-crop-title" className="text-lg font-semibold">Enquadrar imagem de capa</h2>
             <p className="mt-1 text-sm text-secondary">Arraste a imagem e ajuste o zoom. A capa será salva no formato horizontal 16:9.</p>
           </div>
           <button type="button" onClick={onCancel} disabled={busy} aria-label="Fechar enquadramento" className="rounded-md p-2 text-secondary hover:bg-background hover:text-primary disabled:opacity-50"><X className="h-5 w-5" /></button>
@@ -163,7 +169,10 @@ export default function CoverImageCropper({ file, onCancel, onConfirm }: CoverIm
               />}
           </div>
 
-          <div className="mt-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-secondary">
+              <canvas ref={thumb} width={216} height={72} aria-label="Destaque e miniatura" /> Destaque e miniatura
+            </div>
+            <div className="mt-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
             <button type="button" onClick={() => changeZoom(zoom - 0.1)} disabled={!bitmap || zoom <= 1 || busy} aria-label="Diminuir zoom" className="grid h-11 w-11 place-items-center rounded-md border border-border hover:bg-background disabled:opacity-40"><Minus className="h-4 w-4" /></button>
             <label className="min-w-0 text-sm font-medium">Zoom
               <input aria-label="Zoom do enquadramento" type="range" min="1" max="4" step="0.05" value={zoom} onChange={event => changeZoom(Number(event.target.value))} disabled={!bitmap || busy} className="mt-2 block min-h-6 w-full accent-primary" />
@@ -179,7 +188,7 @@ export default function CoverImageCropper({ file, onCancel, onConfirm }: CoverIm
 
         <footer className="flex flex-col-reverse gap-2 border-t border-border bg-surface px-3 py-3 sm:flex-row sm:justify-end sm:px-6">
           <button type="button" onClick={onCancel} disabled={busy} className="min-h-11 rounded-md border border-border px-5 py-2 text-sm font-semibold hover:bg-background disabled:opacity-50">Cancelar</button>
-          <button type="button" onClick={() => void confirmCrop()} disabled={!bitmap || loadError || busy} className="min-h-11 rounded-md bg-primary px-5 py-2 text-sm font-bold text-white hover:opacity-90 disabled:cursor-wait disabled:opacity-60">{busy ? 'Enviando capa…' : 'Aplicar enquadramento'}</button>
+          <button type="button" onClick={() => void confirmCrop()} disabled={!bitmap || loadError || busy} className="min-h-11 rounded-md bg-primary px-5 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-wait disabled:opacity-60">{busy ? 'Enviando capa…' : 'Aplicar enquadramento'}</button>
         </footer>
       </section>
     </div>,

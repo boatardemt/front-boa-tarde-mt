@@ -285,7 +285,7 @@ export default function ArticleDetail() {
           wrapper (not ShareButton's own className) so it doesn't collide
           with the button's own internal `transition-colors`. */}
       <div
-        className={`fixed bottom-20 right-4 z-50 transition-[opacity,transform] duration-200 ease-out ${
+        inert={!scrolled} className={`fixed bottom-20 right-4 z-50 transition-[opacity,transform] duration-200 ease-out ${
           scrolled ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
         }`}
       >
@@ -308,7 +308,7 @@ export default function ArticleDetail() {
       />
 
       <main className="flex-1 min-w-0 overflow-hidden">
-        <nav className="mb-8 flex items-center gap-2 text-xs text-secondary">
+        <nav className="mb-4 flex items-center gap-2 text-xs text-secondary">
           <Link to="/" className="hover:text-primary transition-colors">
             Início
           </Link>
@@ -324,16 +324,16 @@ export default function ArticleDetail() {
               <span>/</span>
             </>
           )}
-          <span className="font-bold">Artigo</span>
+          <span className="font-semibold">Artigo</span>
         </nav>
 
-        <header className="mb-8">
-          <h1 className="mb-4 text-2xl font-black leading-tight sm:text-3xl md:text-4xl lg:text-5xl">
+        <header className="mb-4">
+          <h1 className="story-title">
             {article.title}
           </h1>
-          <p className="mb-8 text-lg text-secondary sm:text-xl md:text-2xl">{article.excerpt}</p>
+          <p className="mb-4 text-base leading-relaxed text-secondary sm:text-xl">{article.excerpt}</p>
 
-          <div className="flex flex-col items-start justify-between gap-4 border-y border-border py-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col items-start justify-between gap-3 border-y border-border py-3 sm:flex-row sm:items-center">
             <div className="flex items-center gap-4">
               {article.author.avatar ? (
                 <img
@@ -342,12 +342,12 @@ export default function ArticleDetail() {
                   className="h-10 w-10 rounded-full object-cover"
                 />
               ) : (
-                <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-lg">
+                <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-lg">
                   {article.author.name[0]?.toUpperCase() || 'A'}
                 </div>
               )}
               <div>
-                <p className="text-sm font-bold">
+                <p className="text-sm font-semibold">
                   <Link
                     to={`/autor/${article.author.slug || article.author.id}`}
                     className="transition-colors hover:text-primary hover:underline"
@@ -358,10 +358,10 @@ export default function ArticleDetail() {
                 <p className="text-xs text-secondary">Jornalista</p>
               </div>
             </div>
-            <div className="flex items-center gap-4 text-xs text-secondary">
+            <div className="flex flex-wrap items-center gap-3 text-[13px] text-secondary">
               <span className="flex items-center gap-1">
                 <Calendar className="h-4 w-4" />
-                <time dateTime={toISO(article.publishedAt)}>{article.formattedDate}</time>
+                <time dateTime={toISO(article.publishedAt)}>{article.publishedAt.toLocaleString('pt-BR',{timeZone:'America/Cuiaba',dateStyle:'short',timeStyle:'short'})} (MT)</time>
               </span>
               <ShareButton
                 url={articleUrl}
@@ -377,7 +377,7 @@ export default function ArticleDetail() {
         <BannerSlot position="article_top" className="mb-8" />
 
         {article.image && (
-          <figure className="mb-8">
+          <figure className="mb-5">
             <div className="aspect-[16/9] w-full overflow-hidden rounded-lg shadow-md bg-[#e8e8e8]">
               <img
                 src={imgSrc(article.image, 900)}
@@ -389,8 +389,8 @@ export default function ArticleDetail() {
                 className="w-full h-full object-cover"
               />
             </div>
-            {article.imageCaption && (
-              <figcaption className="mt-2 text-right text-xs text-secondary">
+            {article.imageCaption && article.imageCaption.trim() !== article.excerpt.trim() && (
+              <figcaption className="mt-2 text-left text-[13px] text-secondary">
                 {article.imageCaption}
               </figcaption>
             )}
@@ -402,14 +402,14 @@ export default function ArticleDetail() {
         </div>
         {whatsappHref && <section aria-label="Contato por WhatsApp" className="my-8 rounded-xl border border-green-200 bg-green-50 px-4 py-6 text-center sm:px-8">
           <p className="mx-auto mb-4 max-w-2xl text-base font-semibold text-zinc-800">{article?.whatsappPrompt || 'Fale diretamente pelo WhatsApp:'}</p>
-          <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-lg px-6 py-3 text-center font-bold text-white shadow-md transition hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${article?.whatsappButtonColor === 'purple' ? 'bg-purple-700' : article?.whatsappButtonColor === 'blue' ? 'bg-blue-700' : article?.whatsappButtonColor === 'dark' ? 'bg-zinc-900' : 'bg-[#25a849]'}`}>
+          <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-lg px-6 py-3 text-center font-semibold text-white shadow-md transition hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${article?.whatsappButtonColor === 'purple' ? 'bg-purple-700' : article?.whatsappButtonColor === 'blue' ? 'bg-blue-700' : article?.whatsappButtonColor === 'dark' ? 'bg-zinc-900' : 'bg-[#25a849]'}`}>
             <span aria-hidden="true">💬</span><span>{article?.whatsappButtonLabel || 'Falar no WhatsApp'}</span>
           </a>
         </section>}
 
         {/* Newsletter mobile — aparece apenas abaixo de lg onde o aside fica oculto */}
         {newsletterEnabled && <div className="lg:hidden mt-10 rounded-xl border border-border bg-surface p-5">
-          <h2 className="text-xs font-black uppercase tracking-widest text-primary mb-1">Newsletter</h2>
+          <h2 className="text-xs font-semibold text-primary mb-1">Newsletter</h2>
           <p className="text-xs text-secondary mb-3">Receba as principais notícias no seu e-mail.</p>
           <form onSubmit={handleNewsletterSubmit} noValidate>
             <label htmlFor="newsletter-email-mobile" className="sr-only">Seu e-mail</label>
@@ -430,16 +430,16 @@ export default function ArticleDetail() {
               <button
                 type="submit"
                 disabled={subscribing || !newsletterEmail}
-                className="h-9 rounded-md bg-primary px-4 text-xs font-bold text-white hover:bg-primary-light transition-colors disabled:opacity-50"
+                className="h-9 rounded-md bg-primary px-4 text-xs font-semibold text-white hover:bg-primary-light transition-colors disabled:opacity-50"
               >
                 {subscribing ? '...' : 'Assinar'}
               </button>
             </div>
             {newsletterError && (
-              <p id="newsletter-error-mobile" className="mt-1.5 text-[11px] text-red-600">{newsletterError}</p>
+              <p id="newsletter-error-mobile" className="mt-1.5 text-[13px] text-red-600">{newsletterError}</p>
             )}
           </form>
-          <p className="text-[10px] text-secondary mt-2 leading-snug">
+          <p className="text-[13px] text-secondary mt-2 leading-snug">
             Serviço para maiores de 18 anos. Ao assinar, você concorda com nossa{' '}
             <a href="/privacidade" className="underline hover:text-secondary">Política de Privacidade</a>.
             Cancele pelo link no rodapé de qualquer e-mail.
@@ -472,7 +472,7 @@ export default function ArticleDetail() {
 
         {relatedArticles.length > 0 && (
           <section className="mt-12 border-t border-border pt-8">
-            <h2 className="mb-4 flex items-center gap-2 text-sm font-black uppercase tracking-widest">
+            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">
               <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
               Leia também
             </h2>
@@ -503,7 +503,7 @@ export default function ArticleDetail() {
       <aside className="sticky top-24 h-fit shrink-0 lg:w-52 hidden lg:flex flex-col gap-6">
         {newsletterEnabled && (
           <section className="rounded-lg border border-border bg-surface p-4">
-            <h2 className="text-[9px] font-black uppercase tracking-widest text-primary mb-1">Newsletter</h2>
+            <h2 className="text-[13px] font-semibold text-primary mb-1">Newsletter</h2>
             <p className="mb-3 text-xs text-secondary leading-relaxed">Receba as notícias no seu e-mail.</p>
             <form onSubmit={handleNewsletterSubmit} noValidate>
               <label htmlFor="newsletter-email-aside" className="sr-only">Seu e-mail</label>
@@ -524,16 +524,16 @@ export default function ArticleDetail() {
                 <button
                   type="submit"
                   disabled={subscribing || !newsletterEmail}
-                  className="h-9 rounded-md bg-primary text-xs font-bold text-white transition-colors hover:bg-primary-light disabled:opacity-50"
+                  className="h-9 rounded-md bg-primary text-xs font-semibold text-white transition-colors hover:bg-primary-light disabled:opacity-50"
                 >
                   {subscribing ? 'Inscrevendo...' : 'Assinar'}
                 </button>
               </div>
               {newsletterError && (
-                <p id="newsletter-error-aside" className="mt-1.5 text-[11px] text-red-600">{newsletterError}</p>
+                <p id="newsletter-error-aside" className="mt-1.5 text-[13px] text-red-600">{newsletterError}</p>
               )}
             </form>
-            <p className="text-[10px] text-secondary mt-2 leading-snug">
+            <p className="text-[13px] text-secondary mt-2 leading-snug">
               Serviço para maiores de 18 anos. Ao assinar, você concorda com nossa{' '}
               <a href="/privacidade" className="underline hover:text-secondary">Política de Privacidade</a>.
               Cancele pelo link no rodapé de qualquer e-mail.
@@ -543,7 +543,7 @@ export default function ArticleDetail() {
 
         {relatedArticles.length > 0 && (
           <section>
-            <h2 className="mb-3 flex items-center gap-2 border-b border-border pb-2 text-sm font-black uppercase tracking-widest">
+            <h2 className="mb-3 flex items-center gap-2 border-b border-border pb-2 text-sm font-semibold">
               Mais lidas
             </h2>
             <div className="flex flex-col gap-4">

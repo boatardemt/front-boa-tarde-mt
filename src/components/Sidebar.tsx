@@ -41,7 +41,7 @@ function LivePreview() {
 
   return (
     <div className="pt-4 border-t border-border">
-      <p className="text-[10px] font-black uppercase tracking-widest text-red-600 mb-2 flex items-center gap-1.5">
+      <p className="text-[13px] font-semibold text-red-600 mb-2 flex items-center gap-1.5">
         <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse inline-block" />
         Ao Vivo
       </p>
@@ -54,16 +54,16 @@ function LivePreview() {
         <img
           src={`https://img.youtube.com/vi/${videoId}/mqdefault.jpg`}
           alt={config.title || 'Live'}
-          className="w-full aspect-video object-cover group-hover:scale-105 transition-transform duration-300"
+          className="w-full aspect-video object-cover transition-transform duration-300"
         />
         <div className="absolute inset-0 bg-black/40 flex items-center justify-center group-hover:bg-black/50 transition-colors">
-          <div className="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center shadow-lg">
+          <div className="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center shadow-sm">
             <Play className="w-4 h-4 text-white fill-white" />
           </div>
         </div>
         {config.title && (
           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2">
-            <p className="text-white text-[10px] font-semibold line-clamp-2 leading-tight">{config.title}</p>
+            <p className="text-white text-[13px] font-semibold line-clamp-2 leading-tight">{config.title}</p>
           </div>
         )}
       </a>
@@ -75,10 +75,10 @@ export default function Sidebar() {
   const { categories } = useCategories();
 
   return (
-    <aside className="sticky top-24 hidden h-fit w-60 shrink-0 lg:flex flex-col gap-4 pr-4">
+    <aside className="hidden h-fit w-52 xl:w-56 shrink-0 lg:flex flex-col gap-4 pr-4">
       <div>
-        <h2 className="text-sm font-black uppercase tracking-widest text-[#313131]">Conteúdos</h2>
-        <p className="text-xs text-secondary">Explorar categorias</p>
+        <h2 className="text-sm font-semibold text-[#313131]">Editorias</h2>
+
       </div>
       <nav className="flex flex-col gap-0.5">
         {categories
@@ -91,8 +91,8 @@ export default function Sidebar() {
                 key={cat.id}
                 to={`/category/${cat.slug}`}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all hover:bg-[#f0f0f0] active:scale-95 ${
-                    isActive ? 'bg-primary/10 text-primary font-semibold' : 'text-secondary'
+                  `flex items-center gap-3 rounded-md px-2 py-2 text-sm font-medium transition-all hover:bg-[#f0f0f0] active:scale-95 ${
+                    isActive ? 'bg-primary/5 text-primary font-semibold border-l-2 border-primary' : 'text-secondary'
                   }`
                 }
               >

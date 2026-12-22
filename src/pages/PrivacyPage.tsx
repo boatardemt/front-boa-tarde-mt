@@ -15,13 +15,31 @@ export default function PrivacyPage() {
         url="/privacidade"
       />
       <div className="max-w-3xl mx-auto py-10 px-4">
-        <h1 className="text-3xl font-black text-foreground mb-1">Política de Privacidade</h1>
+        <h1 className="text-3xl font-semibold text-foreground mb-1">Política de Privacidade</h1>
         <p className="text-sm text-secondary mb-8">Atualizado em 25 de maio de 2026</p>
 
-        <div className="prose prose-sm max-w-none text-foreground space-y-8">
+        <details id="sumario" className="scroll-mt-24 mb-6 border-y border-border py-4">
+          <summary className="cursor-pointer font-semibold">Nesta página</summary>
+          <ul className="pt-4 space-y-2 text-primary">
+              <li><a href="#item-1" className="hover:underline">1. Quem somos (Controlador)</a></li>
+              <li><a href="#item-2" className="hover:underline">2. Dados que coletamos</a></li>
+              <li><a href="#item-3" className="hover:underline">3. Finalidade do tratamento</a></li>
+              <li><a href="#item-4" className="hover:underline">4. Cookies e ferramentas de análise</a></li>
+              <li><a href="#item-5" className="hover:underline">5. Compartilhamento de dados</a></li>
+              <li><a href="#item-6" className="hover:underline">6. Seus direitos (LGPD)</a></li>
+              <li><a href="#item-7" className="hover:underline">7. Retirada de consentimento de cookies</a></li>
+              <li><a href="#item-8" className="hover:underline">8. Publicidade e anunciantes</a></li>
+              <li><a href="#item-9" className="hover:underline">9. Cancelamento da newsletter</a></li>
+              <li><a href="#item-10" className="hover:underline">10. Retenção de dados</a></li>
+              <li><a href="#item-11" className="hover:underline">11. Segurança</a></li>
+              <li><a href="#item-12" className="hover:underline">12. Alterações nesta política</a></li>
+              <li><a href="#item-13" className="hover:underline">13. Contato e Encarregado (DPO)</a></li>
+          </ul>
+        </details>
+        <div className="reading prose prose-sm max-w-none text-foreground space-y-8">
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">1. Quem somos (Controlador)</h2>
+            <h2 id="item-1" className="scroll-mt-24 text-lg font-semibold text-foreground mb-2">1. Quem somos (Controlador)</h2>
             <p className="text-secondary leading-relaxed">
               O <strong>Boa Tarde MT</strong> é um veículo de comunicação digital sediado em Cuiabá, Mato Grosso,
               dedicado à cobertura jornalística local, estadual e nacional.
@@ -44,11 +62,11 @@ export default function PrivacyPage() {
               Esta Política de Privacidade descreve como coletamos, utilizamos e protegemos os dados pessoais
               dos nossos leitores e usuários, em conformidade com a{' '}
               <strong>Lei Geral de Proteção de Dados Pessoais (LGPD — Lei nº 13.709/2018)</strong>.
-            </p>
+            </p>          <a href="#sumario" className="inline-block pt-3 text-sm text-primary underline">Voltar ao início</a>
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">2. Dados que coletamos</h2>
+            <h2 id="item-2" className="scroll-mt-24 text-lg font-semibold text-foreground mb-2">2. Dados que coletamos</h2>
             <ul className="list-disc pl-5 text-secondary space-y-1 leading-relaxed">
               <li>
                 <strong>Newsletter:</strong> endereço de e-mail fornecido voluntariamente ao se inscrever,
@@ -72,11 +90,11 @@ export default function PrivacyPage() {
                 Cliques em anúncios redirecionam para sites de terceiros, regidos pelas suas próprias políticas
                 de privacidade.
               </li>
-            </ul>
+            </ul>          <a href="#sumario" className="inline-block pt-3 text-sm text-primary underline">Voltar ao início</a>
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">3. Finalidade do tratamento</h2>
+            <h2 id="item-3" className="scroll-mt-24 text-lg font-semibold text-foreground mb-2">3. Finalidade do tratamento</h2>
             <ul className="list-disc pl-5 text-secondary space-y-1 leading-relaxed">
               <li>Envio de boletins informativos (newsletter) — base legal: <em>consentimento (Art. 7°, I, LGPD)</em>.</li>
               <li>Análise de audiência e melhoria do serviço — base legal: <em>consentimento explícito (Art. 7°, I, LGPD)</em>.</li>
@@ -92,11 +110,11 @@ export default function PrivacyPage() {
                 do usuário para segmentação.
               </li>
               <li>Cumprimento de obrigações legais quando exigido por autoridade competente.</li>
-            </ul>
+            </ul>          <a href="#sumario" className="inline-block pt-3 text-sm text-primary underline">Voltar ao início</a>
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">4. Cookies e ferramentas de análise</h2>
+            <h2 id="item-4" className="scroll-mt-24 text-lg font-semibold text-foreground mb-2">4. Cookies e ferramentas de análise</h2>
             <p className="text-secondary leading-relaxed mb-2">
               Utilizamos as seguintes ferramentas analíticas, <strong>somente após seu consentimento explícito</strong>:
             </p>
@@ -136,11 +154,11 @@ export default function PrivacyPage() {
               Se você recusar ou ainda não tiver respondido ao banner de cookies, as ferramentas analíticas
               (Google Analytics, Vercel Analytics, Speed Insights, Microsoft Clarity) não serão carregadas. Os banners
               publicitários continuam sendo exibidos, pois fazem parte da estrutura editorial do site.
-            </p>
+            </p>          <a href="#sumario" className="inline-block pt-3 text-sm text-primary underline">Voltar ao início</a>
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">5. Compartilhamento de dados</h2>
+            <h2 id="item-5" className="scroll-mt-24 text-lg font-semibold text-foreground mb-2">5. Compartilhamento de dados</h2>
             <p className="text-secondary leading-relaxed">
               Não vendemos, alugamos ou compartilhamos dados pessoais com terceiros para fins comerciais.
               Os dados analíticos são processados pelos provedores listados na seção 4, sob suas próprias
@@ -148,11 +166,11 @@ export default function PrivacyPage() {
               exibidos no site podem receber seu endereço IP indiretamente por meio do carregamento das
               imagens hospedadas em seus servidores; esse processamento é realizado por eles, não pelo
               Boa Tarde MT, e está sujeito às políticas de privacidade de cada anunciante.
-            </p>
+            </p>          <a href="#sumario" className="inline-block pt-3 text-sm text-primary underline">Voltar ao início</a>
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">6. Seus direitos (LGPD)</h2>
+            <h2 id="item-6" className="scroll-mt-24 text-lg font-semibold text-foreground mb-2">6. Seus direitos (LGPD)</h2>
             <p className="text-secondary leading-relaxed mb-2">Você tem direito a:</p>
             <ul className="list-disc pl-5 text-secondary space-y-1 leading-relaxed">
               <li>Confirmar a existência de tratamento de seus dados.</li>
@@ -170,11 +188,11 @@ export default function PrivacyPage() {
                 {import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com'}
               </a>.{' '}
               Respondemos em até <strong>15 dias úteis</strong>, conforme Art. 18 da LGPD.
-            </p>
+            </p>          <a href="#sumario" className="inline-block pt-3 text-sm text-primary underline">Voltar ao início</a>
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">7. Retirada de consentimento de cookies</h2>
+            <h2 id="item-7" className="scroll-mt-24 text-lg font-semibold text-foreground mb-2">7. Retirada de consentimento de cookies</h2>
             <p className="text-secondary leading-relaxed mb-3">
               Você pode retirar seu consentimento para cookies analíticos a qualquer momento. Após retirar,
               Google Analytics, Vercel Analytics, Speed Insights e Microsoft Clarity não serão mais carregados.
@@ -184,11 +202,11 @@ export default function PrivacyPage() {
               className="px-5 py-2 rounded-md border border-primary text-sm font-semibold text-primary hover:bg-primary hover:text-white transition-colors"
             >
               Retirar consentimento
-            </button>
+            </button>          <a href="#sumario" className="inline-block pt-3 text-sm text-primary underline">Voltar ao início</a>
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">8. Publicidade e anunciantes</h2>
+            <h2 id="item-8" className="scroll-mt-24 text-lg font-semibold text-foreground mb-2">8. Publicidade e anunciantes</h2>
             <p className="text-secondary leading-relaxed mb-2">
               O Boa Tarde MT exibe banners publicitários para viabilizar a oferta gratuita do conteúdo
               jornalístico. Sobre esses anúncios:
@@ -220,11 +238,11 @@ export default function PrivacyPage() {
                   {import.meta.env.VITE_CONTACT_EMAIL || 'contato@boatardemt.com'}
                 </a>.
               </li>
-            </ul>
+            </ul>          <a href="#sumario" className="inline-block pt-3 text-sm text-primary underline">Voltar ao início</a>
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">9. Cancelamento da newsletter</h2>
+            <h2 id="item-9" className="scroll-mt-24 text-lg font-semibold text-foreground mb-2">9. Cancelamento da newsletter</h2>
             <p className="text-secondary leading-relaxed mb-2">
               Você pode cancelar a newsletter a qualquer momento, gratuitamente, por qualquer destes meios:
             </p>
@@ -247,35 +265,35 @@ export default function PrivacyPage() {
             <p className="text-secondary leading-relaxed mt-2">
               O cancelamento via link é imediato. Via e-mail, processado em até 5 dias úteis.
               Seu endereço será removido permanentemente da base.
-            </p>
+            </p>          <a href="#sumario" className="inline-block pt-3 text-sm text-primary underline">Voltar ao início</a>
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">10. Retenção de dados</h2>
+            <h2 id="item-10" className="scroll-mt-24 text-lg font-semibold text-foreground mb-2">10. Retenção de dados</h2>
             <p className="text-secondary leading-relaxed">
               Os dados são mantidos pelo tempo necessário à finalidade para a qual foram coletados ou enquanto houver
               obrigação legal de guarda. Dados de newsletter são excluídos imediatamente após o cancelamento da inscrição.
-            </p>
+            </p>          <a href="#sumario" className="inline-block pt-3 text-sm text-primary underline">Voltar ao início</a>
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">11. Segurança</h2>
+            <h2 id="item-11" className="scroll-mt-24 text-lg font-semibold text-foreground mb-2">11. Segurança</h2>
             <p className="text-secondary leading-relaxed">
               Adotamos medidas técnicas e administrativas para proteger os dados pessoais contra acesso não autorizado,
               destruição, perda, alteração ou comunicação indevida.
-            </p>
+            </p>          <a href="#sumario" className="inline-block pt-3 text-sm text-primary underline">Voltar ao início</a>
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">12. Alterações nesta política</h2>
+            <h2 id="item-12" className="scroll-mt-24 text-lg font-semibold text-foreground mb-2">12. Alterações nesta política</h2>
             <p className="text-secondary leading-relaxed">
               Esta política pode ser atualizada periodicamente. A data de revisão estará sempre indicada no topo
               desta página. Recomendamos a leitura periódica.
-            </p>
+            </p>          <a href="#sumario" className="inline-block pt-3 text-sm text-primary underline">Voltar ao início</a>
           </section>
 
           <section>
-            <h2 className="text-lg font-black text-foreground mb-2">13. Contato e Encarregado (DPO)</h2>
+            <h2 id="item-13" className="scroll-mt-24 text-lg font-semibold text-foreground mb-2">13. Contato e Encarregado (DPO)</h2>
             <p className="text-secondary leading-relaxed mb-2">
               Para dúvidas, solicitações de exercício de direitos ou reclamações relacionadas a esta política,
               entre em contato com o Encarregado pelo Tratamento de Dados Pessoais (Art. 41, LGPD):
@@ -306,7 +324,7 @@ export default function PrivacyPage() {
               >
                 gov.br/anpd
               </a>.
-            </p>
+            </p>          <a href="#sumario" className="inline-block pt-3 text-sm text-primary underline">Voltar ao início</a>
           </section>
 
         </div>

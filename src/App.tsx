@@ -74,7 +74,9 @@ function PageWrapper({ children }: { children: React.ReactNode }) {
 
 function ScrollToTop() {
   const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => {
+    if (pathname !== '/all') window.scrollTo(0, 0);
+  }, [pathname]);
   return null;
 }
 
@@ -101,7 +103,7 @@ function AppContent() {
       page_location: window.location.href,
     });
   }, [location.pathname, location.search]);
-  const isAdmin = location.pathname.startsWith('/admin');
+  const isAdmin = location.pathname.startsWith('/admin') || ['/forgot-password','/reset-password'].includes(location.pathname);
   const isSecondRound = location.pathname === '/eleicoes-2026/segundo-turno';
   // ArticleDetail has its own aside — avoid 4-column layout
   const isArticle = location.pathname.startsWith('/article/');
@@ -109,12 +111,12 @@ function AppContent() {
   const showRightSidebar = !isAdmin && !isArticle && !isElection;
 
   return (
-    <div className={`flex min-h-screen flex-col selection:bg-primary/20 ${isSecondRound ? 'bg-[#10100f] text-white' : 'bg-background'}`}>
+    <div className={`flex min-h-screen flex-col selection:bg-primary/20 ${isSecondRound ? 'bg-[#10100f] text-white' : isElection ? 'bg-background' : 'portal bg-background'}`}>
       {!isSecondRound && <Navbar />}
       {!isAdmin && !isSecondRound && <LiveBanner />}
       <div
         className={`mx-auto flex flex-1 ${
-          isAdmin || isSecondRound ? 'w-full' : 'w-full max-w-[1600px] px-4 py-8 md:px-6'
+          isAdmin || isSecondRound ? 'w-full' : 'w-full max-w-[1600px] px-4 py-4 md:py-6 md:px-6'
         }`}
       >
         {!isAdmin && !isSecondRound && <Sidebar />}

@@ -27,15 +27,15 @@ export default function SessionInvalidatedModal() {
         <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mb-4">
           <Shield className="w-6 h-6 text-red-600" />
         </div>
-        <h2 id="session-invalidated-title" className="text-xl font-black text-[#313131] mb-2">
+        <h2 id="session-invalidated-title" className="text-xl font-semibold text-[#313131] mb-2">
           Sessão invalidada
         </h2>
         <p className="text-sm text-secondary mb-6">
           Sua senha foi alterada ou sua sessão foi revogada. Por segurança, faça login novamente.
         </p>
         <button
-          onClick={handleLogin}
-          className="w-full rounded-md bg-primary py-3 px-6 font-bold text-sm text-white hover:bg-primary-light transition-colors"
+          autoFocus onKeyDown={e => { if (e.key === 'Tab') e.preventDefault(); }} onClick={handleLogin}
+          className="w-full rounded-md bg-primary py-3 px-6 font-semibold text-sm text-white hover:bg-primary-light transition-colors"
         >
           Fazer login novamente
         </button>

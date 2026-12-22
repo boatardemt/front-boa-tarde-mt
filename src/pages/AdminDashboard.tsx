@@ -80,7 +80,7 @@ interface AdminArticleFormData {
   whatsappButtonColor: string;
   tags: string;
   readTime?: string;
-  status: 'published' | 'draft' | 'private';
+  status: 'published' | 'scheduled' | 'draft' | 'private';
 }
 
 // Limites de SEO — os mesmos usados no AI_PROMPT_TEMPLATE abaixo e validados
@@ -176,6 +176,13 @@ function PermissionsPanel() {
   const { data: rawConfig } = useConfig();
   const queryClient = useQueryClient();
   const [perms, setPerms] = useState<Record<string, Feature[]>>(DEFAULT_ROLE_PERMISSIONS);
+  const original = parseRolePermissions(rawConfig?.rolesConfig);
+  const changes = Array.from(new Set([...Object.keys(perms), ...Object.keys(original)])).flatMap(role => {
+    if (!perms[role]) return [`Remover papel ${role}`];
+    const labels = ALL_FEATURES.filter(key => !!original[role]?.includes(key) !== perms[role].includes(key))
+      .map(key => (perms[role].includes(key) ? '+ ' : '− ') + FEATURE_LABELS[key]);
+    return labels.length || !original[role] ? [`${role} · ${labels.join(', ') || 'Novo papel'}`] : [];
+  });
   const [newRoleName, setNewRoleName] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -244,7 +251,7 @@ function PermissionsPanel() {
   return (
     <div className="w-full max-w-4xl mx-auto px-4 md:px-6 pb-8 mt-8">
       <div className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
-        <h2 className="text-xl font-black mb-1 flex items-center gap-2">
+        <h2 className="text-xl font-semibold mb-1 flex items-center gap-2">
           <Shield className="w-5 h-5 text-primary" />
           Permissões por Papel
         </h2>
@@ -252,10 +259,11 @@ function PermissionsPanel() {
           Admin sempre tem acesso total. Configure abaixo o que cada papel pode acessar. Você pode criar papéis customizados (ex.: redator, revisor).
         </p>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <p className="text-sm text-secondary mb-2 sm:hidden">Deslize para ver as outras permissões →</p>
+          <table className="role-table w-full text-sm">
             <thead>
               <tr>
-                <th className="text-left font-bold py-2 pr-6 text-[#313131]">Papel</th>
+                <th className="text-left font-semibold py-2 pr-6 text-[#313131]">Papel</th>
                 {ALL_FEATURES.map(f => (
                   <th key={f} className="text-center font-semibold py-2 px-3 text-secondary text-xs leading-tight">
                     {FEATURE_LABELS[f]}
@@ -266,10 +274,10 @@ function PermissionsPanel() {
             </thead>
             <tbody>
               <tr className="border-t border-border">
-                <td className="py-3 pr-6 font-bold text-primary">Admin</td>
+                <td className="py-3 pr-6 font-semibold text-primary">Admin</td>
                 {ALL_FEATURES.map(f => (
                   <td key={f} className="text-center py-3 px-3">
-                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-bold">✓</span>
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-semibold">✓</span>
                   </td>
                 ))}
                 <td />
@@ -292,7 +300,7 @@ function PermissionsPanel() {
                             }`}
                             aria-label={`${checked ? 'Remover' : 'Adicionar'} ${FEATURE_LABELS[f]} de ${label}`}
                           >
-                            {checked && <span className="text-xs font-bold leading-none">✓</span>}
+                            {checked && <span className="text-xs font-semibold leading-none">✓</span>}
                           </button>
                         </td>
                       );
@@ -328,7 +336,7 @@ function PermissionsPanel() {
           <button
             type="button"
             onClick={handleAddRole}
-            className="flex items-center justify-center gap-1.5 rounded-md border border-primary text-primary py-2 px-4 font-bold text-sm hover:bg-primary hover:text-white transition-colors"
+            className="flex items-center justify-center gap-1.5 rounded-md border border-primary text-primary py-2 px-4 font-semibold text-sm hover:bg-primary hover:text-white transition-colors"
           >
             <Plus className="w-4 h-4" />
             Adicionar papel
@@ -336,11 +344,12 @@ function PermissionsPanel() {
         </div>
 
         <div className="mt-6 flex justify-end">
+          {changes.length > 0 && <ul aria-label="Alterações pendentes" className="text-sm text-secondary">{changes.map(note => <li key={note}>{note}</li>)}</ul>}
           <button
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center gap-2 rounded-md bg-primary py-2.5 px-6 font-bold text-sm text-white hover:bg-primary-light transition-all disabled:opacity-60"
+            className="flex items-center gap-2 rounded-md bg-primary py-2.5 px-6 font-semibold text-sm text-white hover:bg-primary-light transition-colors disabled:opacity-60"
           >
             <Save className="w-4 h-4" />
             {saving ? 'Salvando...' : 'Salvar permissões'}
@@ -438,7 +447,7 @@ function UsersPanel({ currentUserId, currentUserRole }: { currentUserId?: string
     <div className="w-full max-w-4xl mx-auto px-4 md:px-6 pb-8 flex flex-col gap-8 mt-8">
       {/* Lista de usuários */}
       <div className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
-        <h2 className="text-xl font-black mb-4 flex items-center gap-2">
+        <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
           <Users className="w-5 h-5 text-primary" />
           Usuários cadastrados
         </h2>
@@ -463,7 +472,7 @@ function UsersPanel({ currentUserId, currentUserRole }: { currentUserId?: string
                 {(u as any).avatar ? (
                   <img src={(u as any).avatar} alt={u.name} className="w-9 h-9 rounded-full object-cover border border-border shrink-0" />
                 ) : (
-                  <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-sm shrink-0">
+                  <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-sm shrink-0">
                     {u.name?.[0]?.toUpperCase() || 'U'}
                   </div>
                 )}
@@ -476,7 +485,7 @@ function UsersPanel({ currentUserId, currentUserRole }: { currentUserId?: string
                     value={uRole}
                     disabled={updatingId === u.id || isSelfAdmin}
                     onChange={e => handleRoleChange(u.id, e.target.value)}
-                    className="shrink-0 text-xs font-bold px-2 py-1 rounded border border-border bg-background focus:border-primary focus:outline-none disabled:opacity-60 cursor-pointer"
+                    className="shrink-0 text-xs font-semibold px-2 py-1 rounded border border-border bg-background focus:border-primary focus:outline-none disabled:opacity-60 cursor-pointer"
                     title={isSelfAdmin ? 'Sua função admin só pode ser alterada por outro administrador.' : 'Alterar papel'}
                   >
                     {availableRoles.map(r => (
@@ -487,7 +496,7 @@ function UsersPanel({ currentUserId, currentUserRole }: { currentUserId?: string
                     )}
                   </select>
                 ) : (
-                  <span className="shrink-0 text-xs font-bold px-2 py-0.5 rounded bg-primary/10 text-primary">
+                  <span className="shrink-0 text-xs font-semibold px-2 py-0.5 rounded bg-primary/10 text-primary">
                     {ROLE_LABELS[uRole] || uRole}
                     {isSelf && <span className="ml-1 text-secondary font-normal">(você)</span>}
                   </span>
@@ -510,51 +519,52 @@ function UsersPanel({ currentUserId, currentUserRole }: { currentUserId?: string
       </div>
 
       {/* Criar novo usuário */}
-      <div className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
-        <h2 className="text-xl font-black mb-4 flex items-center gap-2">
+      <details className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
+        <summary className="cursor-pointer text-xl font-semibold mb-4 flex items-center gap-2">
           <Plus className="w-5 h-5 text-primary" />
           Criar novo usuário
-        </h2>
+        </summary>
+        <p className="text-sm text-secondary mb-4">O papel define as áreas que a pessoa poderá acessar. Consulte Permissões antes de conceder acesso.</p>
         <form onSubmit={handleCreate} className="grid gap-4 md:grid-cols-2">
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-bold text-[#313131]">Nome</label>
+            <label className="text-sm font-semibold text-[#313131]">Nome</label>
             <input
               type="text"
               required
               value={form.name}
               onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
               placeholder="João Silva"
-              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
+              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-colors"
             />
           </div>
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-bold text-[#313131]">E-mail</label>
+            <label className="text-sm font-semibold text-[#313131]">E-mail</label>
             <input
               type="email"
               required
               value={form.email}
               onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
               placeholder="joao@email.com"
-              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
+              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-colors"
             />
           </div>
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-bold text-[#313131]">Senha</label>
+            <label className="text-sm font-semibold text-[#313131]">Senha</label>
             <input
               type="password"
               required
               value={form.password}
               onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
               placeholder="Mínimo 6 caracteres"
-              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
+              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-colors"
             />
           </div>
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-bold text-[#313131]">Papel</label>
+            <label className="text-sm font-semibold text-[#313131]">Papel</label>
             <select
               value={form.role}
               onChange={e => setForm(p => ({ ...p, role: e.target.value }))}
-              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
+              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-colors"
             >
               {availableRoles.map(r => (
                 <option key={r} value={r}>{ROLE_LABELS[r] || r}</option>
@@ -565,14 +575,14 @@ function UsersPanel({ currentUserId, currentUserRole }: { currentUserId?: string
             <button
               type="submit"
               disabled={saving}
-              className="flex items-center gap-2 rounded-md bg-primary py-3 px-6 font-bold text-sm text-white hover:bg-primary-light transition-all disabled:opacity-60"
+              className="flex items-center gap-2 rounded-md bg-primary py-3 px-6 font-semibold text-sm text-white hover:bg-primary-light transition-colors disabled:opacity-60"
             >
               <Plus className="w-4 h-4" />
               {saving ? 'Criando...' : 'Criar usuário'}
             </button>
           </div>
         </form>
-      </div>
+      </details>
     </div>
   );
 }
@@ -593,7 +603,7 @@ function NoPermissionPanel({ feature }: { feature: Feature | 'permissions' }) {
           <Lock className="w-7 h-7 text-yellow-700" />
         </div>
         <div>
-          <h2 className="text-xl font-black text-[#313131] mb-1">Sem permissão</h2>
+          <h2 className="text-xl font-semibold text-[#313131] mb-1">Sem permissão</h2>
           <p className="text-sm text-secondary">
             Seu papel atual não tem acesso à seção <strong>{labels[feature] || feature}</strong>.
           </p>
@@ -772,7 +782,7 @@ export default function AdminDashboard() {
     whatsappButtonLabel: '💬 Falar no WhatsApp',
     whatsappButtonColor: 'green',
     tags: '',
-    status: 'published',
+    status: 'draft',
   });
 
   const [formData, setFormData] = useState<AdminArticleFormData>(getInitialFormData);
@@ -791,7 +801,7 @@ export default function AdminDashboard() {
 
   const [sortOrder, setSortOrder] = useState<'dateDesc' | 'dateAsc' | 'category'>('dateDesc');
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterStatus, setFilterStatus] = useState<'all' | 'published' | 'draft' | 'private' | 'archived'>('all');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'published' | 'scheduled' | 'draft' | 'private' | 'archived'>('all');
 
   const sortedArticles = useMemo(() => {
     return [...articles].sort((a, b) => {
@@ -845,7 +855,7 @@ export default function AdminDashboard() {
       tags: Array.isArray(full.tags)
         ? full.tags.map((t: any) => (typeof t === 'string' ? t : t?.name)).filter(Boolean).join(', ')
         : '',
-      status: (full.status === 'private' || full.status === 'draft' ? full.status : 'published') as AdminArticleFormData['status'],
+      status: (full.status === 'scheduled' || full.status === 'private' || full.status === 'draft' ? full.status : 'published') as AdminArticleFormData['status'],
     });
   };
 
@@ -922,6 +932,10 @@ export default function AdminDashboard() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (formData.status === 'scheduled' && (!formData.date || formData.date <= nowCuiaba())) {
+      toast.error('Escolha um horário futuro em Cuiabá.');
+      return;
+    }
     if (formData.whatsappUrl.trim()) {
       try {
         const url = new URL(formData.whatsappUrl.trim());
@@ -1014,7 +1028,7 @@ export default function AdminDashboard() {
         toast.success("Notícia atualizada com sucesso!");
       } else {
         await createArticle(payload);
-        toast.success("Notícia publicada com sucesso!");
+        toast.success(formData.status === "scheduled" ? "Publicação agendada!" : "Notícia salva com sucesso!");
       }
       
       invalidateArticles();
@@ -1228,7 +1242,7 @@ export default function AdminDashboard() {
           <form role="dialog" aria-modal="true" aria-labelledby="whatsapp-cta-title" className="w-full max-w-lg rounded-xl bg-surface p-5 shadow-2xl sm:p-6"
             onSubmit={event => { event.preventDefault(); setWhatsappDialogOpen(false); toast.success(formData.whatsappUrl ? 'Botão do WhatsApp configurado.' : 'Botão do WhatsApp removido.'); }}>
             <div className="mb-4 flex items-center justify-between gap-3">
-              <div><h2 id="whatsapp-cta-title" className="text-lg font-bold">Botão de WhatsApp</h2><p className="mt-1 text-sm text-secondary">O destaque será exibido ao final do conteúdo da notícia.</p></div>
+              <div><h2 id="whatsapp-cta-title" className="text-lg font-semibold">Botão de WhatsApp</h2><p className="mt-1 text-sm text-secondary">O destaque será exibido ao final do conteúdo da notícia.</p></div>
               <button type="button" aria-label="Fechar" onClick={() => setWhatsappDialogOpen(false)} className="rounded-md p-2 hover:bg-background"><X className="h-5 w-5" /></button>
             </div>
             <label htmlFor="whatsapp-url" className="mb-1 block text-sm font-medium">Link do WhatsApp</label>
@@ -1242,8 +1256,8 @@ export default function AdminDashboard() {
               <div><label htmlFor="whatsapp-label" className="mb-1 block text-sm font-medium">Texto do botão</label><input id="whatsapp-label" maxLength={60} value={formData.whatsappButtonLabel} onChange={event => setFormData(prev => ({ ...prev, whatsappButtonLabel: event.target.value }))} className="min-h-11 w-full rounded-md border border-border bg-background px-3 py-2" /></div>
               <div><label htmlFor="whatsapp-color" className="mb-1 block text-sm font-medium">Cor do botão</label><select id="whatsapp-color" value={formData.whatsappButtonColor} onChange={event => setFormData(prev => ({ ...prev, whatsappButtonColor: event.target.value }))} className="min-h-11 w-full rounded-md border border-border bg-background px-3 py-2"><option value="green">Verde WhatsApp</option><option value="purple">Roxo</option><option value="blue">Azul</option><option value="dark">Preto</option></select></div>
             </div>
-            {formData.whatsappUrl && <div className="mt-4 rounded-lg border border-border bg-background p-4 text-center"><p className="mb-3 text-sm font-semibold">{formData.whatsappPrompt || 'Fale com a gente pelo WhatsApp'}</p><span className={`inline-flex min-h-11 items-center justify-center rounded-lg px-5 py-3 font-bold text-white ${formData.whatsappButtonColor === 'purple' ? 'bg-purple-700' : formData.whatsappButtonColor === 'blue' ? 'bg-blue-700' : formData.whatsappButtonColor === 'dark' ? 'bg-zinc-900' : 'bg-green-600'}`}>{formData.whatsappButtonLabel || '💬 Falar no WhatsApp'}</span></div>}
-            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between"><button type="button" onClick={() => { setFormData(prev => ({ ...prev, whatsappUrl: '', whatsappPrompt: '' })); setWhatsappDialogOpen(false); }} className="min-h-11 rounded-md px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">Remover botão</button><div className="flex justify-end gap-2"><button type="button" onClick={() => setWhatsappDialogOpen(false)} className="min-h-11 rounded-md border border-border px-4 py-2">Cancelar</button><button type="submit" className="min-h-11 rounded-md bg-primary px-4 py-2 font-bold text-white">Salvar</button></div></div>
+            {formData.whatsappUrl && <div className="mt-4 rounded-lg border border-border bg-background p-4 text-center"><p className="mb-3 text-sm font-semibold">{formData.whatsappPrompt || 'Fale com a gente pelo WhatsApp'}</p><span className={`inline-flex min-h-11 items-center justify-center rounded-lg px-5 py-3 font-semibold text-white ${formData.whatsappButtonColor === 'purple' ? 'bg-purple-700' : formData.whatsappButtonColor === 'blue' ? 'bg-blue-700' : formData.whatsappButtonColor === 'dark' ? 'bg-zinc-900' : 'bg-green-600'}`}>{formData.whatsappButtonLabel || '💬 Falar no WhatsApp'}</span></div>}
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between"><button type="button" onClick={() => { setFormData(prev => ({ ...prev, whatsappUrl: '', whatsappPrompt: '' })); setWhatsappDialogOpen(false); }} className="min-h-11 rounded-md px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">Remover botão</button><div className="flex justify-end gap-2"><button type="button" onClick={() => setWhatsappDialogOpen(false)} className="min-h-11 rounded-md border border-border px-4 py-2">Cancelar</button><button type="submit" className="min-h-11 rounded-md bg-primary px-4 py-2 font-semibold text-white">Salvar</button></div></div>
           </form>
         </div>, document.body
       )}
@@ -1253,7 +1267,7 @@ export default function AdminDashboard() {
           <form role="dialog" aria-modal="true" aria-labelledby="editor-link-title"
             className="w-full max-w-md rounded-xl bg-surface p-6 shadow-xl"
             onSubmit={event => { event.preventDefault(); insertEditorLink(); }}>
-            <h2 id="editor-link-title" className="mb-4 text-lg font-bold">Inserir link</h2>
+            <h2 id="editor-link-title" className="mb-4 text-lg font-semibold">Inserir link</h2>
             <label htmlFor="editor-link-url" className="mb-1 block text-sm font-medium">Endereço do link</label>
             <input id="editor-link-url" autoFocus required type="text" value={linkDialog.url}
               placeholder="https://www.instagram.com/p/..."
@@ -1265,16 +1279,30 @@ export default function AdminDashboard() {
                 quillRef.current?.getEditor().setSelection(linkDialog.index, linkDialog.length, 'silent');
                 setLinkDialog(null);
               }} className="rounded-md border border-border px-4 py-2">Cancelar</button>
-              <button type="submit" className="rounded-md bg-primary px-4 py-2 font-bold text-white">Inserir</button>
+              <button type="submit" className="rounded-md bg-primary px-4 py-2 font-semibold text-white">Inserir</button>
             </div>
           </form>
         </div>, document.body
       )}
       {/* Tabs */}
-      <div className="bg-surface border-b border-border shadow-sm sticky top-14 md:top-20 z-20">
+      <div className="bg-surface border-b border-border shadow-sm sticky top-14 md:top-16 z-20">
         <div className="w-full max-w-7xl mx-auto px-4 md:px-6 flex flex-wrap justify-between items-center gap-x-2">
           <div className="flex-1 min-w-0">
-            <div className="flex flex-wrap gap-0.5 md:gap-3">
+            <select aria-label="Seção do painel" className="xl:hidden my-2 max-w-full p-2 rounded-lg border border-border bg-white min-h-11"
+              value={activeTab} onChange={e => setActiveTab(e.target.value as typeof activeTab)}>
+              <option value="news">Notícias</option>
+              <option value="categories">Categorias</option>
+              <option value="layout">Capa</option>
+              <option value="listings">Anúncios de vendas</option>
+              <option value="banners">Banners</option>
+              <option value="users">Usuários</option>
+              <option value="images">Imagens</option>
+              {normalizeRole(user?.role) === 'admin' && <>
+                <option value="comments">Comentários</option>
+                <option value="permissions">Permissões</option>
+              </>}
+            </select>
+            <div className="hidden xl:flex flex-wrap gap-3">
             {([
               { key: 'news' as const, label: 'Notícias', prefix: 'Gerenciar ', Icon: Newspaper, feature: 'news' as Feature },
               { key: 'categories' as const, label: 'Categorias', prefix: 'Gerenciar ', Icon: LayoutTemplate, feature: 'categories' as Feature },
@@ -1282,21 +1310,21 @@ export default function AdminDashboard() {
               { key: 'listings' as const, label: 'Anúncios de Vendas', prefix: '', Icon: ShoppingBag, feature: 'listings' as Feature },
               { key: 'banners' as const, label: 'Banners', prefix: '', Icon: ImageIcon, feature: 'banners' as Feature },
               { key: 'users' as const, label: 'Usuários', prefix: '', Icon: Users, feature: 'users' as Feature },
-              { key: 'images' as const, label: 'Storage', prefix: '', Icon: HardDrive, feature: 'storage' as Feature },
+              { key: 'images' as const, label: 'Imagens', prefix: '', Icon: HardDrive, feature: 'storage' as Feature },
             ]).map(({ key, label, prefix, Icon, feature }) => {
               const allowed = can(feature);
               const isActive = activeTab === key;
               return (
                 <button
                   key={key}
-                  onClick={() => { setActiveTab(key); if (key === 'news') clearForm(); }}
+                  onClick={() => setActiveTab(key)}
                   title={allowed ? undefined : 'Sem permissão para esta seção'}
                   className={`py-3 md:py-4 px-2 md:px-0 flex items-center gap-1.5 text-xs md:text-sm font-bold transition-colors border-b-2 whitespace-nowrap ${
                     isActive ? 'border-primary text-primary' : 'border-transparent text-secondary hover:text-[#313131]'
                   } ${allowed ? '' : 'opacity-60'}`}
                 >
                   {allowed ? <Icon className="w-4 h-4 md:w-5 md:h-5" /> : <Lock className="w-4 h-4 md:w-5 md:h-5" />}
-                  <span className="hidden sm:inline">{prefix}</span>{label}
+                  <span className="hidden">{prefix}</span>{label}
                 </button>
               );
             })}
@@ -1329,7 +1357,7 @@ export default function AdminDashboard() {
               {user?.avatar ? (
                 <img src={imgSrc(user.avatar, 64)} alt="Avatar" className="w-8 h-8 rounded-full border border-border object-cover" />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-sm">
+                <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-sm">
                   {user?.name?.[0]?.toUpperCase() || 'A'}
                 </div>
               )}
@@ -1390,8 +1418,8 @@ export default function AdminDashboard() {
         <NoPermissionPanel feature="news" />
       ) : (
         <div className="flex flex-col lg:flex-row gap-8 mt-8 pb-8 w-full max-w-7xl mx-auto px-4 md:px-6">
-          <div className="flex-1 min-w-0 rounded-lg border border-border bg-surface p-6 shadow-lg h-fit">
-            <h2 className="text-2xl font-black mb-6 flex items-center gap-2">
+          <div className="flex-1 min-w-0 rounded-lg border border-border bg-surface p-6 shadow-sm h-fit">
+            <h2 className="text-2xl font-semibold mb-6 flex items-center gap-2">
               {editingId ? <><Edit2 className="w-6 h-6 text-primary"/> Editar Notícia</> : <><Plus className="w-6 h-6 text-primary"/> Nova Notícia</>}
             </h2>
             
@@ -1418,7 +1446,7 @@ export default function AdminDashboard() {
                   placeholder="Digite o título da notícia..."
                 />
                 <CharCounter length={(formData.title || '').length} max={TITLE_MAX} idealMin={TITLE_IDEAL_MIN}
-                  hint="Google corta títulos maiores na busca" />
+                  hint="Confira a prévia do título antes de publicar" />
               </div>
 
               <div>
@@ -1432,7 +1460,7 @@ export default function AdminDashboard() {
                   rows={3}
                 />
                 <CharCounter length={(formData.excerpt || '').length} max={EXCERPT_MAX} idealMin={EXCERPT_IDEAL_MIN}
-                  hint="Ideal 140-160 — é a descrição exibida no Google" />
+                  hint="Confira como o resumo aparece na capa" />
               </div>
 
               <div className="flex flex-col sm:flex-row gap-4">
@@ -1450,8 +1478,17 @@ export default function AdminDashboard() {
                   </select>
                 </div>
                 <div className="flex-1">
-                  <label className="block text-sm font-medium text-[#313131] mb-1">Data e Hora</label>
-                  <div className="flex gap-2">
+                  <label className="block text-sm font-medium text-[#313131] mb-1">Data e hora de Cuiabá</label>
+                  {formData.status === 'scheduled' ? (
+                    <>
+                      <input required type="datetime-local" aria-label="Agendar em horário de Cuiabá"
+                        className="w-full rounded-md border border-border bg-background px-3 py-2"
+                        value={formData.date} min={nowCuiaba()}
+                        onChange={e => setFormData(prev => ({ ...prev, date: e.target.value }))} />
+                      <p className="mt-2 text-sm text-secondary">A notícia ficará oculta até esse horário, mesmo com o painel fechado.</p>
+                    </>
+                  ) : (
+                  <div className="flex flex-wrap gap-2 [&_input]:min-w-0 [&_input]:basis-32">
                     <input
                       required
                       type="date"
@@ -1496,6 +1533,7 @@ export default function AdminDashboard() {
                       Agora
                     </button>
                   </div>
+                  )}
                 </div>
               </div>
 
@@ -1503,10 +1541,16 @@ export default function AdminDashboard() {
                 <label className="block text-sm font-medium text-[#313131] mb-1">Visibilidade</label>
                 <select
                   value={formData.status || 'published'}
-                  onChange={e => setFormData(prev => ({ ...prev, status: e.target.value as AdminArticleFormData['status'] }))}
+                  onChange={e => {
+                    const status = e.target.value as AdminArticleFormData['status'];
+                    setFormData(prev => ({ ...prev, status, date: status === 'scheduled'
+                      ? toDatetimeLocal(new Date(Date.now() + 3600000).toISOString())
+                      : prev.status === 'scheduled' ? nowCuiaba() : prev.date }));
+                  }}
                   className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
                 >
                   <option value="published">Publicado</option>
+                  <option value="scheduled">Agendar publicação</option>
                   <option value="draft">Rascunho</option>
                   <option value="private">Privado</option>
                 </select>
@@ -1514,7 +1558,7 @@ export default function AdminDashboard() {
 
               <div className="flex flex-col sm:flex-row gap-4">
                 <div className="flex-1">
-                  <label className="block text-sm font-medium text-[#313131] mb-1">Autor (Via Banco de Dados)</label>
+                  <label className="block text-sm font-medium text-[#313131] mb-1">Autor da matéria</label>
                   <select
                     required
                     value={typeof formData.author === 'object' ? (formData.author as User).id : (formData.author || '')}
@@ -1562,7 +1606,7 @@ export default function AdminDashboard() {
                       </button>
                     </div>
                   )}
-                  <label className="flex items-center gap-2 cursor-pointer rounded-md border border-dashed border-border bg-background px-4 py-3 text-sm text-secondary hover:border-primary hover:text-primary transition-all">
+                  <label className="flex items-center gap-2 cursor-pointer rounded-md border border-dashed border-border bg-background px-4 py-3 text-sm text-secondary hover:border-primary hover:text-primary transition-colors">
                     <Upload className="w-4 h-4 shrink-0" />
                     {formData.image ? 'Trocar imagem' : 'Enviar imagem de capa'}
                     <input
@@ -1592,7 +1636,7 @@ export default function AdminDashboard() {
                     maxLength={IMAGE_CAPTION_MAX}
                     value={formData.imageCaption || ''}
                     onChange={e => setFormData(prev => ({ ...prev, imageCaption: e.target.value }))}
-                    placeholder="Fonte / legenda da imagem de capa (opcional)"
+                    placeholder="Descreva a foto e informe o crédito, sem repetir o resumo"
                     className="w-full rounded-md border border-border bg-background px-4 py-2 text-sm focus:border-primary focus:outline-none"
                   />
                   <CharCounter length={(formData.imageCaption || '').length} max={IMAGE_CAPTION_MAX} />
@@ -1660,7 +1704,7 @@ export default function AdminDashboard() {
                    ) : isSubmitting ? (
                      "Salvando..."
                    ) : (
-                     <><Save className="w-5 h-5"/> {editingId ? "Salvar Alterações" : "Publicar Notícia"}</>
+                     <><Save className="w-5 h-5"/> {formData.status === 'scheduled' ? 'Agendar publicação' : formData.status === 'draft' ? 'Salvar rascunho' : formData.status === 'private' ? 'Salvar como privada' : editingId ? 'Salvar e publicar alterações' : 'Publicar notícia' }</>
                    )}
                 </button>
                 <button
@@ -1689,12 +1733,12 @@ export default function AdminDashboard() {
                       toast.error('Falha ao abrir a pré-visualização.');
                     }
                   }}
-                  className="flex-1 flex items-center justify-center gap-2 rounded-md bg-zinc-800 py-3 font-bold text-white transition-all hover:bg-zinc-700 active:scale-95"
+                  className="flex-1 flex items-center justify-center gap-2 rounded-md bg-zinc-800 py-3 font-semibold text-white transition-colors hover:bg-zinc-700"
                 >
                    <Eye className="w-5 h-5"/> Pré-visualizar
                 </button>
                 {editingId && (
-                  <button type="button" onClick={clearForm} className="flex-1 flex items-center justify-center gap-2 rounded-md bg-surface-container py-3 font-bold text-secondary transition-all hover:bg-border active:scale-95">
+                  <button type="button" onClick={clearForm} className="flex-1 flex items-center justify-center gap-2 rounded-md bg-surface-container py-3 font-semibold text-secondary transition-colors hover:bg-border">
                     <X className="w-5 h-5"/> Cancelar
                   </button>
                 )}
@@ -1705,8 +1749,8 @@ export default function AdminDashboard() {
           <aside className="w-full lg:w-96 flex flex-col gap-4">
             <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold">Todas as Notícias</h3>
-                <button type="button" onClick={clearForm} className="flex items-center gap-1 text-xs font-bold bg-primary text-white px-3 py-1.5 rounded hover:bg-primary/90 transition-colors">
+                <h3 className="text-lg font-semibold">Todas as Notícias</h3>
+                <button type="button" onClick={clearForm} className="flex items-center gap-1 text-xs font-semibold bg-primary text-white px-3 py-1.5 rounded hover:bg-primary/90 transition-colors">
                   <Plus className="w-4 h-4"/> Nova
                 </button>
               </div>
@@ -1722,14 +1766,15 @@ export default function AdminDashboard() {
                 />
               </div>
 
-              <div className="mb-4 flex items-center gap-2">
+              <div className="mb-4 grid grid-cols-1 md:grid-cols-2 gap-2">
                 <select
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value as any)}
-                  className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
+                  className="min-w-0 w-full md:w-auto md:flex-1 rounded-md border border-border bg-background px-2 py-2 text-sm focus:border-primary focus:outline-none"
                 >
                   <option value="all">Todos os status</option>
                   <option value="published">Publicado</option>
+                  <option value="scheduled">Agendadas</option>
                   <option value="draft">Rascunho</option>
                   <option value="private">Privado</option>
                   <option value="archived">Arquivado</option>
@@ -1737,7 +1782,7 @@ export default function AdminDashboard() {
                 <select
                   value={sortOrder}
                   onChange={(e) => setSortOrder(e.target.value as any)}
-                  className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
+                  className="min-w-0 w-full md:w-auto md:flex-1 rounded-md border border-border bg-background px-2 py-2 text-sm focus:border-primary focus:outline-none"
                 >
                   <option value="dateDesc">Mais recentes</option>
                   <option value="dateAsc">Mais antigas</option>
@@ -1746,14 +1791,14 @@ export default function AdminDashboard() {
               </div>
 
               {(searchQuery || filterStatus !== 'all') && (
-                <p className="text-[10px] text-secondary mb-2">{displayedArticles.length} de {articles.length} notícias</p>
+                <p className="text-[13px] text-secondary mb-2">{displayedArticles.length} de {articles.length} notícias</p>
               )}
 
               <div className="flex flex-col gap-4 max-h-[50vh] lg:max-h-[800px] overflow-y-auto pr-2 custom-scrollbar">
                 {displayedArticles.map((article) => (
                   <div key={article.id} className="flex flex-col gap-2 p-3 rounded-lg border border-border bg-background hover:border-primary/50 transition-colors">
                     <div className="flex items-start gap-2">
-                      <h4 className="flex-1 min-w-0 font-bold text-sm leading-snug line-clamp-2" title={article.title}>{article.title}</h4>
+                      <h4 className="flex-1 min-w-0 font-semibold text-sm leading-snug line-clamp-2" title={article.title}>{article.title}</h4>
                       <div className="flex gap-1 shrink-0">
                         <button type="button" onClick={(e) => { e.preventDefault(); handleEdit(article); }} className="p-1.5 text-secondary hover:text-primary hover:bg-primary/10 rounded transition-colors" title="Editar">
                           <Edit2 className="w-4 h-4" />
@@ -1764,7 +1809,7 @@ export default function AdminDashboard() {
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-1.5 py-0.5 rounded">{article.categories?.[0]?.name || 'Notícias'}</span>
+                      <span className="text-[13px] font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded">{article.categories?.[0]?.name || 'Notícias'}</span>
                       <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
                         article.status === 'published'  ? 'text-green-700 bg-green-100' :
                         article.status === 'draft'      ? 'text-zinc-500 bg-zinc-100'   :
@@ -1772,14 +1817,14 @@ export default function AdminDashboard() {
                         article.status === 'archived'   ? 'text-red-600 bg-red-100'     :
                                                           'text-zinc-400 bg-zinc-50'
                       }`}>
-                        {article.status === 'published' ? 'Publicado' :
+                        {article.status === 'scheduled' ? 'Agendada' : article.status === 'published' ? 'Publicado' :
                          article.status === 'draft'     ? 'Rascunho'  :
                          article.status === 'private'   ? 'Privado'   :
                          article.status === 'archived'  ? 'Arquivado' :
                          article.status || 'Desconhecido'}
                       </span>
                     </div>
-                    <span className="text-[10px] text-secondary">{fmtDate(article.publishedAt || article.createdAt)}</span>
+                    <span className="text-[13px] text-secondary">{article.status === 'scheduled' ? toDatetimeLocal(article.publishedAt).replace('T', ' ') + ' (Cuiabá)' : fmtDate(article.publishedAt || article.createdAt)}</span>
                   </div>
                 ))}
                 {displayedArticles.length === 0 && (
@@ -1799,7 +1844,7 @@ export default function AdminDashboard() {
                 <Trash2 className="w-5 h-5 text-red-600" />
               </div>
               <div>
-                <h3 className="font-black text-base text-[#313131]">Excluir notícia?</h3>
+                <h3 className="font-semibold text-base text-[#313131]">Excluir notícia?</h3>
                 <p className="text-sm text-secondary mt-1 leading-snug">
                   "<span className="font-semibold text-[#313131]">{deleteConfirm.title}</span>" será removida permanentemente. Esta ação não pode ser desfeita.
                 </p>
@@ -1820,7 +1865,7 @@ export default function AdminDashboard() {
                   setDeleteConfirm(null);
                   await handleDelete(id);
                 }}
-                className="px-4 py-2 rounded-md text-sm font-bold text-white bg-red-600 hover:bg-red-700 transition-colors"
+                className="px-4 py-2 rounded-md text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition-colors"
               >
                 Sim, excluir
               </button>
@@ -1841,7 +1886,7 @@ export default function AdminDashboard() {
           >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
-              <h3 className="font-bold text-base flex items-center gap-2">
+              <h3 className="font-semibold text-base flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-primary" />
                 Importar notícia via IA
               </h3>
@@ -1858,9 +1903,9 @@ export default function AdminDashboard() {
             {/* Body scrollável */}
             <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-4">
               <div>
-                <p className="text-xs font-black uppercase tracking-widest text-secondary mb-2">Passo 1 — Copie este prompt para sua IA</p>
+                <p className="text-xs font-semibold text-secondary mb-2">Passo 1 — Copie este prompt para sua IA</p>
                 <pre
-                  className="text-[11px] font-mono bg-zinc-50 border border-border rounded-lg p-3 whitespace-pre-wrap leading-relaxed cursor-text select-all text-[#313131] overflow-auto max-h-24"
+                  className="text-[13px] font-mono bg-zinc-50 border border-border rounded-lg p-3 whitespace-pre-wrap leading-relaxed cursor-text select-all text-[#313131] overflow-auto max-h-24"
                   onClick={e => { const sel = window.getSelection(); const range = document.createRange(); range.selectNodeContents(e.currentTarget); sel?.removeAllRanges(); sel?.addRange(range); }}
                 >
                   {AI_PROMPT_TEMPLATE}
@@ -1875,7 +1920,7 @@ export default function AdminDashboard() {
               </div>
 
               <div>
-                <p className="text-xs font-black uppercase tracking-widest text-secondary mb-2">Passo 2 — Cole o JSON da IA aqui</p>
+                <p className="text-xs font-semibold text-secondary mb-2">Passo 2 — Cole o JSON da IA aqui</p>
                 <textarea
                   value={aiJsonInput}
                   onChange={e => { setAiJsonInput(e.target.value); setAiJsonError(''); }}
@@ -1902,7 +1947,7 @@ export default function AdminDashboard() {
                 type="button"
                 onClick={handleAiImport}
                 disabled={!aiJsonInput.trim()}
-                className="flex items-center gap-2 px-5 py-2 rounded-md bg-primary text-sm font-bold text-white hover:bg-primary/90 transition-colors disabled:opacity-50"
+                className="flex items-center gap-2 px-5 py-2 rounded-md bg-primary text-sm font-semibold text-white hover:bg-primary/90 transition-colors disabled:opacity-50"
               >
                 <Sparkles className="w-4 h-4" />
                 Preencher formulário
@@ -1925,7 +1970,7 @@ export default function AdminDashboard() {
           >
             {/* Header fixo */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
-              <h3 className="text-base font-black flex items-center gap-2 text-[#313131]">
+              <h3 className="text-base font-semibold flex items-center gap-2 text-[#313131]">
                 <Settings className="w-5 h-5 text-primary" />
                 Configurar perfil
               </h3>
@@ -1946,7 +1991,7 @@ export default function AdminDashboard() {
                   {profileData.avatar ? (
                     <img src={profileData.avatar} alt="Avatar" className="w-16 h-16 rounded-full object-cover border-2 border-background shadow-sm" />
                   ) : (
-                    <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-2xl border-2 border-background shadow-sm">
+                    <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-2xl border-2 border-background shadow-sm">
                       {profileData.name?.[0]?.toUpperCase() || 'A'}
                     </div>
                   )}
@@ -1956,14 +2001,14 @@ export default function AdminDashboard() {
                   </label>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-[#313131] truncate">{user?.name || '—'}</p>
+                  <p className="text-sm font-semibold text-[#313131] truncate">{user?.name || '—'}</p>
                   <p className="text-xs text-secondary truncate">{user?.email || '—'}</p>
                   <div className="flex items-center gap-1.5 mt-1">
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary uppercase tracking-wider">
+                    <span className="inline-flex items-center gap-1 text-[13px] font-semibold px-1.5 py-0.5 rounded bg-primary/10 text-primary">
                       <Shield className="w-2.5 h-2.5" />
                       {ROLE_LABELS[normalizeRole(user?.role)] || normalizeRole(user?.role) || 'sem papel'}
                     </span>
-                    <span className="text-[10px] text-secondary">
+                    <span className="text-[13px] text-secondary">
                       {myFeatures.length} acesso{myFeatures.length === 1 ? '' : 's'}
                     </span>
                   </div>
@@ -1974,7 +2019,7 @@ export default function AdminDashboard() {
               {myFeatures.length > 0 && (
                 <div className="flex flex-wrap gap-1">
                   {myFeatures.map(f => (
-                    <span key={f} className="text-[10px] font-bold px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 uppercase tracking-wider">
+                    <span key={f} className="text-[13px] font-semibold px-2 py-0.5 rounded bg-zinc-100 text-zinc-700">
                       {FEATURE_LABELS[f].split(' ')[0]}
                     </span>
                   ))}
@@ -1984,7 +2029,7 @@ export default function AdminDashboard() {
               {/* Form nome */}
               <form onSubmit={handleSaveProfile} className="flex flex-col gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#313131] mb-1 uppercase tracking-wider">Nome</label>
+                  <label className="block text-xs font-semibold text-[#313131] mb-1">Nome</label>
                   <input
                     type="text"
                     value={profileData.name}
@@ -1994,7 +2039,7 @@ export default function AdminDashboard() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="profile-bio" className="block text-xs font-bold text-[#313131] mb-1 uppercase tracking-wider">Biografia pública</label>
+                  <label htmlFor="profile-bio" className="block text-xs font-semibold text-[#313131] mb-1">Biografia pública</label>
                   <textarea
                     id="profile-bio"
                     value={profileData.bio}
@@ -2008,7 +2053,7 @@ export default function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={isSavingProfile}
-                  className="w-full font-bold flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-md text-sm transition-colors disabled:opacity-50"
+                  className="w-full font-semibold flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-md text-sm transition-colors disabled:opacity-50"
                 >
                   <Save className="w-4 h-4" />
                   {isSavingProfile ? 'Salvando...' : 'Salvar perfil'}
@@ -2017,7 +2062,7 @@ export default function AdminDashboard() {
 
               {/* Trocar senha */}
               <form onSubmit={handleChangePassword} className="flex flex-col gap-3 pt-4 border-t border-border">
-                <h4 className="text-xs font-black uppercase tracking-wider text-[#313131] flex items-center gap-1.5">
+                <h4 className="text-xs font-semibold text-[#313131] flex items-center gap-1.5">
                   <Key className="w-3.5 h-3.5 text-primary" />
                   Trocar senha
                 </h4>
@@ -2039,13 +2084,13 @@ export default function AdminDashboard() {
                   minLength={6}
                   autoComplete="new-password"
                 />
-                <p className="text-[10px] text-secondary leading-snug">
+                <p className="text-[13px] text-secondary leading-snug">
                   Ao alterar, suas outras sessões são encerradas e você fará login novamente.
                 </p>
                 <button
                   type="submit"
                   disabled={isChangingPassword || !passwordData.next}
-                  className="w-full font-bold flex items-center justify-center gap-2 border border-primary text-primary hover:bg-primary hover:text-white px-4 py-2 rounded-md text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-full font-semibold flex items-center justify-center gap-2 border border-primary text-primary hover:bg-primary hover:text-white px-4 py-2 rounded-md text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Key className="w-4 h-4" />
                   {isChangingPassword ? 'Alterando...' : 'Alterar senha'}
@@ -2054,7 +2099,7 @@ export default function AdminDashboard() {
 
               {/* Zona perigo */}
               <div className="flex flex-col gap-2 pt-4 border-t border-border">
-                <h4 className="text-xs font-black uppercase tracking-wider text-red-600 flex items-center gap-1.5">
+                <h4 className="text-xs font-semibold text-red-600 flex items-center gap-1.5">
                   <AlertTriangle className="w-3.5 h-3.5" />
                   Zona de perigo
                 </h4>
@@ -2062,7 +2107,7 @@ export default function AdminDashboard() {
                   type="button"
                   onClick={handleDeleteAccount}
                   disabled={isDeletingAccount}
-                  className="w-full font-bold flex items-center justify-center gap-2 border border-red-300 text-red-600 hover:bg-red-50 px-4 py-2 rounded-md text-sm transition-colors disabled:opacity-50"
+                  className="w-full font-semibold flex items-center justify-center gap-2 border border-red-300 text-red-600 hover:bg-red-50 px-4 py-2 rounded-md text-sm transition-colors disabled:opacity-50"
                 >
                   <Trash2 className="w-4 h-4" />
                   {isDeletingAccount ? 'Excluindo...' : 'Excluir minha conta'}
@@ -2075,7 +2120,7 @@ export default function AdminDashboard() {
               <button
                 type="button"
                 onClick={logout}
-                className="flex items-center gap-1.5 text-xs font-bold text-secondary hover:text-red-600 transition-colors"
+                className="flex items-center gap-1.5 text-xs font-semibold text-secondary hover:text-red-600 transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 Sair desta sessão

@@ -41,7 +41,7 @@ export default function ContactPage() {
         url="/contato"
       />
       <div className="max-w-4xl mx-auto py-10 px-4">
-        <h1 className="text-2xl sm:text-3xl font-black text-foreground mb-1 leading-tight">Fale Conosco</h1>
+        <h1 className="text-2xl sm:text-3xl font-semibold text-foreground mb-1 leading-tight">Fale Conosco</h1>
         <p className="text-secondary mb-10 leading-relaxed">
           Entre em contato com a redação do Boa Tarde MT para sugestões de pauta, correções, parcerias ou qualquer outro assunto.
         </p>
@@ -101,20 +101,27 @@ export default function ContactPage() {
                 placeholder="Descreva sua mensagem..."
               />
             </div>
+            <p className="text-sm text-secondary">* Campos obrigatórios. Confira a mensagem e envie pelo aplicativo de e-mail. Se ele não abrir, copie o texto e envie para <a className="text-primary underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
             <button
               type="submit"
               disabled={sending}
-              className="rounded-md bg-primary px-6 py-3 text-sm font-black text-white hover:bg-primary-light transition-colors disabled:opacity-50 uppercase tracking-wide"
+              className="rounded-md bg-primary px-6 py-3 text-sm font-semibold text-white hover:bg-primary-light transition-colors disabled:opacity-50"
             >
-              {sending ? 'Abrindo e-mail...' : 'Enviar mensagem'}
+              {sending ? 'Abrindo e-mail...' : 'Abrir no meu e-mail'}
             </button>
-            <p className="text-xs text-secondary">* Campos obrigatórios. O formulário abrirá seu cliente de e-mail com os dados preenchidos.</p>
+            <button type="button" className="min-h-11 text-primary font-semibold" onClick={async () => {
+              const text = [form.subject, form.name, form.email, form.message].filter(Boolean).join('\n');
+              try {
+                await navigator.clipboard.writeText(text);
+                toast.success('Mensagem copiada');
+              } catch { window.prompt('Copie sua mensagem', text); }
+            }}>Copiar mensagem</button>
           </form>
 
           {/* Info */}
           <div className="flex flex-col gap-6">
             <div className="border-t-2 border-primary pt-4">
-              <p className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-3">Contatos diretos</p>
+              <p className="text-[13px] font-semibold text-secondary mb-3">Contatos diretos</p>
               <div className="flex flex-col gap-4">
                 <a
                   href={`mailto:${CONTACT_EMAIL}`}
@@ -124,7 +131,7 @@ export default function ContactPage() {
                     <Mail className="w-4 h-4 text-primary" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-foreground">E-mail da redação</p>
+                    <p className="text-xs font-semibold text-foreground">E-mail da redação</p>
                     <p className="text-sm text-primary group-hover:underline">{CONTACT_EMAIL}</p>
                   </div>
                 </a>
@@ -140,7 +147,7 @@ export default function ContactPage() {
                       <MessageCircle className="w-4 h-4 text-green-600" />
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-foreground">WhatsApp</p>
+                      <p className="text-xs font-semibold text-foreground">WhatsApp</p>
                       <p className="text-sm text-green-600 group-hover:underline">Enviar mensagem</p>
                     </div>
                   </a>
@@ -151,7 +158,7 @@ export default function ContactPage() {
                     <MapPin className="w-4 h-4 text-primary" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-foreground">Localização</p>
+                    <p className="text-xs font-semibold text-foreground">Localização</p>
                     <p className="text-sm text-secondary">Cuiabá, Mato Grosso — Brasil</p>
                   </div>
                 </div>
@@ -161,7 +168,7 @@ export default function ContactPage() {
                     <Clock className="w-4 h-4 text-primary" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-foreground">Horário de atendimento</p>
+                    <p className="text-xs font-semibold text-foreground">Horário de atendimento</p>
                     <p className="text-sm text-secondary">Segunda a sexta, 8h às 18h</p>
                   </div>
                 </div>

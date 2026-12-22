@@ -9,7 +9,7 @@ import ShareButton from '../components/ShareButton';
 import NotFoundBlock from '../components/NotFoundBlock';
 import ImgWithSkeleton from '../components/ImgWithSkeleton';
 import { Listing } from '../types';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { extractYouTubeId, youtubeThumbnail } from '../lib/youtube';
 
@@ -64,6 +64,7 @@ export default function ListingPage() {
   const { id } = useParams<{ id: string }>();
   const pageUrl = `${SITE_URL}/listing/${id}`;
   const [activeImg, setActiveImg] = useState(0);
+  const openPhoto = useRef<HTMLButtonElement>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
   const { data: listing, isLoading, error } = useQuery({
@@ -95,7 +96,7 @@ export default function ListingPage() {
       if (e.key === 'ArrowRight') stepImage(1);
     }
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); openPhoto.current?.focus(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lightboxOpen]);
 
@@ -165,7 +166,7 @@ export default function ListingPage() {
               ) : (
                 <button
                   type="button"
-                  onClick={() => setLightboxOpen(true)}
+                  ref={openPhoto} onClick={() => setLightboxOpen(true)}
                   aria-label="Ver foto em tela cheia"
                   className="group/img block h-full w-full cursor-zoom-in"
                 >
@@ -175,7 +176,7 @@ export default function ListingPage() {
                     alt={`${listing.title} — foto ${activeImg + 1}`}
                     className="w-full h-full object-cover"
                   />
-                  <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 transition-opacity group-hover/img:opacity-100">
+                  <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-1 text-[13px] font-semibold text-white opacity-0 transition-opacity group-hover/img:opacity-100">
                     <Maximize2 className="h-3.5 w-3.5" /> Tela cheia
                   </span>
                 </button>
@@ -183,7 +184,7 @@ export default function ListingPage() {
 
               {listing.status === 'sold' && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/50 pointer-events-none">
-                  <span className="bg-red-600 text-white text-2xl font-black px-6 py-2 rounded-full uppercase tracking-widest rotate-[-8deg]">
+                  <span className="bg-red-600 text-white text-2xl font-semibold px-6 py-2 rounded-full rotate-[-8deg]">
                     VENDIDO
                   </span>
                 </div>
@@ -241,12 +242,12 @@ export default function ListingPage() {
         )}
 
         {/* Title + price */}
-        <div className="flex flex-wrap items-start justify-between gap-4 mb-3">
-          <h1 className="text-2xl sm:text-3xl font-black leading-tight text-foreground flex-1">
+        <div className="flex flex-col sm:flex-row items-start justify-between gap-2 sm:gap-4 mb-3">
+          <h1 className="text-2xl sm:text-3xl font-semibold leading-tight text-foreground flex-1">
             {listing.title}
           </h1>
           <div className="shrink-0 text-right">
-            <span className="text-2xl font-black text-primary">{priceText}</span>
+            <span className="text-xl font-semibold text-primary">{priceText}</span>
           </div>
         </div>
 
@@ -262,7 +263,7 @@ export default function ListingPage() {
             <span>Publicado em {fmtDate(listing.createdAt)}</span>
           )}
           {listing.status === 'sold' && (
-            <span className="bg-red-100 text-red-700 text-xs font-bold px-2 py-0.5 rounded-full">VENDIDO</span>
+            <span className="bg-red-100 text-red-700 text-xs font-semibold px-2 py-0.5 rounded-full">VENDIDO</span>
           )}
           <ShareButton
             url={pageUrl}
@@ -282,14 +283,14 @@ export default function ListingPage() {
         {/* Contact card */}
         {(waLink || listing.phone || listing.email) && (
           <div className="rounded-xl border border-border bg-surface p-5 shadow-sm">
-            <h2 className="text-base font-bold mb-4">Entre em contato</h2>
+            <h2 className="text-base font-semibold mb-4">Contato do anunciante</h2>
             <div className="flex flex-col sm:flex-row gap-3 flex-wrap">
               {waLink && (
                 <a
                   href={waLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 rounded-lg bg-green-500 hover:bg-green-600 px-5 py-3 text-sm font-bold text-white transition-colors"
+                  className="flex items-center gap-2 rounded-lg bg-green-500 hover:bg-green-600 px-5 py-3 text-sm font-semibold text-white transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" />
                   WhatsApp
@@ -298,7 +299,7 @@ export default function ListingPage() {
               {listing.phone && (
                 <a
                   href={`tel:${listing.phone}`}
-                  className="flex items-center gap-2 rounded-lg border border-border bg-background hover:border-primary hover:text-primary px-5 py-3 text-sm font-bold text-secondary transition-colors"
+                  className="flex items-center gap-2 rounded-lg border border-border bg-background hover:border-primary hover:text-primary px-5 py-3 text-sm font-semibold text-secondary transition-colors"
                 >
                   <Phone className="w-4 h-4" />
                   {listing.phone}
@@ -307,7 +308,7 @@ export default function ListingPage() {
               {listing.email && (
                 <a
                   href={`mailto:${listing.email}`}
-                  className="flex items-center gap-2 rounded-lg border border-border bg-background hover:border-primary hover:text-primary px-5 py-3 text-sm font-bold text-secondary transition-colors"
+                  className="flex items-center gap-2 rounded-lg border border-border bg-background hover:border-primary hover:text-primary px-5 py-3 text-sm font-semibold text-secondary transition-colors"
                 >
                   <Mail className="w-4 h-4" />
                   {listing.email}
@@ -330,7 +331,7 @@ export default function ListingPage() {
         >
           <button
             onClick={() => setLightboxOpen(false)}
-            aria-label="Fechar"
+            autoFocus aria-label="Fechar"
             className="absolute top-4 right-4 z-10 text-white/80 hover:text-white transition-colors"
           >
             <X className="h-8 w-8" />

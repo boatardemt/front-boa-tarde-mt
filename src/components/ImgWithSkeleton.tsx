@@ -41,14 +41,14 @@ export default function ImgWithSkeleton({
   if (state === 'error') {
     return (
       <div className={`flex h-full w-full items-center justify-center bg-[#e8e8e8] text-secondary ${containerClassName}`}>
-        <span className="text-[11px] font-medium">Imagem indisponível</span>
+        <span className="text-[13px] font-medium">Imagem indisponível</span>
       </div>
     );
   }
 
   return (
     <div className={`relative h-full w-full overflow-hidden ${containerClassName}`}>
-      {state === 'loading' && <div className="absolute inset-0 animate-pulse bg-[#e8e8e8]" />}
+      {state === 'loading' && <div className="absolute inset-0 motion-safe:animate-pulse bg-[#e8e8e8]" />}
       {/* Opacity fade lives on this wrapper, not the <img>, so a caller's own
           hover/scale transition classes on the <img> (transition-transform)
           never collide with this component's transition-opacity — Tailwind
