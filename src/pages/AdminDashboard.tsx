@@ -786,6 +786,30 @@ export default function AdminDashboard() {
   });
 
   const [formData, setFormData] = useState<AdminArticleFormData>(getInitialFormData);
+  const [originalStatus, setOriginalStatus] = useState<AdminArticleFormData['status']>('draft');
+  const previousSchedule = useRef('');
+  const publicationDate = useRef('');
+  const [scheduleDay, scheduleTime] = formData.date.split('T');
+  const invalidSchedule = formData.status === 'scheduled' && (!scheduleDay || !scheduleTime || formData.date <= nowCuiaba());
+  const scheduleLabel = scheduleDay.split('-').reverse().join('/') + ' às ' + scheduleTime + ' (Cuiabá)';
+
+  function suggestTime(minutes: number) {
+    if (minutes) return toDatetimeLocal(new Date(Date.now() + minutes * 60000).toISOString());
+    return toDatetimeLocal(new Date(Date.now() + 86400000).toISOString()).slice(0, 10) + 'T08:00';
+  }
+
+  function setSchedule(date: string) {
+    setFormData(prev => ({ ...prev, date }));
+  }
+
+  function changeMode(status: AdminArticleFormData['status']) {
+    if (formData.status === 'scheduled') previousSchedule.current = formData.date;
+    else publicationDate.current = formData.date;
+    const date = status === 'scheduled' ? previousSchedule.current || suggestTime(60)
+      : originalStatus === 'published' ? publicationDate.current || nowCuiaba() : nowCuiaba();
+    setFormData(prev => ({ ...prev, status, date }));
+  }
+
   const [coverCropFile, setCoverCropFile] = useState<File | null>(null);
   const [whatsappDialogOpen, setWhatsappDialogOpen] = useState(false);
 
@@ -837,6 +861,9 @@ export default function AdminDashboard() {
     } catch {
       // fallback to list data
     }
+    setOriginalStatus(full.status);
+    previousSchedule.current = '';
+    publicationDate.current = '';
     setFormData({
       title: full.title || '',
       excerpt: full.excerpt || '',
@@ -874,6 +901,9 @@ export default function AdminDashboard() {
   const clearForm = () => {
     setEditingId(null);
     setCoverCropFile(null);
+    setOriginalStatus('draft');
+    previousSchedule.current = '';
+    publicationDate.current = '';
     setFormData(getInitialFormData());
     
     // Clean ReactQuill instance explicitly to avoid onChange callbacks with old text
@@ -932,7 +962,8 @@ export default function AdminDashboard() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (formData.status === 'scheduled' && (!formData.date || formData.date <= nowCuiaba())) {
+    if (formData.status === 'scheduled' && (invalidSchedule || formData.date <= nowCuiaba())) {
+      document.getElementById(scheduleDay < nowCuiaba().slice(0,10) ? 'schedule-date' : 'schedule-time')?.focus();
       toast.error('Escolha um horário futuro em Cuiabá.');
       return;
     }
@@ -1025,11 +1056,11 @@ export default function AdminDashboard() {
 
       if (editingId) {
         await updateArticle(editingId, payload);
-        toast.success("Notícia atualizada com sucesso!");
+
       } else {
         await createArticle(payload);
-        toast.success(formData.status === "scheduled" ? "Publicação agendada!" : "Notícia salva com sucesso!");
       }
+      toast.success(formData.status === 'scheduled' ? 'Publicação agendada para ' + scheduleLabel : 'Notícia salva com sucesso!');
       
       invalidateArticles();
       invalidateFeed();
@@ -1477,83 +1508,6 @@ export default function AdminDashboard() {
                     ))}
                   </select>
                 </div>
-                <div className="flex-1">
-                  <label className="block text-sm font-medium text-[#313131] mb-1">Data e hora de Cuiabá</label>
-                  {formData.status === 'scheduled' ? (
-                    <>
-                      <input required type="datetime-local" aria-label="Agendar em horário de Cuiabá"
-                        className="w-full rounded-md border border-border bg-background px-3 py-2"
-                        value={formData.date} min={nowCuiaba()}
-                        onChange={e => setFormData(prev => ({ ...prev, date: e.target.value }))} />
-                      <p className="mt-2 text-sm text-secondary">A notícia ficará oculta até esse horário, mesmo com o painel fechado.</p>
-                    </>
-                  ) : (
-                  <div className="flex flex-wrap gap-2 [&_input]:min-w-0 [&_input]:basis-32">
-                    <input
-                      required
-                      type="date"
-                      value={formData.date ? formData.date.slice(0, 10) : nowCuiaba().slice(0, 10)}
-                      max={nowCuiaba().slice(0, 10)}
-                      onChange={e => {
-                        const newDate = e.target.value;
-                        if (!newDate) return;
-                        const todayDate = nowCuiaba().slice(0, 10);
-                        const nowTime = nowCuiaba().slice(11, 16);
-                        const curTime = formData.date ? formData.date.slice(11, 16) : nowTime;
-                        const clampedTime = newDate === todayDate && curTime > nowTime ? nowTime : curTime;
-                        setFormData(prev => ({ ...prev, date: newDate + 'T' + clampedTime }));
-                      }}
-                      className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                    />
-                    <input
-                      required
-                      type="time"
-                      value={formData.date ? formData.date.slice(11, 16) : nowCuiaba().slice(11, 16)}
-                      max={
-                        (formData.date ? formData.date.slice(0, 10) : nowCuiaba().slice(0, 10)) === nowCuiaba().slice(0, 10)
-                          ? nowCuiaba().slice(11, 16)
-                          : '23:59'
-                      }
-                      onChange={e => {
-                        const newTime = e.target.value;
-                        if (!newTime) return;
-                        const dateOnly = formData.date ? formData.date.slice(0, 10) : nowCuiaba().slice(0, 10);
-                        const todayDate = nowCuiaba().slice(0, 10);
-                        if (dateOnly === todayDate && newTime > nowCuiaba().slice(11, 16)) return;
-                        setFormData(prev => ({ ...prev, date: dateOnly + 'T' + newTime }));
-                      }}
-                      className="w-28 rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setFormData(prev => ({ ...prev, date: nowCuiaba() }))}
-                      className="shrink-0 rounded-md border border-border bg-background px-3 py-2 text-xs font-semibold text-secondary hover:border-primary hover:text-primary transition-colors"
-                      title="Usar data e hora atual de Cuiabá"
-                    >
-                      Agora
-                    </button>
-                  </div>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-[#313131] mb-1">Visibilidade</label>
-                <select
-                  value={formData.status || 'published'}
-                  onChange={e => {
-                    const status = e.target.value as AdminArticleFormData['status'];
-                    setFormData(prev => ({ ...prev, status, date: status === 'scheduled'
-                      ? toDatetimeLocal(new Date(Date.now() + 3600000).toISOString())
-                      : prev.status === 'scheduled' ? nowCuiaba() : prev.date }));
-                  }}
-                  className="w-full rounded-md border border-border bg-background px-4 py-2 focus:border-primary focus:outline-none"
-                >
-                  <option value="published">Publicado</option>
-                  <option value="scheduled">Agendar publicação</option>
-                  <option value="draft">Rascunho</option>
-                  <option value="private">Privado</option>
-                </select>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-4">
@@ -1691,6 +1645,108 @@ export default function AdminDashboard() {
                 </p>
               </div>
 
+              <fieldset className="mt-4 min-w-0 rounded-xl border border-border p-4">
+                <legend className="px-2 text-lg font-bold">Publicação</legend>
+                <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+                  {([
+                    ['draft', 'Rascunho'],
+                    ['scheduled', 'Agendar'],
+                    ['published', originalStatus === 'published' ? 'Publicado' : 'Publicar agora'],
+                    ['private', 'Privada'],
+                  ] as const).map(([status, label]) => (
+                    <label key={status} className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 ${formData.status === status ? 'border-primary bg-primary/5 text-primary' : 'border-border'}`}>
+                      <input type="radio" className="size-4 shrink-0 accent-primary" name="publication-mode"
+                        value={status} checked={formData.status === status}
+                        onChange={() => changeMode(status)} />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+                {formData.status === 'scheduled' ? (
+                  <div className="mt-4 space-y-3">
+                    <p id="schedule-zone" className="text-sm">Horário de Cuiabá (UTC−4). A publicação é automática, mesmo com o painel fechado.</p>
+                    <div className="flex flex-wrap gap-2">
+                      {([['Em 30 min', 30], ['Em 1 hora', 60], ['Em 2 horas', 120], ['Amanhã às 8h', 0]] as const).map(([label, minutes]) => (
+                        <button key={label} type="button" onClick={() => setSchedule(suggestTime(minutes))}
+                          className="min-h-11 rounded-lg border border-border px-3 text-sm font-semibold hover:border-primary focus-visible:outline-primary">
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="min-w-0 text-sm font-semibold">Data da publicação
+                        <input id="schedule-date" type="date" required min={nowCuiaba().slice(0,10)}
+                          value={scheduleDay} onChange={e => setSchedule(e.target.value + 'T' + scheduleTime)}
+                          aria-describedby="schedule-zone publication-summary" aria-invalid={invalidSchedule}
+                          className="mt-1 block min-h-12 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-base focus-visible:outline-primary" />
+                      </label>
+                      <label className="min-w-0 text-sm font-semibold">Hora da publicação
+                        <input id="schedule-time" type="time" required value={scheduleTime}
+                          onChange={e => setSchedule(scheduleDay + 'T' + e.target.value)}
+                          aria-describedby="schedule-zone publication-summary" aria-invalid={invalidSchedule}
+                          className="mt-1 block min-h-12 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-base focus-visible:outline-primary" />
+                      </label>
+                    </div>
+                  </div>
+                ) : formData.status === 'published' && (
+                  <details className="mt-3">
+                    <summary className="cursor-pointer py-2 text-sm font-semibold">Ajustar data de publicação (Cuiabá)</summary>
+                  <div className="flex flex-wrap gap-2 [&_input]:min-w-0 [&_input]:basis-32">
+                    <input
+                      required
+                      type="date"
+                      value={formData.date ? formData.date.slice(0, 10) : nowCuiaba().slice(0, 10)}
+                      max={nowCuiaba().slice(0, 10)}
+                      onChange={e => {
+                        const newDate = e.target.value;
+                        if (!newDate) return;
+                        const todayDate = nowCuiaba().slice(0, 10);
+                        const nowTime = nowCuiaba().slice(11, 16);
+                        const curTime = formData.date ? formData.date.slice(11, 16) : nowTime;
+                        const clampedTime = newDate === todayDate && curTime > nowTime ? nowTime : curTime;
+                        setFormData(prev => ({ ...prev, date: newDate + 'T' + clampedTime }));
+                      }}
+                      className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                    />
+                    <input
+                      required
+                      type="time"
+                      value={formData.date ? formData.date.slice(11, 16) : nowCuiaba().slice(11, 16)}
+                      max={
+                        (formData.date ? formData.date.slice(0, 10) : nowCuiaba().slice(0, 10)) === nowCuiaba().slice(0, 10)
+                          ? nowCuiaba().slice(11, 16)
+                          : '23:59'
+                      }
+                      onChange={e => {
+                        const newTime = e.target.value;
+                        if (!newTime) return;
+                        const dateOnly = formData.date ? formData.date.slice(0, 10) : nowCuiaba().slice(0, 10);
+                        const todayDate = nowCuiaba().slice(0, 10);
+                        if (dateOnly === todayDate && newTime > nowCuiaba().slice(11, 16)) return;
+                        setFormData(prev => ({ ...prev, date: dateOnly + 'T' + newTime }));
+                      }}
+                      className="w-28 rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setFormData(prev => ({ ...prev, date: nowCuiaba() }))}
+                      className="shrink-0 rounded-md border border-border bg-background px-3 py-2 text-xs font-semibold text-secondary hover:border-primary hover:text-primary transition-colors"
+                      title="Usar data e hora atual de Cuiabá"
+                    >
+                      Agora
+                    </button>
+                  </div>
+                  </details>
+                )}
+                <p id="publication-summary" role="status" aria-live="polite" className={`mt-3 text-sm font-medium ${invalidSchedule ? 'text-red-700' : ''}`}>
+                  {formData.status === 'scheduled'
+                    ? invalidSchedule ? 'Escolha uma data e hora futuras em Cuiabá.' : `A notícia ficará oculta até ${scheduleLabel}.`
+                    : formData.status === 'published' ? 'A notícia ficará pública ao salvar.'
+                    : originalStatus === 'scheduled' ? 'Ao salvar, o agendamento será cancelado e a notícia ficará oculta.'
+                    : formData.status === 'draft' ? 'Salve para continuar escrevendo depois. A notícia ficará oculta.' : 'A notícia ficará privada.'}
+                </p>
+              </fieldset>
+
               <div className="flex flex-col sm:flex-row gap-4 mt-8">
                 <button 
                   type="submit" 
@@ -1704,7 +1760,7 @@ export default function AdminDashboard() {
                    ) : isSubmitting ? (
                      "Salvando..."
                    ) : (
-                     <><Save className="w-5 h-5"/> {formData.status === 'scheduled' ? 'Agendar publicação' : formData.status === 'draft' ? 'Salvar rascunho' : formData.status === 'private' ? 'Salvar como privada' : editingId ? 'Salvar e publicar alterações' : 'Publicar notícia' }</>
+                     <><Save className="w-5 h-5"/> {formData.status === 'scheduled' ? originalStatus === 'scheduled' ? 'Salvar agendamento' : 'Agendar publicação' : formData.status === 'draft' ? 'Salvar rascunho' : formData.status === 'private' ? 'Salvar como privada' : editingId ? 'Salvar e publicar alterações' : 'Publicar notícia' }</>
                    )}
                 </button>
                 <button
@@ -1824,7 +1880,7 @@ export default function AdminDashboard() {
                          article.status || 'Desconhecido'}
                       </span>
                     </div>
-                    <span className="text-[13px] text-secondary">{article.status === 'scheduled' ? toDatetimeLocal(article.publishedAt).replace('T', ' ') + ' (Cuiabá)' : fmtDate(article.publishedAt || article.createdAt)}</span>
+                    <span className="text-[13px] text-secondary">{article.status === 'scheduled' ? toDatetimeLocal(article.publishedAt).replace(/^(\d{4})-(\d{2})-(\d{2})T/, '$3/$2/$1 às ') + ' (Cuiabá)' : fmtDate(article.publishedAt || article.createdAt)}</span>
                   </div>
                 ))}
                 {displayedArticles.length === 0 && (
