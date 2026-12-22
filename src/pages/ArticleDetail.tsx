@@ -15,7 +15,8 @@ import NotFoundBlock from '../components/NotFoundBlock';
 import { getArticleBySlug } from '../services/articleService';
 import { subscribeToNewsletter } from '../services/newsletterService';
 import { useFeed } from '../hooks/useFeed';
-import { useArticles } from '../lib/store';
+import { useNewsCatalog } from '../hooks/useNewsCatalog';
+import { minimumStories, recommend, storiesFor, topicsFor } from '../lib/topics';
 import { useConfig } from '../lib/configService';
 import { normalizeArticle, normalizeArticles } from '../lib/articleAdapter';
 import { isValidEmail } from '../lib/validators';
@@ -28,7 +29,7 @@ export default function ArticleDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { feed } = useFeed();
-  const { articles } = useArticles();
+  const { data: articles = [] } = useNewsCatalog();
   const { data: rawConfig } = useConfig();
   const newsletterEnabled: boolean = (() => {
     const raw = rawConfig?.widgetsConfig;
@@ -70,30 +71,14 @@ export default function ArticleDetail() {
 
   const article = articleFromAPI || (articleFromFeed ? normalizeArticle(articleFromFeed) : null);
 
-  const currentCat = (articleFromAPI || (articleFromFeed as any))?.categories?.[0]?.slug;
-
-  const relatedPool = [
-    ...(feed?.breakingNews || []),
-    ...(feed?.carousels ? (Object.values(feed.carousels) as any[][]).flat() : []),
-    ...(articles || []),
-  ].filter(Boolean);
-
-  const seenIds = new Set<number>();
-  const dedupedPool = relatedPool.filter((a: any) => {
-    if (seenIds.has(a.id)) return false;
-    seenIds.add(a.id);
-    return true;
-  });
-
-  const relatedArticles = dedupedPool
-    .filter((a: any) => a.id.toString() !== id && a.slug !== id)
-    .sort((a: any, b: any) => {
-      const aMatch = a.categories?.some((c: any) => c.slug === currentCat) ? 0 : 1;
-      const bMatch = b.categories?.some((c: any) => c.slug === currentCat) ? 0 : 1;
-      return aMatch - bMatch;
-    })
-    .slice(0, 6)
-    .map(normalizeArticle);
+  const contextStory = apiArticle || articleFromFeed;
+  const suggestions = useMemo(() => contextStory ? recommend(contextStory, articles) : [], [contextStory, articles]);
+  const subjects = useMemo(() => contextStory ? topicsFor(contextStory)
+    .filter(t => storiesFor(t, articles).length >= minimumStories) : [], [contextStory, articles]);
+  const inlineStory = suggestions.find(item => item.contextual &&
+    !article?.content?.includes('/article/' + item.story.slug))?.story;
+  const relatedArticles = normalizeArticles(suggestions.slice(0, 6).map(item => item.story));
+  const sidebarArticles = normalizeArticles(suggestions.slice(6, 10).map(item => item.story));
 
   useEffect(() => {
     if (error && !articleFromFeed) {
@@ -153,6 +138,20 @@ export default function ArticleDetail() {
     }
     return renderInstagramEmbeds(contentRef.current);
   }, [processedContent]);
+
+  useEffect(() => {
+    if (!inlineStory || !contentRef.current || contentRef.current.textContent?.includes('Leia também')) return;
+    const paragraphs = [...contentRef.current.querySelectorAll(':scope > p')].filter(p => (p.textContent || '').trim().length > 60);
+    if (paragraphs.length < 4) return;
+    const box = document.createElement('aside');
+    box.className = 'my-6 border-l-2 border-primary pl-4 text-base font-semibold';
+    const link = document.createElement('a');
+    link.href = '/article/' + encodeURIComponent(inlineStory.slug);
+    link.textContent = inlineStory.title;
+    box.append('Leia também · ', link);
+    paragraphs[1].after(box);
+    return () => box.remove();
+  }, [processedContent, inlineStory]);
 
   if (isLoading && !article) {
     return (
@@ -400,6 +399,10 @@ export default function ArticleDetail() {
         <div className="w-full max-w-full overflow-hidden">
           <article ref={contentRef} className="article-content" />
         </div>
+        {subjects.length > 0 && <nav aria-label="Temas da notícia" className="my-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4 text-sm">
+          <span className="font-semibold">Mais sobre</span>
+          {subjects.map(t => <Link className="font-semibold text-primary hover:underline" key={t.path} to={t.path}>{t.name}</Link>)}
+        </nav>}
         {whatsappHref && <section aria-label="Contato por WhatsApp" className="my-8 rounded-xl border border-green-200 bg-green-50 px-4 py-6 text-center sm:px-8">
           <p className="mx-auto mb-4 max-w-2xl text-base font-semibold text-zinc-800">{article?.whatsappPrompt || 'Fale diretamente pelo WhatsApp:'}</p>
           <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-lg px-6 py-3 text-center font-semibold text-white shadow-md transition hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${article?.whatsappButtonColor === 'purple' ? 'bg-purple-700' : article?.whatsappButtonColor === 'blue' ? 'bg-blue-700' : article?.whatsappButtonColor === 'dark' ? 'bg-zinc-900' : 'bg-[#25a849]'}`}>
@@ -541,13 +544,13 @@ export default function ArticleDetail() {
           </section>
         )}
 
-        {relatedArticles.length > 0 && (
+        {sidebarArticles.length > 0 && (
           <section>
             <h2 className="mb-3 flex items-center gap-2 border-b border-border pb-2 text-sm font-semibold">
-              Mais lidas
+              Outras notícias
             </h2>
             <div className="flex flex-col gap-4">
-              {relatedArticles.map((related) => (
+              {sidebarArticles.map((related) => (
                 <NewsCard
                   key={related.id}
                   article={{

@@ -1,4 +1,8 @@
-import { useParams } from 'react-router-dom';
+import { topics, storiesFor, minimumStories } from '../lib/topics';
+import { useNewsCatalog } from '../hooks/useNewsCatalog';
+import NotFoundPage from './NotFoundPage';
+import { useState } from 'react';
+import { useLocation, useParams, Link } from 'react-router-dom';
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import { getCategoryIcon } from '../lib/categoryIcons';
 import NewsCard from '../components/NewsCard';
@@ -13,15 +17,20 @@ import BannerSlot from '../components/BannerSlot';
 
 const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://www.boatardemt.com';
 
-export default function CategoryPage() {
+export default function CategoryPage({ thematic = false }: { thematic?: boolean }) {
+  const { pathname } = useLocation();
+  const topic = thematic ? topics.find(t => t.path === pathname) : undefined;
+  const catalog = useNewsCatalog(!!topic);
+  const [windowSize, setWindowSize] = useState({ path: '', count: 12 });
+  const limit = windowSize.path === pathname ? windowSize.count : 12;
   const isMobile = useIsMobile();
   const { slug } = useParams<{ slug: string }>();
-  const decodedSlug = slug ? decodeURIComponent(slug) : '';
+  const decodedSlug = slug && !thematic ? decodeURIComponent(slug) : '';
 
 
   // Usa cache compartilhado de categorias — sem chamada separada por slug
   const { data: allCategories = [] } = useQuery<Category[]>({
-    queryKey: ['categories'],
+    queryKey: ['categories'], enabled: !thematic,
     queryFn: () => listCategories(),
   });
 
@@ -41,7 +50,7 @@ export default function CategoryPage() {
   const normalize = (s: string) =>
     s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
-  const categoryArticles = normalizeArticles(pages?.pages.flat() ?? [])
+  const categoryArticles = topic ? normalizeArticles(storiesFor(topic, catalog.data || [])) : normalizeArticles(pages?.pages.flat() ?? [])
     .filter(a =>
       a.categories.some(
         c =>
@@ -51,7 +60,8 @@ export default function CategoryPage() {
     )
     .sort((a, b) => new Date(b.publishedAt || 0).getTime() - new Date(a.publishedAt || 0).getTime());
 
-  const isLoading = loadingArticles;
+  if (thematic && !topic) return <NotFoundPage />;
+  const isLoading = topic ? catalog.isLoading : loadingArticles;
 
   if (isLoading) {
     return (
@@ -67,14 +77,14 @@ export default function CategoryPage() {
     );
   }
 
-  const categoryName = category?.name || decodedSlug;
+  const categoryName = topic?.name || category?.name || decodedSlug;
   const categoryDescription =
-    category?.description ||
+    topic?.description || category?.description ||
     `Notícias, análises e atualizações da editoria de ${categoryName.toLowerCase()}.`;
 
   const CategoryIcon = getCategoryIcon(category?.icon, false);
 
-  const categoryUrl = `${SITE_URL}/category/${decodedSlug}`;
+  const categoryUrl = SITE_URL + (topic?.path || `/category/${decodedSlug}`);
   const breadcrumbSchema = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -106,7 +116,8 @@ export default function CategoryPage() {
       <SEO
         title={categoryName}
         description={categoryDescription}
-        url={`/category/${decodedSlug}`}
+        url={categoryUrl}
+        noindex={!!topic && categoryArticles.length < minimumStories}
         structuredData={[breadcrumbSchema, collectionSchema]}
       />
 
@@ -121,11 +132,15 @@ export default function CategoryPage() {
         </p>
       </header>
 
+      {topic && <nav aria-label="Outros temas" className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-primary">
+        {topics.filter(t => t !== topic && storiesFor(t, catalog.data || []).length >= minimumStories)
+          .map(t => <Link className="hover:underline" key={t.path} to={t.path}>{t.name}</Link>)}
+      </nav>}
       <BannerSlot position="category_top" />
 
-      {isError && !pages ? <p role="alert">Não foi possível carregar as notícias.</p> : categoryArticles.length > 0 ? (
+      {topic && catalog.isError ? <button className="py-3 text-primary" onClick={() => catalog.refetch()}>Falha ao carregar. Tentar novamente</button> : isError && !pages ? <p role="alert">Não foi possível carregar as notícias.</p> : categoryArticles.length > 0 ? (
         <div className={`grid gap-4 md:gap-8 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-3'}`}>
-          {categoryArticles.map((article, idx) => (
+          {(topic ? categoryArticles.slice(0, limit) : categoryArticles).map((article, idx) => (
             <div key={article.id} className={idx === 0 ? 'md:col-span-3 lg:col-span-2' : ''}>
               <NewsCard
                 article={{
@@ -147,12 +162,14 @@ export default function CategoryPage() {
         </div>
       ) : (
         <div className="py-12 text-center text-lg text-secondary">
-          Nenhum artigo encontrado nesta categoria.
+          {topic ? 'Sem notícias recentes sobre este tema.' : 'Nenhum artigo encontrado nesta categoria.'}
         </div>
       )}
 
 
-      {(hasNextPage || isError) && <div className="text-center mt-6">
+      {topic && limit < categoryArticles.length && <button className="mx-auto rounded-lg border border-border px-6 py-3 text-primary"
+        onClick={() => setWindowSize({ path: pathname, count: limit + 12 })}>Carregar mais</button>}
+      {!topic && (hasNextPage || isError) && <div className="text-center mt-6">
         <button className="rounded-lg border border-border bg-white text-primary px-6 py-3" disabled={isFetchingNextPage}
           onClick={() => pages ? fetchNextPage() : refetch()}>{isError ? 'Tentar novamente' : isFetchingNextPage ? 'Carregando…' : 'Carregar mais'}</button>
       </div>}

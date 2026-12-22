@@ -149,6 +149,8 @@ function AppContent() {
                   }
                 />
                 <Route path="/article/:id" element={<PageWrapper><ArticleDetail /></PageWrapper>} />
+                <Route path="/cidade/:slug" element={<PageWrapper><CategoryPage thematic /></PageWrapper>} />
+                <Route path="/assunto/:slug" element={<PageWrapper><CategoryPage thematic /></PageWrapper>} />
                 <Route path="/category/:slug" element={<PageWrapper><CategoryPage /></PageWrapper>} />
                 <Route path="/autor/:slug" element={<PageWrapper><AuthorPage /></PageWrapper>} />
                 <Route path="/search" element={<PageWrapper><SearchPage /></PageWrapper>} />

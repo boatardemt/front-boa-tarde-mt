@@ -1,3 +1,5 @@
+import { newsEntries, newsWindowMs } from './src/lib/newsSitemap';
+import { catalogLimit, minimumStories, topics, storiesFor } from './src/lib/topics';
 import { next } from '@vercel/edge';
 import { getCache } from '@vercel/functions';
 import { ELECTION_STATES, electionOffices, validOffice, ElectionResult } from './src/lib/elections';
@@ -141,6 +143,8 @@ export const config = {
     '/eleicoes-2026/candidato/:path*',
     '/autor/:path*',
     '/category/:path*',
+    '/cidade/:path*',
+    '/assunto/:path*',
     '/listing/:path*',
     '/sitemap.xml',
     '/sitemap-news.xml',
@@ -202,12 +206,12 @@ export default async function middleware(request: Request) {
   }
 
   if (pathname === '/sitemap.xml') return withCache('sitemap:xml', 3600, () => buildSitemap());
-  if (pathname === '/sitemap-news.xml') return withCache('sitemap:news', 60, () => buildNewsSitemap());
+  if (pathname === '/sitemap-news.xml') return withCache('sitemap:news', 15, () => buildNewsSitemap());
   if (pathname.startsWith('/article/')) return withCache(`article:${pathname}`, 300, () => articleMeta(request));
   if (pathname.startsWith('/listing/')) return withCache(`listing-ad:${pathname}`, 180, () => adMeta(request));
   if (pathname.startsWith('/autor/')) return withCache(`author:${pathname}`, 300, () => authorMeta(request));
   if (pathname === '/') return withCache('home', 120, () => homeMeta(request));
-  if (pathname === '/all' || pathname === '/latest' || pathname.startsWith('/category/')) {
+  if (pathname === '/all' || pathname === '/latest' || pathname.startsWith('/category/') || /^\/(cidade|assunto)\//.test(pathname)) {
     // Chave única: listingMeta agora entrega o mesmo HTML para bot e usuário,
     // então não há mais duas variantes para separar no cache.
     return withCache(`listing:${pathname}`, 120, () => listingMeta(request));
@@ -1301,7 +1305,15 @@ async function listingMeta(request: Request) {
   let title = SITE_TITLE;
   let heading = 'Boa Tarde MT';
   let description = SITE_DESCRIPTION;
-  if (pathname.startsWith('/category/')) {
+  const topic = topics.find(t => t.path === pathname);
+  if (!topic && /^\/(cidade|assunto)\//.test(pathname)) {
+    return new Response('Página não encontrada', { status: 404, headers: { 'X-Robots-Tag': 'noindex', 'Content-Type': 'text/plain; charset=utf-8' } });
+  }
+  if (topic) {
+    heading = topic.name;
+    title = topic.name + ' | Boa Tarde MT';
+    description = topic.description;
+  } else if (pathname.startsWith('/category/')) {
     const label = titleCaseSlug(pathname.replace(/^\/category\//, ''));
     if (label) {
       title = `${label} — Boa Tarde MT`;
@@ -1318,7 +1330,7 @@ async function listingMeta(request: Request) {
     description = 'Todo o acervo de notícias de Mato Grosso publicado pelo Boa Tarde MT.';
   }
 
-  let apiUrl = `${API_BASE}/articles?limit=100&status=published`;
+  let apiUrl = `${API_BASE}/articles?limit=${topic ? catalogLimit : 100}&status=published`;
   if (pathname.startsWith('/category/')) {
     // pathname is already percent-encoded (e.g. "justi%C3%A7a"); decode first
     // so encodeURIComponent doesn't double-encode it into "justi%25C3%25A7a"
@@ -1330,7 +1342,7 @@ async function listingMeta(request: Request) {
   // Shell e lista em paralelo — o shell é o index.html buildado, onde o SSR é
   // costurado para o React hidratar por cima (sem ele o usuário receberia uma
   // página estática sem JS).
-  const [articles, shellText] = await Promise.all([
+  const [pool, shellText] = await Promise.all([
     fetchJSON(apiUrl)
       .then((data: any) => (Array.isArray(data) ? data : (data?.data || data?.articles || [])))
       .catch(() => [] as any[]),
@@ -1339,6 +1351,8 @@ async function listingMeta(request: Request) {
       .catch(() => ''),
   ]);
 
+  const articles = topic ? storiesFor(topic, pool) : pool;
+  const robots = topic && articles.length < minimumStories ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1';
   const articleLinks = articles.map((a: any) => {
     const slug = a.slug || a.id;
     const url = `${SITE_URL}/article/${slug}`;
@@ -1419,7 +1433,7 @@ ${JSON.stringify({
   // com dois <title> e dois canonical).
   const dynamicHead = `<title data-ssr="1">${esc(title)}</title>
 <meta data-ssr="1" name="description" content="${esc(description)}"/>
-<meta data-ssr="1" name="robots" content="index, follow, max-image-preview:large, max-snippet:-1"/>
+<meta data-ssr="1" name="robots" content="${robots}"/>
 <meta data-ssr="1" property="og:type" content="website"/>
 <meta data-ssr="1" property="og:locale" content="pt_BR"/>
 <meta data-ssr="1" property="og:site_name" content="Boa Tarde MT"/>
@@ -1639,7 +1653,16 @@ async function buildSitemap(): Promise<Response> {
   }));
 
   const staticUrlsWithLastmod = STATIC_URLS.map(u => ({ ...u, lastmod: today }));
-  const allUrls = [...staticUrlsWithLastmod, ...categoryUrls, ...articleUrls, ...listingUrls];
+  const recent = await fetchJSON(`${API_BASE}/articles?limit=${catalogLimit}&status=published`).catch(() => []);
+  const pool = Array.isArray(recent) ? recent : recent?.data || recent?.articles || [];
+  const topicUrls = topics.flatMap(topic => {
+    const matches = storiesFor(topic, pool);
+    return matches.length < minimumStories ? [] : [{
+      loc: SITE_URL + topic.path, lastmod: matches[0].publishedAt?.slice(0,10) || today,
+      priority: '0.6', changefreq: 'daily',
+    }];
+  });
+  const allUrls = [...staticUrlsWithLastmod, ...topicUrls, ...categoryUrls, ...articleUrls, ...listingUrls];
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
@@ -1659,16 +1682,20 @@ async function buildNewsSitemap(): Promise<Response> {
   // /api/articles/recent returns only what the news sitemap needs (last 48h,
   // sorted desc, with title) — avoids over-fetching 100 articles to filter
   // client-side and saves the API a join.
-  const since = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+  const since = new Date(Date.now() - newsWindowMs).toISOString();
   let recent: any[] = [];
   try {
     const data = await fetchJSON(`${API_BASE}/articles/recent?since=${encodeURIComponent(since)}`);
-    recent = Array.isArray(data) ? data : (data?.data || []);
-  } catch { /* return empty news sitemap */ }
+    recent = newsEntries(data);
+  } catch {
+    return new Response('Sitemap temporariamente indisponível', {
+      status: 503, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' },
+    });
+  }
 
   const items = recent.map((a: any) => {
-    const pubDate = a.publishedAt || a.createdAt || new Date().toISOString();
-    const loc = `${SITE_URL}/article/${a.slug || a.id}`;
+    const pubDate = a.publishedAt;
+    const loc = `${SITE_URL}/article/${a.slug}`;
     // image:image dá ao Google News a thumbnail correta do artigo.
     const imageBlock = a.coverImage
       ? `\n    <image:image>
@@ -1698,7 +1725,7 @@ ${items}
   return new Response(xml, {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=30',
+      'Cache-Control': 'public, max-age=0, s-maxage=15, must-revalidate',
     },
   });
 }
