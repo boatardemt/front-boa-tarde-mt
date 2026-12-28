@@ -1,5 +1,5 @@
 import { useFeed } from '../hooks/useFeed';
-import { useCategories, useArticles, useListings } from '../lib/store';
+import { useCategories, useListings } from '../lib/store';
 import NewsCard from '../components/NewsCard';
 import { imgSrc, imgSrcSet } from '../lib/imgUtils';
 import { Link } from 'react-router-dom';
@@ -395,7 +395,7 @@ function HeroCarousel({ items, renderAuthor, isMobile }: {
 
   if (items.length === 0) return null;
 
-  const article = items[current];
+  const article = items[current] ?? items[0];
 
   return (
     <div className="flex flex-col gap-4">
@@ -501,7 +501,14 @@ function HeroCarousel({ items, renderAuthor, isMobile }: {
 export default function Home() {
   const { feed, loading, error } = useFeed();
   const { categories } = useCategories();
-  const { articles } = useArticles();
+  const { data: latestPosts } = useQuery({
+    queryKey: ['articles', 'hero'],
+    queryFn: () => listArticles(1, 5, 'published'),
+    staleTime: 0,
+    // The content event refreshes this query immediately. Poll as a fallback.
+    refetchInterval: 60000,
+    refetchOnWindowFocus: true,
+  });
   const isMobile = useIsMobile();
 
   const { data: poolArticles = [], isLoading: poolLoading } = useQuery({
@@ -642,32 +649,12 @@ export default function Home() {
 
   const getSectionTitle = (slug: string) => categories.find(c => c.slug === slug)?.name || slug;
 
-  const allArticlesList = sortByDate(
-    Array.from(new Map([...articles, ...(breakingNews as any || [])].filter(Boolean).map((a: any) => [a.id, a])).values())
-  );
-
-  // Hero carousel: primeiro = mais recente (qualquer categoria), seguintes = 1 por categoria distinta
-  const heroItems = (() => {
-    const candidates = Array.from(
-      new Map(
-        [heroArticle, ...allArticlesList].filter(Boolean).map((a: any) => [a.id, a])
-      ).values()
-    );
-    if (candidates.length === 0) return [];
-    const [first, ...rest] = candidates;
-    const seenHeroCats = new Set<string>([(first as any).categories?.[0]?.name || '']);
-    const picked: any[] = [first];
-    for (const a of rest) {
-      const cat = (a as any).categories?.[0]?.name || 'Notícias';
-      if (!seenHeroCats.has(cat)) {
-        seenHeroCats.add(cat);
-        picked.push(a);
-      }
-      if (picked.length >= 5) break;
-    }
-    return picked.map(formatArticle);
-  })();
-
+  const heroItems = sortByDate(latestPosts ?? [
+    heroArticle, ...(breakingNews ?? []), ...poolArticles,
+  ].filter(Boolean))
+    .filter((article, index, posts) => posts.findIndex(post => post.id === article.id) === index)
+    .slice(0, 5)
+    .map(formatArticle);
   const sortedPool = sortByDate(poolArticles);
 
   // Última notícia — mais recente do pool ordenado
@@ -728,7 +715,7 @@ export default function Home() {
       {/* Top Section: Hero Carousel + Sidebar Categorias */}
       <section className={`grid gap-6 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-3'}`}>
         <div className={isMobile ? '' : 'lg:col-span-2'}>
-          <HeroCarousel items={heroItems} renderAuthor={renderAuthor} isMobile={isMobile} />
+          <HeroCarousel key={heroItems[0]?.id} items={heroItems} renderAuthor={renderAuthor} isMobile={isMobile} />
         </div>
 
         {/* poolArticles is a separate query from useFeed()'s `feed` — the page
