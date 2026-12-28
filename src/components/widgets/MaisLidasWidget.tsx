@@ -24,14 +24,14 @@ export default function MaisLidasWidget() {
   // "empty" branch as loading — otherwise a genuine fetch failure pulses
   // the skeleton forever, indistinguishable from "still loading".
   if (isError) return (
-    <div className="border-t-2 border-primary pt-3">
-      <h2 className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-3">Mais lidas</h2>
+    <div className="border-t border-border pt-3">
+      <h2 className="text-lg font-semibold mb-3">Mais lidas</h2>
       <p className="text-xs text-secondary">Não foi possível carregar as mais lidas agora.</p>
     </div>
   );
 
   if (isLoading || top5.length === 0) return (
-    <div className="border-t-2 border-primary pt-3">
+    <div className="border-t border-border pt-3">
       <div className="h-2.5 w-14 bg-[#e8e8e8] rounded animate-pulse mb-3" />
       {[...Array(5)].map((_, i) => (
         <div key={i} className="py-2.5 border-b border-border/60 last:border-0 flex gap-3">
@@ -46,8 +46,8 @@ export default function MaisLidasWidget() {
   );
 
   return (
-    <div className="border-t-2 border-primary pt-3">
-      <h2 className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-3">Mais lidas</h2>
+    <div className="border-t border-border pt-3">
+      <h2 className="text-lg font-semibold mb-3">Mais lidas</h2>
       <div className="flex flex-col">
         {top5.map((a, i) => (
           <Link
@@ -56,16 +56,16 @@ export default function MaisLidasWidget() {
             className="group flex gap-3 py-2.5 border-b border-border/60 last:border-0"
           >
             <span className={`shrink-0 text-xl font-black leading-none mt-0.5 tabular-nums ${
-              i === 0 ? 'text-primary' : 'text-border'
+              i === 0 ? 'text-primary' : 'text-secondary'
             }`}>
               {i + 1}
             </span>
             <div className="min-w-0">
-              <p className="text-[12px] font-bold leading-snug text-foreground group-hover:text-primary transition-colors line-clamp-2">
+              <p className="text-sm font-semibold leading-snug text-foreground group-hover:text-primary transition-colors line-clamp-3">
                 {a.title}
               </p>
               {a.categories?.[0] && (
-                <p className="text-[10px] text-secondary mt-0.5">{a.categories[0].name}</p>
+                <p className="text-[13px] text-secondary mt-0.5">{a.categories[0].name}</p>
               )}
             </div>
           </Link>

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { ExternalLink, Youtube, Play } from 'lucide-react';
 import InstagramPost from './InstagramPost';
 import { normalizeInstagramPostUrl } from '../lib/instagramEmbed';
@@ -59,43 +59,6 @@ export function PodcastSectionSkeleton() {
   );
 }
 
-function HomeInstagramPost({ url }: { url: string }) {
-  const [expanded, setExpanded] = useState(false);
-  const [canExpand, setCanExpand] = useState(false);
-  const postRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const post = postRef.current?.firstElementChild;
-    if (!post) return;
-    const measure = () => setCanExpand(post.getBoundingClientRect().height > 620);
-    const observer = new ResizeObserver(measure);
-    observer.observe(post);
-    measure();
-    return () => observer.disconnect();
-  }, [url]);
-
-  return (
-    <div>
-      <div ref={postRef} className={expanded ? '' : 'relative lg:h-[620px] lg:overflow-hidden'}>
-        <InstagramPost url={url} />
-        {!expanded && canExpand && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-16 bg-gradient-to-t from-background to-transparent lg:block" />
-        )}
-      </div>
-      {canExpand && (
-        <button
-          type="button"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(value => !value)}
-          className="mt-2 hidden w-full rounded-md border border-border bg-surface px-4 py-2 text-sm font-bold text-primary hover:border-primary lg:block"
-        >
-          {expanded ? 'Ler menos' : 'Ler mais'}
-        </button>
-      )}
-    </div>
-  );
-}
-
 export default function PodcastSection() {
   const { data: rawConfig, isLoading: loadingConfig } = useConfig();
   const config = rawConfig ? {
@@ -132,13 +95,13 @@ export default function PodcastSection() {
 
   const videoId = podcast?.videoId;
 
-  const sectionTitle = hasYoutube ? 'Youtube' : 'Instagram';
+  const sectionTitle = hasYoutube ? 'Podcast Boa Tarde MT' : 'Boa Tarde MT no Instagram';
 
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center gap-2 border-b border-border pb-2">
         <div className="w-2 h-2 rounded-full bg-red-600" />
-        <h2 className="text-2xl font-black uppercase tracking-tight">{sectionTitle}</h2>
+        <h2 className="text-2xl font-semibold tracking-tight">{sectionTitle}</h2>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-4">
@@ -179,7 +142,7 @@ export default function PodcastSection() {
                     className="w-full h-full object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
                   />
                   <span className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors group-hover:bg-black/35">
-                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-red-600 shadow-lg transition-transform group-hover:scale-105">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-red-600 shadow-sm transition-transform">
                       <Play className="h-7 w-7 translate-x-0.5 text-white" fill="white" />
                     </span>
                   </span>
@@ -194,13 +157,14 @@ export default function PodcastSection() {
                 >
                   <Youtube className="w-12 h-12 text-red-500" />
                   <p className="text-sm text-secondary">Não foi possível carregar o último episódio.</p>
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-primary">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-primary">
                     Ver canal no YouTube <ExternalLink className="w-3 h-3" />
                   </span>
                 </a>
               )}
             </div>
             {/* min-h reserves space before title loads, preventing CLS */}
+            {videoId && <a className="inline-block mt-3 text-sm font-semibold text-primary" href={`https://www.youtube.com/watch?v=${videoId}`} target="_blank" rel="noopener noreferrer">Abrir no YouTube ↗</a>}
             <p className="mt-2 min-h-[2.5rem] text-sm font-semibold text-[#313131] line-clamp-2 px-1">
               {podcast?.title || ''}
             </p>
@@ -210,7 +174,8 @@ export default function PodcastSection() {
         {/* Instagram: the publication supplies its own profile, media and caption. */}
         {instagramUrl && (
           <div className={hasYoutube ? 'w-full lg:w-[340px] lg:shrink-0' : 'w-full max-w-[540px]'}>
-            <HomeInstagramPost key={instagramUrl} url={instagramUrl} />
+            <p className="text-sm mb-2 font-medium">Instagram</p>
+            <InstagramPost key={instagramUrl} url={instagramUrl} />
           </div>
         )}
       </div>

@@ -62,6 +62,7 @@ const EMPTY_PODCAST: PodcastConfig = {
 };
 
 function LogoPanel() {
+  const [dirty, setDirty] = useState(false);
   const queryClient = useQueryClient();
   const [logoDesktop, setLogoDesktop] = useState('');
   const [logoMobile, setLogoMobile] = useState('');
@@ -91,6 +92,7 @@ function LogoPanel() {
       });
       if (!res.ok) throw new Error('save failed');
       queryClient.invalidateQueries({ queryKey: ['config'] });
+      setDirty(false);
       toast.success('Logos salvas!');
     } catch {
       toast.error('Erro ao salvar. Tente novamente.');
@@ -101,21 +103,21 @@ function LogoPanel() {
 
   return (
     <div className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
-      <h2 className="text-xl font-black mb-1 flex items-center gap-2">
+      <h2 className="text-xl font-semibold mb-1 flex items-center gap-2">
         <ImageIcon className="w-5 h-5 text-primary" />
         Logos do Site
-      </h2>
+      {dirty && <span className="text-sm font-medium text-primary">Alterações pendentes</span>}</h2>
       <p className="text-secondary text-sm mb-6">Faça upload das logos exibidas na barra de navegação.</p>
 
       <div className="grid gap-6 md:grid-cols-2">
         {/* Desktop logo */}
         <div className="flex flex-col gap-2">
-          <label className="text-sm font-bold text-[#313131]">Logo Desktop</label>
+          <label className="text-sm font-semibold text-[#313131]">Logo Desktop</label>
           <div className="flex items-center gap-3">
             {logoDesktop && (
-              <img src={logoDesktop} alt="logo desktop" className="w-14 h-14 rounded object-contain border border-border shrink-0 bg-background" />
+              <img src={logoDesktop} alt="logo desktop" className="w-24 h-12 rounded object-contain border border-border shrink-0 bg-background" />
             )}
-            <label className="cursor-pointer flex items-center gap-2 rounded-md border border-border bg-background px-4 py-2.5 text-sm text-secondary hover:border-primary transition-all">
+            <label className="cursor-pointer flex items-center gap-2 rounded-md border border-border bg-background px-4 py-2.5 text-sm text-secondary hover:border-primary transition-colors">
               <ImageIcon className="w-4 h-4" />
               {logoDesktop ? 'Trocar logo' : 'Enviar logo'}
               <input
@@ -127,7 +129,7 @@ function LogoPanel() {
                   if (!file) return;
                   try {
                     const url = await uploadImage(file);
-                    setLogoDesktop(url);
+                    setLogoDesktop(url); setDirty(true);
                   } catch {
                     toast.error('Erro ao fazer upload da logo desktop');
                   }
@@ -135,20 +137,20 @@ function LogoPanel() {
               />
             </label>
             {logoDesktop && (
-              <button onClick={() => setLogoDesktop('')} className="text-xs text-secondary hover:text-red-500 transition-colors">Remover</button>
+              <button onClick={() => { setLogoDesktop(''); setDirty(true); }} className="text-xs text-secondary hover:text-red-500 transition-colors">Remover</button>
             )}
           </div>
-          <p className="text-[11px] text-secondary">Exibida na navbar em telas maiores (≥768px).</p>
+          <p className="text-[13px] text-secondary">Exibida na navbar em telas maiores (≥768px).</p>
         </div>
 
         {/* Mobile logo */}
         <div className="flex flex-col gap-2">
-          <label className="text-sm font-bold text-[#313131]">Logo Mobile</label>
+          <label className="text-sm font-semibold text-[#313131]">Logo Mobile</label>
           <div className="flex items-center gap-3">
             {logoMobile && (
               <img src={logoMobile} alt="logo mobile" className="h-12 w-auto max-w-[160px] rounded object-contain border border-border shrink-0 bg-background" />
             )}
-            <label className="cursor-pointer flex items-center gap-2 rounded-md border border-border bg-background px-4 py-2.5 text-sm text-secondary hover:border-primary transition-all">
+            <label className="cursor-pointer flex items-center gap-2 rounded-md border border-border bg-background px-4 py-2.5 text-sm text-secondary hover:border-primary transition-colors">
               <ImageIcon className="w-4 h-4" />
               {logoMobile ? 'Trocar logo' : 'Enviar logo'}
               <input
@@ -160,7 +162,7 @@ function LogoPanel() {
                   if (!file) return;
                   try {
                     const url = await uploadImage(file);
-                    setLogoMobile(url);
+                    setLogoMobile(url); setDirty(true);
                   } catch {
                     toast.error('Erro ao fazer upload da logo mobile');
                   }
@@ -168,17 +170,17 @@ function LogoPanel() {
               />
             </label>
             {logoMobile && (
-              <button onClick={() => setLogoMobile('')} className="text-xs text-secondary hover:text-red-500 transition-colors">Remover</button>
+              <button onClick={() => { setLogoMobile(''); setDirty(true); }} className="text-xs text-secondary hover:text-red-500 transition-colors">Remover</button>
             )}
           </div>
-          <p className="text-[11px] text-secondary">Exibida centralizada na navbar em telas menores (&lt;768px).</p>
+          <p className="text-[13px] text-secondary">Exibida centralizada na navbar em telas menores (&lt;768px).</p>
         </div>
       </div>
 
       <button
         onClick={save}
         disabled={saving}
-        className="mt-6 flex items-center gap-2 rounded-md bg-primary py-3 px-6 font-bold text-sm text-white hover:bg-primary-light transition-all disabled:opacity-60"
+        className="mt-6 flex items-center gap-2 rounded-md bg-primary py-3 px-6 font-semibold text-sm text-white hover:bg-primary-light transition-colors disabled:opacity-60"
       >
         <Save className="w-4 h-4" />
         {saving ? 'Salvando...' : 'Salvar Logos'}
@@ -188,6 +190,7 @@ function LogoPanel() {
 }
 
 function PodcastPanel() {
+  const [dirty, setDirty] = useState(false);
   const queryClient = useQueryClient();
   const [config, setConfig] = useState<PodcastConfig>(EMPTY_PODCAST);
   const [saving, setSaving] = useState(false);
@@ -224,6 +227,7 @@ function PodcastPanel() {
       if (!res.ok) throw new Error('save failed');
       queryClient.invalidateQueries({ queryKey: ['config'] });
       setConfig(p => ({ ...p, instagramPostUrl }));
+      setDirty(false);
       toast.success('Podcast/Instagram salvos!');
     } catch {
       toast.error('Erro ao salvar. Tente novamente.');
@@ -234,10 +238,10 @@ function PodcastPanel() {
 
   return (
     <div className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
-      <h2 className="text-xl font-black mb-1 flex items-center gap-2">
+      <h2 className="text-xl font-semibold mb-1 flex items-center gap-2">
         <Youtube className="w-5 h-5 text-red-600" />
         Podcast & Instagram
-      </h2>
+      {dirty && <span className="text-sm font-medium text-primary">Alterações pendentes</span>}</h2>
       <p className="text-secondary text-sm mb-6">Configure a seção de último episódio e post do Instagram.</p>
 
       <div className="flex flex-col gap-6">
@@ -245,18 +249,18 @@ function PodcastPanel() {
         <div className="flex flex-col gap-3 pb-6 border-b border-border">
           <div className="flex items-center gap-2">
             <Youtube className="w-4 h-4 text-red-600" />
-            <span className="text-sm font-black uppercase tracking-widest">YouTube</span>
+            <span className="text-sm font-semibold">YouTube</span>
           </div>
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-bold text-[#313131]">Channel ID</label>
+            <label className="text-sm font-semibold text-[#313131]">Channel ID</label>
             <input
               type="text"
               value={config.channelId}
-              onChange={e => setConfig(p => ({ ...p, channelId: e.target.value }))}
+              onChange={e => { setConfig(p => ({ ...p, channelId: e.target.value })); setDirty(true); }}
               placeholder="Ex: UCxxxxxxxxxxxxxxxxxxxxxx"
-              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all font-mono"
+              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-colors font-mono"
             />
-            <p className="text-[11px] text-secondary">
+            <p className="text-[13px] text-secondary">
               Para encontrar: abra o canal no YouTube → clique com botão direito na página → "Ver código-fonte" → busque "channel_id" ou acesse{' '}
               <span className="font-mono bg-[#f0f0f0] px-1 rounded">youtube.com/@seucanal/about</span> e veja a URL.
             </p>
@@ -267,23 +271,23 @@ function PodcastPanel() {
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
             <Instagram className="w-4 h-4 text-pink-500" />
-            <span className="text-sm font-black uppercase tracking-widest">Instagram</span>
+            <span className="text-sm font-semibold">Instagram</span>
           </div>
           <div className="flex flex-col gap-2">
-            <label htmlFor="home-instagram-url" className="text-sm font-bold text-[#313131]">Link da publicação</label>
+            <label htmlFor="home-instagram-url" className="text-sm font-semibold text-[#313131]">Link da publicação</label>
             <input
               id="home-instagram-url"
               type="url"
               value={config.instagramPostUrl}
-              onChange={e => setConfig(p => ({ ...p, instagramPostUrl: e.target.value }))}
+              onChange={e => { setConfig(p => ({ ...p, instagramPostUrl: e.target.value })); setDirty(true); }}
               placeholder="https://www.instagram.com/p/... ou /reel/..."
-              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
+              className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-colors"
             />
             <p className="text-xs text-secondary">Cole o link de um post ou Reel público. Foto, perfil e legenda aparecem automaticamente pelo Instagram. Deixe vazio para ocultar na home.</p>
           </div>
           {normalizeInstagramPostUrl(config.instagramPostUrl) && (
             <div className="w-full max-w-[540px]">
-              <p className="text-sm font-bold mb-3">Prévia da publicação</p>
+              <p className="text-sm font-semibold mb-3">Prévia da publicação</p>
               <InstagramPost url={config.instagramPostUrl} />
             </div>
           )}
@@ -292,7 +296,7 @@ function PodcastPanel() {
         <button
           onClick={save}
           disabled={saving}
-          className="flex items-center gap-2 rounded-md bg-primary py-3 px-6 font-bold text-sm text-white hover:bg-primary-light transition-all w-fit disabled:opacity-60"
+          className="flex items-center gap-2 rounded-md bg-primary py-3 px-6 font-semibold text-sm text-white hover:bg-primary-light transition-colors w-fit disabled:opacity-60"
         >
           <Save className="w-4 h-4" />
           {saving ? 'Salvando...' : 'Salvar'}
@@ -363,7 +367,7 @@ function LivePanel() {
 
   return (
     <div className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
-      <h2 className="text-xl font-black mb-1 flex items-center gap-2">
+      <h2 className="text-xl font-semibold mb-1 flex items-center gap-2">
         <Radio className="w-5 h-5 text-red-600" />
         Transmissão ao Vivo
       </h2>
@@ -371,30 +375,30 @@ function LivePanel() {
       {live?.isLive && (
         <div className="mb-4 flex items-center gap-2 rounded-md bg-red-50 border border-red-200 px-3 py-2">
           <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
-          <span className="text-sm font-bold text-red-700">Live ativa agora</span>
+          <span className="text-sm font-semibold text-red-700">Live ativa agora</span>
         </div>
       )}
 
       <div className="flex flex-col gap-4 mt-4">
         <div className="flex flex-col gap-2">
-          <label className="text-sm font-bold text-[#313131]">URL do YouTube</label>
+          <label className="text-sm font-semibold text-[#313131]">URL do YouTube</label>
           <input
             type="url"
             value={url}
             onChange={e => setUrl(e.target.value)}
             placeholder="https://www.youtube.com/watch?v=... ou youtu.be/..."
-            className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
+            className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-colors"
           />
         </div>
 
         <div className="flex flex-col gap-2">
-          <label className="text-sm font-bold text-[#313131]">Título da transmissão</label>
+          <label className="text-sm font-semibold text-[#313131]">Título da transmissão</label>
           <input
             type="text"
             value={title}
             onChange={e => setTitle(e.target.value)}
             placeholder="Ex: Cobertura ao vivo das eleições"
-            className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-all"
+            className="w-full rounded-md border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none transition-colors"
           />
         </div>
 
@@ -402,7 +406,7 @@ function LivePanel() {
           <button
             onClick={activate}
             disabled={loading}
-            className="flex-1 flex items-center justify-center gap-2 rounded-md py-3 px-4 font-bold text-sm transition-all bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+            className="flex-1 flex items-center justify-center gap-2 rounded-md py-3 px-4 font-semibold text-sm transition-colors bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
           >
             <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
             {loading ? 'Aguarde...' : 'Ativar Live'}
@@ -410,7 +414,7 @@ function LivePanel() {
           <button
             onClick={deactivate}
             disabled={loading || !live?.isLive}
-            className="flex-1 flex items-center justify-center gap-2 rounded-md py-3 px-4 font-bold text-sm transition-all bg-[#313131] text-white hover:bg-black disabled:opacity-40"
+            className="flex-1 flex items-center justify-center gap-2 rounded-md py-3 px-4 font-semibold text-sm transition-colors bg-[#313131] text-white hover:bg-black disabled:opacity-40"
           >
             Encerrar Live
           </button>
@@ -421,6 +425,7 @@ function LivePanel() {
 }
 
 function WidgetsPanel() {
+  const [dirty, setDirty] = useState(false);
   const queryClient = useQueryClient();
   const [widgets, setWidgets] = useState<WidgetConfig[]>(DEFAULT_WIDGETS);
   const [dragging, setDragging] = useState<number | null>(null);
@@ -467,6 +472,7 @@ function WidgetsPanel() {
       });
       if (!res.ok) throw new Error('save failed');
       queryClient.invalidateQueries({ queryKey: ['config'] });
+      setDirty(false);
       toast.success('Widgets salvos!');
     } catch {
       toast.error('Erro ao salvar. Tente novamente.');
@@ -476,10 +482,12 @@ function WidgetsPanel() {
   };
 
   const toggle = (id: string) => {
+    setDirty(true);
     setWidgets(prev => prev.map(w => w.id === id ? { ...w, enabled: !w.enabled } : w));
   };
 
   const setCompetition = (id: string, code: string) => {
+    setDirty(true);
     setWidgets(prev => prev.map(w => w.id === id ? { ...w, competitionCode: code } : w));
   };
 
@@ -487,6 +495,7 @@ function WidgetsPanel() {
   const onDragOver = (e: React.DragEvent, i: number) => {
     e.preventDefault();
     if (dragging === null || dragging === i) return;
+    setDirty(true);
     setWidgets(prev => {
       const next = [...prev];
       const [item] = next.splice(dragging, 1);
@@ -499,10 +508,10 @@ function WidgetsPanel() {
 
   return (
     <div className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
-      <h2 className="text-xl font-black mb-1 flex items-center gap-2">
+      <h2 className="text-xl font-semibold mb-1 flex items-center gap-2">
         <Settings className="w-5 h-5 text-primary" />
         Widgets da Barra Lateral
-      </h2>
+      {dirty && <span className="text-sm font-medium text-primary">Alterações pendentes</span>}</h2>
       <p className="text-secondary text-sm mb-6">Ative, desative e reordene os widgets da coluna direita (desktop).</p>
 
       <div className="flex flex-col gap-2 mb-6">
@@ -550,7 +559,7 @@ function WidgetsPanel() {
       <button
         onClick={save}
         disabled={saving}
-        className="flex items-center gap-2 rounded-md bg-primary py-3 px-6 font-bold text-sm text-white hover:bg-primary-light transition-all disabled:opacity-60"
+        className="flex items-center gap-2 rounded-md bg-primary py-3 px-6 font-semibold text-sm text-white hover:bg-primary-light transition-colors disabled:opacity-60"
       >
         <Save className="w-4 h-4" />
         {saving ? 'Salvando...' : 'Salvar Widgets'}
@@ -560,6 +569,7 @@ function WidgetsPanel() {
 }
 
 export default function AdminHomeLayout() {
+  const [dirty, setDirty] = useState(false);
   const { categories } = useCategories();
 
   const [homeConfig, setHomeConfig] = useState<HomeLayoutConfig>({ sections: [] });
@@ -589,6 +599,7 @@ export default function AdminHomeLayout() {
         body: JSON.stringify({ homeLayout: JSON.stringify(homeConfig) }),
       });
       if (!res.ok) throw new Error('save failed');
+      setDirty(false);
       toast.success('Layout salvo!');
     } catch {
       toast.error('Erro ao salvar. Tente novamente.');
@@ -598,22 +609,26 @@ export default function AdminHomeLayout() {
   };
 
   const addSection = () => {
+    setDirty(true);
     setHomeConfig(prev => ({
       sections: [...prev.sections, { id: Date.now().toString(), type: 'single', category1: '' }],
     }));
   };
 
   const removeSection = (id: string) => {
+    setDirty(true);
     setHomeConfig(prev => ({ sections: prev.sections.filter(s => s.id !== id) }));
   };
 
   const updateSection = (id: string, updates: Partial<HomeSectionConfig>) => {
+    setDirty(true);
     setHomeConfig(prev => ({
       sections: prev.sections.map(s => s.id === id ? { ...s, ...updates } : s),
     }));
   };
 
   const moveSection = (index: number, dir: 'up' | 'down') => {
+    setDirty(true);
     setHomeConfig(prev => {
       const arr = [...prev.sections];
       const target = index + (dir === 'up' ? -1 : 1);
@@ -641,10 +656,10 @@ export default function AdminHomeLayout() {
 
       {/* Layout Sections Panel */}
       <div className="rounded-lg border border-border bg-surface p-4 md:p-6 shadow-sm">
-        <h2 className="text-xl font-black mb-1 flex items-center gap-2">
+        <h2 className="text-xl font-semibold mb-1 flex items-center gap-2">
           <Settings className="w-5 h-5 text-primary" />
           Layout da Página Inicial
-        </h2>
+        {dirty && <span className="text-sm font-medium text-primary">Alterações pendentes</span>}</h2>
         <p className="text-secondary text-sm mb-6">
           Configure as seções de destaques que aparecem na página inicial.
         </p>
@@ -679,13 +694,13 @@ export default function AdminHomeLayout() {
                 </button>
               </div>
 
-              <h3 className="text-sm font-black uppercase tracking-widest text-[#313131] mb-4 border-b border-border/50 pb-2">
+              <h3 className="text-sm font-semibold text-[#313131] mb-4 border-b border-border/50 pb-2">
                 Seção {index + 1}
               </h3>
 
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 <div className="flex flex-col gap-2">
-                  <label className="text-sm font-bold text-[#313131]">Tipo</label>
+                  <label className="text-sm font-semibold text-[#313131]">Tipo</label>
                   <select
                     value={section.type}
                     onChange={e => updateSection(section.id, {
@@ -703,7 +718,7 @@ export default function AdminHomeLayout() {
 
                 {section.type !== 'sales' && (
                   <div className="flex flex-col gap-2">
-                    <label className="text-sm font-bold text-[#313131]">Categoria 1</label>
+                    <label className="text-sm font-semibold text-[#313131]">Categoria 1</label>
                     <select
                       value={section.category1}
                       onChange={e => updateSection(section.id, { category1: e.target.value })}
@@ -719,7 +734,7 @@ export default function AdminHomeLayout() {
 
                 {section.type === 'double' && (
                   <div className="flex flex-col gap-2">
-                    <label className="text-sm font-bold text-[#313131]">Categoria 2</label>
+                    <label className="text-sm font-semibold text-[#313131]">Categoria 2</label>
                     <select
                       value={section.category2 || ''}
                       onChange={e => updateSection(section.id, { category2: e.target.value })}
@@ -734,7 +749,7 @@ export default function AdminHomeLayout() {
                 )}
 
                 <div className={`flex flex-col gap-2 ${section.type !== 'double' && section.type !== 'sales' ? 'lg:col-span-2' : 'lg:col-span-3'}`}>
-                  <label className="text-sm font-bold text-[#313131]">Título Customizado (Opcional)</label>
+                  <label className="text-sm font-semibold text-[#313131]">Título Customizado (Opcional)</label>
                   <input
                     type="text"
                     value={section.customTitle || ''}
@@ -756,7 +771,7 @@ export default function AdminHomeLayout() {
           <div className="flex flex-col sm:flex-row gap-3">
             <button
               onClick={addSection}
-              className="flex items-center justify-center gap-2 rounded-md border border-border bg-surface py-3 px-6 text-sm font-medium text-[#313131] hover:bg-[#f5f5f5] transition-all active:scale-95"
+              className="flex items-center justify-center gap-2 rounded-md border border-border bg-surface py-3 px-6 text-sm font-medium text-[#313131] hover:bg-[#f5f5f5] transition-colors"
             >
               <Plus className="w-4 h-4" />
               Adicionar Seção
@@ -764,7 +779,7 @@ export default function AdminHomeLayout() {
             <button
               onClick={handleSave}
               disabled={isSaving}
-              className="flex-1 flex items-center justify-center gap-2 rounded-md bg-primary py-3 px-6 text-sm font-bold text-white hover:bg-primary-light transition-all disabled:opacity-50"
+              className="flex-1 flex items-center justify-center gap-2 rounded-md bg-primary py-3 px-6 text-sm font-semibold text-white hover:bg-primary-light transition-colors disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               {isSaving ? 'Salvando...' : 'Salvar Layout'}

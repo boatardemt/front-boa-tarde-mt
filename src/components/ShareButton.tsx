@@ -25,18 +25,23 @@ export default function ShareButton({
   const [done, setDone] = useState(false);
   const shareUrl = url ?? `${SITE_URL}/article/${slug}`;
 
-  function handleShare(e: React.MouseEvent) {
+  async function handleShare(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    const copy = () => {
-      navigator.clipboard.writeText(shareUrl);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text: excerpt, url: shareUrl });
+        return;
+      } catch (error) {
+        if (error && typeof error === 'object' && 'name' in error && error.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
       setDone(true);
       setTimeout(() => setDone(false), 2000);
-    };
-    if (navigator.share) {
-      navigator.share({ title, text: excerpt, url: shareUrl }).catch(copy);
-    } else {
-      copy();
+    } catch {
+      window.prompt('Copie o link para compartilhar', shareUrl);
     }
   }
 
@@ -75,21 +80,20 @@ export default function ShareButton({
       <button
         onClick={handleShare}
         aria-label="Compartilhar"
-        className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors duration-200 active:scale-[0.96] ${
+        className={`flex items-center gap-2 min-h-11 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors duration-200 active:scale-[0.96] ${
           done
             ? 'border-success bg-success text-white'
             : 'border-border text-secondary hover:border-primary hover:text-primary'
         } ${className}`}
       >
         {iconSwap}
-        {done ? 'Copiado!' : 'Compartilhar'}
+        {done ? 'Copiado' : 'Compartilhar'}
         {liveRegion}
       </button>
     );
   }
 
-  const circleCls =
-    size === 'sm' ? 'h-7 w-7' : size === 'lg' ? 'h-11 w-11' : 'h-9 w-9';
+  const circleCls = 'h-11 w-11';
 
   return (
     <button

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 
@@ -28,6 +28,7 @@ function extractYouTubeId(url: string): string | null {
 }
 
 export default function LiveBanner() {
+  const opener = useRef<HTMLButtonElement>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
   const { data: config } = useQuery<LiveConfig>({
@@ -47,7 +48,7 @@ export default function LiveBanner() {
       <div className="w-full bg-red-600 text-white">
         <div className="mx-auto flex max-w-[1600px] items-center gap-3 px-4 py-2.5 md:px-6">
           <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-white" />
-          <span className="shrink-0 rounded bg-white px-2 py-0.5 text-[10px] font-black tracking-widest text-red-600">
+          <span className="shrink-0 rounded bg-white px-2 py-0.5 text-[13px] font-semibold text-red-600">
             AO VIVO
           </span>
           <span className="flex-1 truncate text-sm font-semibold">
@@ -55,24 +56,25 @@ export default function LiveBanner() {
           </span>
           {videoId && (
             <button
-              onClick={() => setModalOpen(true)}
-              className="shrink-0 rounded-full border border-white/40 bg-white/20 px-3 py-1 text-xs font-bold transition hover:bg-white/30"
+              ref={opener} onClick={() => setModalOpen(true)}
+              className="shrink-0 rounded-full border border-white/40 bg-white/20 px-3 py-1 text-xs font-semibold transition hover:bg-white/30"
             >
-              ▶ Assistir
+              Assistir
             </button>
           )}
         </div>
       </div>
 
       {modalOpen && videoId && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-          onClick={() => setModalOpen(false)}
+        <dialog aria-label="Transmissão ao vivo" ref={node => { if (node && !node.open) node.showModal(); }}
+          onClose={() => { setModalOpen(false); opener.current?.focus(); }}
+          className="fixed inset-0 m-0 max-w-none max-h-none w-screen h-dvh z-50 flex items-center justify-center bg-black/80 p-4"
+          onClick={e => e.currentTarget.closest('dialog')?.close()}
         >
           <div className="relative w-full max-w-4xl" onClick={e => e.stopPropagation()}>
             <button
-              onClick={() => setModalOpen(false)}
-              className="absolute -top-10 right-0 text-white hover:text-red-400"
+              onClick={e => e.currentTarget.closest('dialog')?.close()}
+              aria-label="Fechar vídeo" autoFocus className="absolute -top-10 right-0 text-white hover:text-red-400"
             >
               <X className="h-6 w-6" />
             </button>
@@ -87,7 +89,7 @@ export default function LiveBanner() {
               />
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </>
   );

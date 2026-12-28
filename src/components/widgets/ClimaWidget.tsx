@@ -1,10 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-const WMO_EMOJI: Record<number, string> = {
-  0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',
-  51:'🌦️',53:'🌦️',55:'🌧️',61:'🌧️',63:'🌧️',65:'🌧️',
-  80:'🌦️',81:'🌦️',82:'⛈️',95:'⛈️',96:'⛈️',99:'⛈️',
-};
+import { Sun, Cloud, CloudSun, CloudFog, CloudLightning, CloudRain } from 'lucide-react';
 
 const WMO_LABEL: Record<number, string> = {
   0:'Céu limpo',1:'Poucas nuvens',2:'Parcialmente nublado',3:'Nublado',
@@ -34,14 +30,14 @@ export default function ClimaWidget() {
   // message instead of pulsing the loading skeleton forever — indistinguishable
   // from "still loading" otherwise.
   if (isError) return (
-    <div className="border-t-2 border-primary pt-3">
-      <h2 className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-2.5">Tempo agora</h2>
+    <div className="border-t border-border pt-3">
+      <h2 className="text-[13px] font-semibold text-secondary mb-2.5">Tempo agora</h2>
       <p className="text-xs text-secondary">Não foi possível carregar o clima agora.</p>
     </div>
   );
 
   if (isLoading || !data?.current) return (
-    <div className="border-t-2 border-primary pt-3">
+    <div className="border-t border-border pt-3">
       <div className="h-2.5 w-16 bg-[#e8e8e8] rounded animate-pulse mb-2.5" />
       <div className="flex justify-between items-center">
         <div className="flex flex-col gap-1.5">
@@ -56,24 +52,22 @@ export default function ClimaWidget() {
 
   const { temperature_2m, weathercode, relativehumidity_2m } = data.current;
   const temp = Math.round(temperature_2m);
+  const Icon = weathercode === 0 ? Sun : weathercode < 3 ? CloudSun : weathercode === 3 ? Cloud :
+    weathercode <= 48 ? CloudFog : weathercode >= 95 || weathercode === 82 ? CloudLightning : CloudRain;
 
   return (
-    <div className="border-t-2 border-primary pt-3">
-      <h2 className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-2.5">Tempo agora</h2>
+    <div className="border-t border-border pt-3">
+      <h2 className="text-[13px] font-semibold text-secondary mb-2.5">Tempo agora</h2>
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-baseline gap-1">
-            <span className="text-3xl font-black text-foreground leading-none">{temp}°</span>
-            <span className="text-sm font-bold text-secondary">C</span>
+            <span className="text-3xl font-semibold text-foreground leading-none">{temp}°</span>
+            <span className="text-sm font-semibold text-secondary">C</span>
           </div>
-          <p className="text-[11px] text-secondary mt-0.5 leading-tight">
-            {WMO_LABEL[weathercode] ?? '—'}
-          </p>
-          <p className="text-[10px] text-secondary mt-0.5">
-            Cuiabá · {relativehumidity_2m}% umid.
-          </p>
+          <p className="text-[13px] text-secondary mt-2">Cuiabá · {WMO_LABEL[weathercode] ?? '—'}</p>
+          <p className="text-[13px] text-secondary">Umidade de {relativehumidity_2m}%</p>
         </div>
-        <span className="text-6xl leading-none opacity-90">{WMO_EMOJI[weathercode] ?? '🌡️'}</span>
+        <Icon aria-hidden="true" className="size-8 shrink-0 text-secondary" strokeWidth={1.5} />
       </div>
     </div>
   );

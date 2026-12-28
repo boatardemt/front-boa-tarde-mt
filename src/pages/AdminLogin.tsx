@@ -44,13 +44,13 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center py-12">
-      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-8 shadow-lg">
+    <div className="flex min-h-[60vh] items-center justify-center px-4 py-8">
+      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-5 sm:p-8">
         <div className="mb-8 flex flex-col items-center justify-center text-center">
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Lock className="h-8 w-8" />
           </div>
-          <h1 className="text-2xl font-black">Área do Administrador</h1>
+          <h1 className="text-2xl font-semibold">Área do Administrador</h1>
           <p className="text-sm text-secondary">Faça login para acessar o painel</p>
         </div>
 
@@ -96,15 +96,15 @@ export default function AdminLogin() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-4 w-full rounded-md bg-primary py-3 font-bold text-white transition-all hover:bg-primary-light active:scale-95 disabled:opacity-50"
+            className="mt-4 w-full rounded-md bg-primary py-3 font-semibold text-white transition-colors hover:bg-primary-light disabled:opacity-50"
           >
             {loading ? 'Entrando...' : 'Entrar'}
           </button>
           <Link
             to="/forgot-password"
-            className="text-xs text-secondary hover:text-primary transition-colors text-center mt-1"
+            className="inline-flex items-center min-h-11 text-xs text-secondary hover:text-primary transition-colors text-center mt-1"
           >
-            Esqueceu a senha?
+            Esqueci minha senha
           </Link>
         </form>
       </div>

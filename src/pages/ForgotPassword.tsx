@@ -32,13 +32,13 @@ function UseCodeForm({ onBack }: { onBack: () => void }) {
             maxLength={8}
             value={code}
             onChange={e => { setCode(e.target.value.toUpperCase()); setError(''); }}
-            className="w-full rounded-md border border-border bg-background px-4 py-2 font-mono text-lg tracking-widest text-center uppercase focus:border-primary focus:outline-none"
+            className="w-full rounded-md border border-border bg-background px-4 py-2 font-mono text-lg text-center focus:border-primary focus:outline-none"
             placeholder="A7K2XP91"
           />
         </div>
         <button
           type="submit"
-          className="mt-1 w-full rounded-md bg-primary py-3 font-bold text-white transition-all hover:bg-primary-light active:scale-95"
+          className="mt-1 w-full rounded-md bg-primary py-3 font-semibold text-white transition-colors hover:bg-primary-light"
         >
           Continuar
         </button>
@@ -97,13 +97,13 @@ export default function ForgotPassword() {
       : 'Informe seu e-mail para receber o link de redefinição';
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center py-12">
-      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-8 shadow-lg">
+    <div className="flex min-h-[60vh] items-center justify-center px-4 py-8">
+      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-5 sm:p-8">
         <div className="mb-8 flex flex-col items-center justify-center text-center">
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
             {icon}
           </div>
-          <h1 className="text-2xl font-black">Recuperar senha</h1>
+          <h1 className="text-2xl font-semibold">Recuperar senha</h1>
           <p className="text-sm text-secondary">{subtitle}</p>
         </div>
 
@@ -116,7 +116,7 @@ export default function ForgotPassword() {
             </p>
             <button
               onClick={() => setShowCode(true)}
-              className="w-full rounded-md border border-primary py-2.5 text-sm font-bold text-primary hover:bg-primary/5 transition-colors"
+              className="w-full rounded-md border border-primary py-2.5 text-sm font-semibold text-primary hover:bg-primary/5 transition-colors"
             >
               Já tenho o código
             </button>
@@ -152,7 +152,7 @@ export default function ForgotPassword() {
               <button
                 type="submit"
                 disabled={loading}
-                className="mt-2 w-full rounded-md bg-primary py-3 font-bold text-white transition-all hover:bg-primary-light active:scale-95 disabled:opacity-50"
+                className="mt-2 w-full rounded-md bg-primary py-3 font-semibold text-white transition-colors hover:bg-primary-light disabled:opacity-50"
               >
                 {loading ? 'Enviando...' : 'Enviar link de redefinição'}
               </button>

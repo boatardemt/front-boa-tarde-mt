@@ -46,7 +46,7 @@ export interface Article {
   whatsappPrompt?: string;
   whatsappButtonLabel?: string;
   whatsappButtonColor?: string;
-  status: 'published' | 'draft' | 'archived' | 'private';
+  status: 'published' | 'scheduled' | 'draft' | 'archived' | 'private';
   featured: boolean;
   publishedAt?: string;
   createdAt?: string;

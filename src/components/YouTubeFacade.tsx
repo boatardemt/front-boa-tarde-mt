@@ -16,7 +16,8 @@ export default function YouTubeFacade({ videoId, title, className = '' }: YouTub
 
   if (playing) {
     return (
-      <iframe
+      <>
+      <iframe ref={node => { if (node) node.focus(); }}
         src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1`}
         title={title}
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -24,6 +25,8 @@ export default function YouTubeFacade({ videoId, title, className = '' }: YouTub
         className={className}
         style={{ border: 'none', display: 'block' }}
       />
+      <a href={`https://www.youtube.com/watch?v=${videoId}`} target="_blank" rel="noopener noreferrer" className="absolute bottom-2 left-2 bg-black/80 text-white px-3 py-2 rounded-md text-xs">Abrir no YouTube ↗</a>
+      </>
     );
   }
 
@@ -39,10 +42,10 @@ export default function YouTubeFacade({ videoId, title, className = '' }: YouTub
         alt={title}
         loading="lazy"
         decoding="async"
-        className="h-full w-full object-cover transition-transform duration-500 group-hover/video:scale-105"
+        className="h-full w-full object-cover transition-transform duration-500"
       />
       <div className="absolute inset-0 flex items-center justify-center bg-black/25 transition-colors group-hover/video:bg-black/40">
-        <span className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-red-600 shadow-lg transition-transform group-hover/video:scale-110">
+        <span className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-red-600 shadow-sm transition-transform">
           <Play className="h-6 w-6 sm:h-7 sm:w-7 fill-white text-white ml-0.5" />
         </span>
       </div>

@@ -26,10 +26,10 @@ export default function ResetPassword() {
 
   if (!credential) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center py-12">
-        <div className="w-full max-w-md rounded-lg border border-border bg-surface p-8 shadow-lg text-center flex flex-col gap-4">
-          <p className="text-red-600 font-bold">Link inválido ou expirado.</p>
-          <Link to="/forgot-password" className="text-sm font-bold text-primary hover:text-primary-light transition-colors">
+      <div className="flex min-h-[60vh] items-center justify-center px-4 py-8">
+        <div className="w-full max-w-md rounded-lg border border-border bg-surface p-5 sm:p-8 text-center flex flex-col gap-4">
+          <p className="text-red-600 font-semibold">Link inválido ou expirado.</p>
+          <Link to="/forgot-password" className="text-sm font-semibold text-primary hover:text-primary-light transition-colors">
             Solicitar novo link
           </Link>
           <Link to="/admin" className="text-xs text-secondary hover:text-primary transition-colors">
@@ -68,13 +68,13 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center py-12">
-      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-8 shadow-lg">
+    <div className="flex min-h-[60vh] items-center justify-center px-4 py-8">
+      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-5 sm:p-8">
         <div className="mb-8 flex flex-col items-center justify-center text-center">
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
             <KeyRound className="h-8 w-8" />
           </div>
-          <h1 className="text-2xl font-black">Nova senha</h1>
+          <h1 className="text-2xl font-semibold">Nova senha</h1>
           <p className="text-sm text-secondary">Escolha uma senha com no mínimo 6 caracteres</p>
         </div>
 
@@ -113,7 +113,7 @@ export default function ResetPassword() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 w-full rounded-md bg-primary py-3 font-bold text-white transition-all hover:bg-primary-light active:scale-95 disabled:opacity-50"
+            className="mt-2 w-full rounded-md bg-primary py-3 font-semibold text-white transition-colors hover:bg-primary-light disabled:opacity-50"
           >
             {loading ? 'Salvando...' : 'Redefinir senha'}
           </button>

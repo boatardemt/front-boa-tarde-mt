@@ -40,12 +40,12 @@ export default function EditorialPage() {
         structuredData={personSchema}
       />
       <div className="max-w-3xl mx-auto py-10 px-4">
-        <h1 className="text-3xl font-black text-foreground mb-1">Conselho Editorial</h1>
-        <p className="text-sm text-secondary mb-8">Quem assina e os princípios que guiam o jornalismo do Boa Tarde MT</p>
+        <h1 className="text-3xl font-semibold text-foreground mb-1">Conselho Editorial</h1>
+        <p className="text-sm text-secondary mb-8">Os princípios que guiam o jornalismo do Boa Tarde MT · <a className="text-primary underline" href="#equipe">Quem assina</a></p>
 
         {/* Mission */}
         <div className="border-t-2 border-primary pt-4 mb-10">
-          <p className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-3">Nossa missão</p>
+          <p className="text-[13px] font-semibold text-secondary mb-3">Nossa missão</p>
           <p className="text-base text-foreground leading-relaxed">
             O <strong>Boa Tarde MT</strong> nasceu com o compromisso de levar informação de qualidade, verificada e contextualizada ao povo mato-grossense. Acreditamos num jornalismo independente, plural e que coloca o interesse público acima de interesses políticos ou econômicos.
           </p>
@@ -56,7 +56,7 @@ export default function EditorialPage() {
 
         {/* Principles */}
         <div className="mb-10">
-          <p className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-4">Princípios editoriais</p>
+          <p className="text-[13px] font-semibold text-secondary mb-4">Princípios editoriais</p>
           <div className="grid sm:grid-cols-2 gap-4">
             {[
               { title: 'Independência', desc: 'Não temos vinculação partidária. Nossa linha editorial é determinada exclusivamente pelos valores jornalísticos.' },
@@ -65,7 +65,7 @@ export default function EditorialPage() {
               { title: 'Contextualização', desc: 'Não publicamos apenas o fato — explicamos o que ele significa para Mato Grosso e seus cidadãos.' },
             ].map(p => (
               <div key={p.title} className="border border-border rounded-lg p-4">
-                <p className="text-sm font-black text-primary mb-1">{p.title}</p>
+                <p className="text-sm font-semibold text-primary mb-1">{p.title}</p>
                 <p className="text-xs text-secondary leading-relaxed">{p.desc}</p>
               </div>
             ))}
@@ -74,7 +74,7 @@ export default function EditorialPage() {
 
         {/* Team */}
         <div className="mb-10">
-          <p className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-4">Direção e Redação</p>
+          <p className="text-[13px] font-semibold text-secondary mb-4">Direção e Redação</p>
           <div className="flex flex-col divide-y divide-border">
             {TEAM.map(member => (
               <div key={member.id} className="py-4 flex gap-4 items-start">
@@ -86,12 +86,12 @@ export default function EditorialPage() {
                   className="w-12 h-12 rounded-full object-cover border border-border shrink-0"
                 />
                 <div>
-                  <p className="text-sm font-bold text-foreground">
-                    <Link to="/autor/luizao" className="hover:text-primary hover:underline transition-colors">
+                  <p className="text-sm font-semibold text-foreground">
+                    <Link id="equipe" className="scroll-mt-56 hover:underline" to="/autor/luizao">
                       {member.name}
                     </Link>
                   </p>
-                  <p className="text-[10px] font-black text-primary uppercase tracking-wider mb-1">{member.role}</p>
+                  <p className="text-[13px] font-semibold text-primary mb-1">{member.role}</p>
                   <p className="text-xs text-secondary leading-relaxed">{member.bio}</p>
                 </div>
               </div>
@@ -101,7 +101,7 @@ export default function EditorialPage() {
 
         {/* Corrections policy */}
         <div className="border-t border-border pt-6 mb-6">
-          <p className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-3">Política de correções</p>
+          <p className="text-[13px] font-semibold text-secondary mb-3">Política de correções</p>
           <p className="text-sm text-secondary leading-relaxed">
             Erros acontecem. Quando identificamos ou somos comunicados de uma imprecisão, corrigimos o conteúdo com nota explícita de correção, indicando o que foi alterado e quando. Jamais excluímos um texto por pressão — se necessário, incluímos o direito de resposta. Para reportar um erro, envie e-mail para <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">{CONTACT_EMAIL}</a> com o assunto "Correção".
           </p>
@@ -109,7 +109,7 @@ export default function EditorialPage() {
 
         {/* Funding */}
         <div className="border-t border-border pt-6">
-          <p className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-3">Transparência financeira</p>
+          <p className="text-[13px] font-semibold text-secondary mb-3">Transparência financeira</p>
           <p className="text-sm text-secondary leading-relaxed">
             O Boa Tarde MT é financiado por publicidade digital e parcerias comerciais. Todo conteúdo patrocinado é claramente identificado como tal. Nossos anunciantes não têm influência sobre a linha editorial ou a cobertura jornalística.
           </p>

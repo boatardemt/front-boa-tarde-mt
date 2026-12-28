@@ -88,7 +88,7 @@ function ConfirmDeleteModal({ imageKey, onConfirm, onCancel, loading }: ConfirmD
             <AlertTriangle className="w-5 h-5 text-red-600" />
           </div>
           <div>
-            <h3 className="font-black text-foreground">Excluir imagem?</h3>
+            <h3 className="font-semibold text-foreground">Excluir imagem?</h3>
             <p className="text-xs text-secondary mt-0.5 break-all">{imageKey}</p>
           </div>
         </div>
@@ -107,7 +107,7 @@ function ConfirmDeleteModal({ imageKey, onConfirm, onCancel, loading }: ConfirmD
           <button
             onClick={onConfirm}
             disabled={loading}
-            className="px-4 py-2 rounded-md bg-red-600 text-sm font-bold text-white hover:bg-red-700 transition-colors disabled:opacity-60 flex items-center gap-2"
+            className="px-4 py-2 rounded-md bg-red-600 text-sm font-semibold text-white hover:bg-red-700 transition-colors disabled:opacity-60 flex items-center gap-2"
           >
             {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
             Excluir
@@ -176,9 +176,9 @@ export default function AdminImages() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
         <div>
-          <h2 className="text-2xl font-black flex items-center gap-2">
+          <h2 className="text-2xl font-semibold flex items-center gap-2">
             <HardDrive className="w-6 h-6 text-primary" />
-            Storage de Imagens
+            Biblioteca de imagens
           </h2>
           {!isLoading && !isError && (
             <p className="text-sm text-secondary mt-0.5">
@@ -189,7 +189,11 @@ export default function AdminImages() {
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Sort */}
-          <div className="flex items-center gap-1 rounded-md border border-border bg-background p-1">
+          <select aria-label="Ordenar imagens" className="lg:hidden w-full min-h-11 rounded-lg border border-border bg-white px-3" value={sort}
+            onChange={e => handleSortChange(e.target.value as SortKey)}>
+            {SORT_OPTIONS.map(opt => <option value={opt.value} key={opt.value}>{opt.label}</option>)}
+          </select>
+          <div className="hidden lg:flex items-center gap-1 rounded-md border border-border bg-background p-1">
             <ArrowUpDown className="w-3.5 h-3.5 text-secondary ml-1 shrink-0" />
             {SORT_OPTIONS.map(opt => (
               <button
@@ -246,7 +250,7 @@ export default function AdminImages() {
           <div className="flex flex-col items-center justify-center py-16 gap-3 text-secondary">
             <ImageIcon className="w-8 h-8 text-[#d9d9d9]" />
             <p className="font-semibold">
-              {search ? 'Nenhum resultado para a busca.' : 'Nenhuma imagem no storage.'}
+              {search ? 'Nenhum resultado para a busca.' : 'Nenhuma imagem na biblioteca.'}
             </p>
           </div>
         ) : (
@@ -255,11 +259,11 @@ export default function AdminImages() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border bg-surface-container">
-                    <th className="text-left font-bold text-secondary px-4 py-3 w-8">#</th>
-                    <th className="text-left font-bold text-secondary px-4 py-3">Preview</th>
-                    <th className="text-left font-bold text-secondary px-4 py-3">Arquivo</th>
-                    <th className="text-left font-bold text-secondary px-4 py-3 whitespace-nowrap">Tamanho</th>
-                    <th className="text-right font-bold text-secondary px-4 py-3">Ações</th>
+                    <th className="text-left font-semibold text-secondary px-4 py-3 w-8">#</th>
+                    <th className="text-left font-semibold text-secondary px-4 py-3">Preview</th>
+                    <th className="text-left font-semibold text-secondary px-4 py-3">Arquivo</th>
+                    <th className="text-left font-semibold text-secondary px-4 py-3 whitespace-nowrap">Tamanho</th>
+                    <th className="text-right font-semibold text-secondary px-4 py-3">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">

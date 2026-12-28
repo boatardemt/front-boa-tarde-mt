@@ -6,11 +6,11 @@ interface Props {
 
 export default function Toggle({ checked, onChange, label }: Props) {
   return (
-    <div className="flex items-center justify-between gap-3">
+    <label className="flex items-center justify-between gap-3 min-h-11 cursor-pointer">
       <span className="text-sm font-medium">{label}</span>
       <button
         type="button"
-        role="switch"
+        role="switch" aria-label={label}
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`relative w-10 h-6 rounded-full transition-colors duration-200 flex-shrink-0 ${checked ? 'bg-primary' : 'bg-border'}`}
@@ -20,6 +20,6 @@ export default function Toggle({ checked, onChange, label }: Props) {
           style={{ transform: checked ? 'translateX(16px)' : 'translateX(0)', transition: 'transform 0.2s ease' }}
         />
       </button>
-    </div>
+    </label>
   );
 }

@@ -17,7 +17,7 @@ interface NewsCarouselProps {
   viewAllLinks?: ViewAllLinkItem[];
 }
 
-export default function NewsCarousel({ title, articles, viewAllLink, viewAllText = "Ver tudo →", viewAllLinks }: NewsCarouselProps) {
+export default function NewsCarousel({ title, articles, viewAllLink, viewAllLinks }: NewsCarouselProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const scrollLeft = () => scrollRef.current?.scrollBy({ left: -300, behavior: 'smooth' });
@@ -27,30 +27,21 @@ export default function NewsCarousel({ title, articles, viewAllLink, viewAllText
 
   return (
     <section className="relative">
-      {/* Header */}
-      <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between pb-2 border-b-2 border-primary">
-        <div className="flex items-center gap-2.5 px-1 min-w-0">
-          <span className="relative flex h-2.5 w-2.5 shrink-0">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60" />
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary" />
-          </span>
-          <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-primary truncate">
-            {title}
-          </h2>
-        </div>
+      <div className="mb-4 flex flex-wrap items-center gap-3 justify-between border-b border-border pb-3">
+        <h2 className="text-xl sm:text-2xl font-semibold">{title}</h2>
         {viewAllLinks && viewAllLinks.length > 0 ? (
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             {viewAllLinks.map(l => (
               <Link key={l.href} to={l.href}
-                className="text-sm font-bold text-primary hover:opacity-80 transition-opacity">
+                className="text-sm font-semibold text-primary hover:opacity-80 transition-opacity">
                 {l.label} →
               </Link>
             ))}
           </div>
         ) : viewAllLink ? (
-          <Link to={viewAllLink}
-            className="text-sm font-bold text-primary hover:opacity-80 transition-opacity shrink-0 self-start sm:self-auto">
-            {viewAllText}
+          <Link aria-label={`Ver todas em ${title}`} to={viewAllLink}
+            className="text-sm font-semibold text-primary hover:opacity-80 transition-opacity shrink-0 self-start sm:self-auto">
+            Ver todas →
           </Link>
         ) : null}
       </div>
@@ -65,7 +56,7 @@ export default function NewsCarousel({ title, articles, viewAllLink, viewAllText
         <button
           onClick={scrollLeft}
           aria-label="Rolar para esquerda"
-          className="absolute left-2 top-[90px] -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md text-secondary transition-colors opacity-0 group-hover/carousel:opacity-100 hover:bg-primary hover:text-white active:scale-[0.96]"
+          className="absolute left-2 top-[90px] -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md text-secondary transition-colors opacity-0 group-hover/carousel:opacity-100 focus-visible:opacity-100 hover:bg-primary hover:text-white"
         >
           <ChevronLeft className="h-6 w-6" />
         </button>
@@ -86,7 +77,7 @@ export default function NewsCarousel({ title, articles, viewAllLink, viewAllText
         <button
           onClick={scrollRight}
           aria-label="Rolar para direita"
-          className="absolute right-2 top-[90px] -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md text-secondary transition-colors opacity-0 group-hover/carousel:opacity-100 hover:bg-primary hover:text-white active:scale-[0.96]"
+          className="absolute right-2 top-[90px] -translate-y-1/2 z-10 hidden md:flex items-center justify-center h-10 w-10 rounded-full bg-surface shadow-md text-secondary transition-colors opacity-0 group-hover/carousel:opacity-100 focus-visible:opacity-100 hover:bg-primary hover:text-white"
         >
           <ChevronRight className="h-6 w-6" />
         </button>

@@ -1,5 +1,5 @@
 import { useParams, Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import NewsCard from '../components/NewsCard';
 import SEO from '../components/SEO';
 import { getAuthorBySlug } from '../services/authorService';
@@ -20,14 +20,16 @@ export default function AuthorPage() {
     enabled: !!slug,
   });
 
-  const { data: rawArticles = [], isLoading: loadingArticles } = useQuery({
-    queryKey: ['articles', 'author', slug],
-    queryFn: () => listArticlesByAuthor(slug!),
+  const { data: pages, isLoading: loadingArticles, hasNextPage, fetchNextPage, isFetchingNextPage, isError, refetch } = useInfiniteQuery({
+    initialPageParam: 1,
+    getNextPageParam: (last: unknown[], pages) => last.length === 12 ? pages.length + 1 : undefined,
+    queryKey: ['articles', 'paged', 'author', slug],
+    queryFn: ({ pageParam }) => listArticlesByAuthor(slug!, pageParam, 12),
     enabled: !!slug,
   });
 
   const isLoading = loadingProfile || loadingArticles;
-  const articles = normalizeArticles(rawArticles).sort(
+  const articles = normalizeArticles(pages?.pages.flat() ?? []).sort(
     (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime()
   );
 
@@ -101,20 +103,20 @@ export default function AuthorPage() {
             className="h-16 w-16 shrink-0 rounded-full border border-border object-cover"
           />
         ) : (
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary/10 text-2xl font-black text-primary">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary/10 text-2xl font-semibold text-primary">
             {author.name[0]?.toUpperCase()}
           </div>
         )}
         <div>
-          <p className="text-[11px] font-black uppercase tracking-widest text-primary">Jornalista</p>
-          <h1 className={`font-black leading-tight ${isMobile ? 'text-xl' : 'text-2xl sm:text-3xl md:text-4xl'}`}>
+          <p className="text-[13px] font-semibold text-primary">Jornalista</p>
+          <h1 className={`font-semibold leading-tight ${isMobile ? 'text-xl' : 'text-2xl sm:text-3xl md:text-4xl'}`}>
             {author.name}
           </h1>
           {author.expertise?.length ? (
             <p className="mt-1 text-xs text-secondary">{author.expertise.join(' · ')}</p>
           ) : null}
           <p className="mt-1 text-sm text-secondary">
-            {articles.length} {articles.length === 1 ? 'matéria publicada' : 'matérias publicadas'}
+            Últimas matérias
           </p>
         </div>
       </header>
@@ -139,7 +141,7 @@ export default function AuthorPage() {
         </div>
       ) : null}
 
-      {articles.length > 0 ? (
+      {isError && !pages ? <p role="alert">Não foi possível carregar as notícias.</p> : articles.length > 0 ? (
         <div className={`grid gap-4 md:gap-8 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-3'}`}>
           {articles.map(article => (
             <NewsCard
@@ -164,6 +166,10 @@ export default function AuthorPage() {
           Nenhuma matéria encontrada para este autor.
         </div>
       )}
+      {(hasNextPage || isError) && <div className="text-center mt-6">
+        <button className="rounded-lg border border-border bg-white text-primary px-6 py-3" disabled={isFetchingNextPage}
+          onClick={() => pages ? fetchNextPage() : refetch()}>{isError ? 'Tentar novamente' : isFetchingNextPage ? 'Carregando…' : 'Carregar mais'}</button>
+      </div>}
     </div>
   );
 }

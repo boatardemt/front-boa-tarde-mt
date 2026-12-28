@@ -1,3 +1,4 @@
+import { newsEntries, newsWindowMs } from './src/lib/newsSitemap';
 import express from "express";
 import { createServer as createViteServer } from "vite";
 import { createProxyMiddleware } from "http-proxy-middleware";
@@ -409,16 +410,19 @@ ${allUrls.map(renderUrl).join('\n')}
   app.get('/sitemap-news.xml', async (_req, res) => {
     // /api/articles/recent returns last 48h sorted desc with title — exactly
     // what the news sitemap needs, no client-side filtering required.
-    const since = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+    const since = new Date(Date.now() - newsWindowMs).toISOString();
     let recent: any[] = [];
     try {
       const data = await fetchJSON(`${targetHost}/api/articles/recent?since=${encodeURIComponent(since)}`);
-      recent = Array.isArray(data) ? data : (data?.data || []);
-    } catch { /* return empty news sitemap */ }
+      recent = newsEntries(data);
+    } catch {
+      res.set({ 'Retry-After': '60', 'Cache-Control': 'no-store' }).status(503).end();
+      return;
+    }
 
     const items = recent.map((a: any) => {
-      const pubDate = (a.publishedAt || a.createdAt || new Date().toISOString());
-      const loc = `${SITE_URL}/article/${a.slug || a.id}`;
+      const pubDate = (a.publishedAt);
+      const loc = `${SITE_URL}/article/${a.slug}`;
       return `  <url>
     <loc>${escapeXml(loc)}</loc>
     <news:news>
@@ -439,7 +443,7 @@ ${items}
 </urlset>`;
 
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=600');
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15, must-revalidate');
     res.send(xml);
   });
 

@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useCallback, useRef } from 'react';
+import { useLayoutEffect } from 'react';
+import { useLocation, useNavigationType } from 'react-router-dom';
 import NewsCard from '../components/NewsCard';
 import SEO from '../components/SEO';
 import { listArticles } from '../services/articleService';
@@ -16,7 +17,7 @@ export default function AllNewsPage() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-    isLoading,
+    isLoading, isError, refetch,
   } = useInfiniteQuery({
     queryKey: ['articles', 'infinite'],
     queryFn: ({ pageParam }) => listArticles(pageParam as number, PAGE_SIZE, 'published'),
@@ -29,20 +30,14 @@ export default function AllNewsPage() {
     (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime()
   );
 
-  const observerRef = useRef<IntersectionObserver | null>(null);
-  const lastArticleRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      if (isFetchingNextPage) return;
-      if (observerRef.current) observerRef.current.disconnect();
-      observerRef.current = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting && hasNextPage) {
-          fetchNextPage();
-        }
-      });
-      if (node) observerRef.current.observe(node);
-    },
-    [isFetchingNextPage, hasNextPage, fetchNextPage]
-  );
+  const { key } = useLocation();
+  const action = useNavigationType();
+  useLayoutEffect(() => {
+    if (isLoading) return;
+    const position = 'archive:' + key;
+    window.scrollTo(0, action === 'POP' ? Number(sessionStorage.getItem(position)) || 0 : 0);
+    return () => sessionStorage.setItem(position, String(window.scrollY));
+  }, [key, action, isLoading]);
 
   if (isLoading) {
     return (
@@ -82,7 +77,7 @@ export default function AllNewsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-5">
       <SEO
         title="Todas as Notícias"
         description="Confira todas as nossas notícias em um só lugar."
@@ -90,19 +85,19 @@ export default function AllNewsPage() {
         structuredData={[breadcrumbSchema, collectionSchema]}
       />
       <header className="border-b border-border pb-6">
-        <h1 className={`font-black leading-tight ${isMobile ? 'text-xl' : 'text-2xl sm:text-3xl md:text-4xl'}`}>Todas as Notícias</h1>
+        <h1 className={`font-semibold leading-tight ${isMobile ? 'text-xl' : 'text-2xl sm:text-3xl md:text-4xl'}`}>Todas as Notícias</h1>
         <p className="mt-2 text-secondary">
           Confira nosso acervo completo de artigos em todas as categorias.
         </p>
       </header>
 
       <div className={`grid gap-4 md:gap-6 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'}`}>
-        {articles.map((article, idx) => (
+        {articles.map((article) => (
           <div
             key={article.id}
-            ref={idx === articles.length - 1 ? lastArticleRef : null}
+
           >
-            <NewsCard
+            <NewsCard variant={isMobile ? "compact" : "standard"}
               article={{
                 id: article.id,
                 title: article.title,
@@ -120,6 +115,8 @@ export default function AllNewsPage() {
         ))}
       </div>
 
+      {isError && <button onClick={() => articles.length ? fetchNextPage() : refetch()} className="text-primary">Não foi possível carregar. Tentar novamente</button>}
+      {!isError && hasNextPage && !isFetchingNextPage && <button className="rounded-lg border border-border text-primary mx-auto px-6 py-3" onClick={() => fetchNextPage()}>Carregar mais</button>}
       {isFetchingNextPage && (
         <div className="flex justify-center py-8">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
@@ -128,7 +125,7 @@ export default function AllNewsPage() {
 
       {!hasNextPage && articles.length > 0 && (
         <p className="text-center text-secondary py-4">
-          Você chegou ao fim das notícias!
+          Fim do acervo
         </p>
       )}
     </div>

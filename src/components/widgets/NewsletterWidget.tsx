@@ -30,12 +30,12 @@ export default function NewsletterWidget() {
 
   return (
     <div className="border-t-2 border-primary pt-3">
-      <h2 className="text-[9px] font-black uppercase tracking-[0.18em] text-secondary mb-1">Newsletter</h2>
+      <h2 className="text-[13px] font-semibold text-secondary mb-1">Newsletter</h2>
 
       {done ? (
         <div className="py-3">
-          <p className="text-sm font-bold text-foreground">Tudo certo!</p>
-          <p className="text-[11px] text-secondary mt-0.5">Você receberá as próximas edições por e-mail. Para cancelar, clique no link de descadastro no rodapé de qualquer e-mail.</p>
+          <p className="text-sm font-semibold text-foreground">Tudo certo!</p>
+          <p className="text-[13px] text-secondary mt-0.5">Você receberá as próximas edições por e-mail. Para cancelar, clique no link de descadastro no rodapé de qualquer e-mail.</p>
         </div>
       ) : (
         <>
@@ -61,16 +61,16 @@ export default function NewsletterWidget() {
               <button
                 type="submit"
                 disabled={loading || !email}
-                className="h-9 rounded bg-primary text-xs font-black text-white hover:bg-primary-light transition-colors disabled:opacity-40 tracking-wide uppercase"
+                className="h-9 rounded bg-primary text-xs font-semibold text-white hover:bg-primary-light transition-colors disabled:opacity-40"
               >
                 {loading ? 'Aguarde...' : 'Assinar grátis'}
               </button>
             </div>
             {error && (
-              <p id="newsletter-error-widget" className="mt-1.5 text-[11px] text-red-600">{error}</p>
+              <p id="newsletter-error-widget" className="mt-1.5 text-[13px] text-red-600">{error}</p>
             )}
           </form>
-          <p className="text-[10px] text-secondary mt-2 leading-snug">
+          <p className="text-[13px] text-secondary mt-2 leading-snug">
             Serviço para maiores de 18 anos. Ao assinar, você concorda com nossa{' '}
             <Link to="/privacidade" className="underline hover:text-secondary">Política de Privacidade</Link>.
             Cancele pelo link no rodapé de qualquer e-mail.

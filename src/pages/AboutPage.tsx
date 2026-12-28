@@ -9,30 +9,21 @@ export default function AboutPage() {
         url="/about"
       />
       <div className="mx-auto max-w-3xl py-12">
-      <h1 className="mb-6 md:mb-8 text-2xl sm:text-3xl md:text-4xl font-black leading-tight">Sobre o Boa Tarde MT</h1>
+      <h1 className="mb-6 md:mb-8 text-2xl sm:text-3xl md:text-4xl font-semibold leading-tight">Sobre o Boa Tarde MT</h1>
       <div className="prose prose-lg dark:prose-invert">
         <p className="mb-6 text-lg text-secondary">
-          O Boa Tarde MT é a sua fonte confiável para as últimas notícias do Mato Grosso, do Brasil e do mundo. 
-          Nossa equipe de jornalistas dedicados trabalha 24 horas por dia para trazer a você uma cobertura aprofundada, 
-          análises imparciais e reportagens investigativas sobre os assuntos que mais importam.
+          O Boa Tarde MT cobre Cuiabá, a região metropolitana e o interior de Mato Grosso. Acompanhamos também as notícias do Brasil e do mundo que afetam a vida no estado.
         </p>
-        <h2 className="mb-4 mt-8 text-2xl font-bold">Nossa Missão</h2>
-        <p className="mb-6 text-lg text-secondary">
-          Fornecer informações precisas, rápidas e relevantes, capacitando nossos leitores a tomarem decisões bem informadas 
-          em suas vidas pessoais e profissionais. Adotamos o mais alto padrão de ética jornalística em tudo o que fazemos.
-        </p>
-        <h2 className="mb-4 mt-8 text-2xl font-bold">Contato</h2>
-        <p className="mb-6 text-lg text-secondary">
-          Tem alguma dica ou pergunta para a nossa equipe? Entre em contato conosco:
-          <br />
-          Email: 
-
-          contato@boatardemt.com
-          redacao@boatardemt.com
-          
-          <br />
-          Telefone: (65) 99615-7094
-        </p>
+        <h2 className="text-2xl mb-3">Nossa missão</h2>
+        <p className="text-lg mb-4">Explicar o que acontece em Mato Grosso com precisão, contexto e espaço para ouvir os envolvidos.</p>
+        <a href="/conselho-editorial" className="text-primary underline">Conheça a equipe e os princípios editoriais</a>
+        <h2 className="mt-8 mb-3 text-2xl">Contato</h2>
+        <p className="mb-4"><a href="/contato" className="text-primary underline">Sugerir uma pauta</a> ou <a href="/correcoes" className="text-primary underline">solicitar uma correção</a></p>
+        <div className="flex flex-col gap-2">
+          <a href="mailto:contato@boatardemt.com">contato@boatardemt.com</a>
+          <a href="mailto:redacao@boatardemt.com">redacao@boatardemt.com</a>
+          <a href="tel:+5565996157094">(65) 99615-7094</a>
+        </div>
       </div>
       </div>
     </>

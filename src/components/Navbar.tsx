@@ -8,6 +8,18 @@ export default function Navbar() {
   const [searchValue, setSearchValue] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsMobileMenuOpen(false);
+        trigger.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [isMobileMenuOpen]);
   const barRef = useRef<HTMLDivElement>(null);
   const logoRef = useRef<HTMLImageElement>(null);
   const { categories } = useCategories();
@@ -92,13 +104,13 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full border-b border-border bg-surface/80 backdrop-blur-md">
-        <div ref={barRef} className="relative mx-auto flex w-full max-w-[1600px] items-center justify-between px-4 md:px-6 h-16 md:h-20">
+      <header className="sticky top-0 z-50 w-full border-b border-border bg-surface">
+        <div ref={barRef} className="relative mx-auto flex w-full max-w-[1600px] items-center justify-between px-4 md:px-6 h-16">
           {/* Mobile: hamburger on left | Desktop: logo + nav on left */}
           <div className="flex items-center gap-6 md:gap-8">
             <button
               className="md:hidden flex p-2 text-secondary hover:text-primary"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              ref={trigger} onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label={isMobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
               aria-expanded={isMobileMenuOpen}
             >
@@ -107,11 +119,11 @@ export default function Navbar() {
             <Link to="/" className="hidden md:flex items-center gap-3" onClick={(e) => { handleLinkClick(e, '/'); setIsMobileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
               <img src={`${desktopLogo}?w=112`} alt="Boa Tarde MT" width={56} height={56} className="object-contain w-14 h-14" />
               <div className="flex flex-col leading-tight">
-                <span className="text-base font-black text-foreground tracking-tight">Boa Tarde</span>
-                <span className="text-base font-black text-primary tracking-tight -mt-0.5">Mato Grosso</span>
+                <span className="text-base font-semibold text-foreground tracking-tight">Boa Tarde</span>
+                <span className="text-base font-semibold text-primary tracking-tight -mt-0.5">Mato Grosso</span>
               </div>
             </Link>
-            <nav className="hidden md:h-20 items-center gap-6 md:flex">
+            <nav className="hidden md:h-16 items-center gap-4 xl:gap-6 md:flex">
               <Link to="/" onClick={(e) => handleLinkClick(e, '/')} className={`flex h-full items-center text-sm font-medium transition-colors hover:text-primary ${location.pathname === '/' ? 'text-primary border-b-2 border-primary' : 'text-secondary'}`}>
                 Início
               </Link>
@@ -145,33 +157,32 @@ export default function Navbar() {
 
           {/* Right side */}
           <div className="flex items-center gap-4">
-            <div className="relative hidden sm:block">
+            <Link className="md:hidden size-11 grid place-items-center text-secondary hover:text-primary" aria-label="Buscar notícias" to="/search" onClick={() => setIsMobileMenuOpen(false)}><Search size={21} /></Link>
+            <div className="relative hidden md:block">
               <input
                 type="text"
-                placeholder="Buscar..."
+                aria-label="Pesquisar no portal" placeholder="Buscar"
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
                 onKeyDown={handleSearch}
-                className="h-9 w-48 rounded-md border border-border bg-background pl-4 pr-8 text-sm focus:border-primary focus:outline-none transition-all"
+                className="h-10 w-40 xl:w-48 rounded-md border border-border bg-background pl-4 pr-8 text-sm focus:border-primary focus:outline-none transition-colors"
               />
               <Search className="absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-secondary" />
             </div>
-            {/* Spacer to balance hamburger on mobile */}
-            <div className="md:hidden w-10 h-10" />
           </div>
         </div>
       </header>
 
       {isMobileMenuOpen && (
           <div
-            className={`md:hidden sticky z-40 w-full border-b border-border bg-surface shadow-lg menu-enter ${isScrolled ? 'top-14' : 'top-16'}`}
+            className={`md:hidden sticky z-40 w-full border-b border-border bg-surface shadow-sm menu-enter ${isScrolled ? 'top-14' : 'top-16'}`}
             style={{ maxHeight: isScrolled ? 'calc(100dvh - 56px)' : 'calc(100dvh - 64px)', overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
           >
             <div className="flex flex-col p-4 gap-4">
               <div className="relative">
-                <input
+                <input autoFocus
                   type="text"
-                  placeholder="Buscar..."
+                  aria-label="Pesquisar no portal" placeholder="Buscar"
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
                   onKeyDown={handleSearch}
@@ -202,7 +213,7 @@ export default function Navbar() {
                 <Link to="/latest" onClick={(e) => { handleLinkClick(e, '/latest'); setIsMobileMenuOpen(false); }} className={`px-2 py-2 rounded-md hover:text-primary ${location.pathname === '/latest' ? 'text-primary bg-primary/10' : 'hover:bg-surface-container'}`}>
                   Recentes
                 </Link>
-                <div className="px-2 py-2 text-secondary font-bold text-xs uppercase tracking-wider mt-2 border-t border-border pt-4">
+                <div className="px-2 py-2 text-secondary font-semibold text-xs mt-2 border-t border-border pt-4">
                   Conteúdos
                 </div>
                 {categories.filter(c => c.showInSidebar).sort((a,b) => a.order - b.order).map(cat => (
